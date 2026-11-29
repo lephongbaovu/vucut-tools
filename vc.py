@@ -1234,6 +1234,7 @@ KW_GRAD = {'s': 'linear-gradient(90deg,#FF8A5B,#E62E3D)',     # đỏ: cam → �
 _SHEEN = 'linear-gradient(100deg,rgba(255,255,255,0) 40%,rgba(255,255,255,.92) 50%,rgba(255,255,255,0) 60%)'
 KW_CSS = ''.join(f'.mix .s{sel}{{background-image:{_SHEEN},{g}!important;background-size:250% 100%,100% 100%!important;background-repeat:no-repeat!important;'
                  f'background-position:140% 0%,0% 0%;filter:none!important}}' for sel, g in (('', KW_GRAD['s']), ('.gold', KW_GRAD['gold']), ('.green', KW_GRAD['green'])))
+KW_CSS += '.mix .s{padding:.36em .1em .3em!important;margin:-.36em -.04em -.3em!important}'   # chừa chỗ dấu chồng (Ấ Ổ Ỷ Ộ) — chữ tô gradient chỉ hiện trong khung nền
 KW_JS = ("VC.serif=function(el,t){tl.set(el,{scale:.92,transformOrigin:'50% 60%',backgroundPosition:'140% 0%, 0% 0%'},0);"
          "tl.to(el,{opacity:1,scale:1,duration:.3,ease:'power2.out'},t);"
          "tl.to(el,{backgroundPosition:'-40% 0%, 0% 0%',duration:.7,ease:'power2.inOut'},t+.15);};")

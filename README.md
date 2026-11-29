@@ -42,6 +42,7 @@ python3 -X utf8 ~/.vucut/tools/vc.py kiemtra ~/vucut/X  # + dựng lại dự á
 Đạt → mới đẩy lên kho.
 
 ## Nhật ký
+- **29/11/2026** — Từ khoá phụ đề: nới khung tô màu (đệm trên .36em, dưới .3em, bù lề âm — bố cục không đổi) để dấu chồng Ấ Ổ Ỷ Ộ không bị cắt khi chữ tô gradient.
 - **29/11/2026** — Từ khoá phụ đề (anh Vũ chọn): màu NẮNG CAO NGUYÊN — gradient ngang vàng→cam (`[g:]`), ngọc→lá (`[l:]`), cam→đỏ (`[s:]`), không bóng/nhoè; cách hiện HIỆN GỌN (0.92→1, 0.3 s) + 1 vệt sáng trắng lướt qua chữ (0.7 s). `vc.py`: `KW_GRAD`, `KW_CSS`, `KW_JS` (thay `VC.serif`).
 - **28/11/2026** — Dọn mã chết: bỏ `V.panel`/`V.g1` (gọi mg, mg_v4 đã gỡ) và lớp bọc `_panel` trong vc_patch, import mg_bds/mg_x, nhánh nhạc `music.py` (không còn file) + dòng nhắc `build_mau.py` trong vucut.py; nền thương hiệu dùng chung font watermark (không nhúng Cinzel 2 lần); `setup` báo lỗi rõ nếu thiếu `engine/` thay vì lặng lẽ chạy mã cũ trong thư mục skill.
 - **28/11/2026** — NỀN THƯƠNG HIỆU mặc định cho mọi cảnh đồ hoạ: lớp `#nenbd` (vc.py `_nen_bd`) — bản đồ Đắk Lắk dập chìm trên nền đỏ trầm, vệt vàng chạy quanh ranh giới tỉnh, chấm vàng lan sóng ở Buôn Ma Thuột + Tuy Hòa, phóng chậm; tên LE PHONG VU khắc chìm (Cinzel) ngay dưới khung người nói. Bật đúng các khoảng cảnh đồ hoạ (`mg_real.NBD`, cả `P.cta`); `P.nen(khác 'do')` hoặc `P.nenbd(False)` tắt. Hình thỏi vàng: bỏ đốm vàng lem, vệt sáng nhoè, sàn loang.
