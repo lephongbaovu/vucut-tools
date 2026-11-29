@@ -1227,6 +1227,16 @@ def hook(text, **kw):
 def ranh_map(i, a, b, names=(), **kw): V.full(map_ranh(i, a, b, names, **kw))
 def speaker(t, j): SPK.append((t, {'trai': 0, 'trái': 0, 'phai': -1, 'phải': -1}.get(j, j)))   # ép người nói từ giây t (khung nhỏ)
 def hide(css_sel): EXTRA.append(css_sel + '{display:none!important}')
+# ---------- TỪ KHOÁ PHỤ ĐỀ (anh Vũ chọn 29/11/2026): màu NẮNG CAO NGUYÊN (gradient ngang) + HIỆN GỌN, VỆT SÁNG lướt 1 lần ----------
+KW_GRAD = {'s': 'linear-gradient(90deg,#FF8A5B,#E62E3D)',     # đỏ: cam → đỏ
+           'gold': 'linear-gradient(90deg,#FFE27A,#FF9F1C)',  # vàng: vàng → cam
+           'green': 'linear-gradient(90deg,#7CF5D3,#21C26B)'} # xanh lá: ngọc → lá
+_SHEEN = 'linear-gradient(100deg,rgba(255,255,255,0) 40%,rgba(255,255,255,.92) 50%,rgba(255,255,255,0) 60%)'
+KW_CSS = ''.join(f'.mix .s{sel}{{background-image:{_SHEEN},{g}!important;background-size:250% 100%,100% 100%!important;background-repeat:no-repeat!important;'
+                 f'background-position:140% 0%,0% 0%;filter:none!important}}' for sel, g in (('', KW_GRAD['s']), ('.gold', KW_GRAD['gold']), ('.green', KW_GRAD['green'])))
+KW_JS = ("VC.serif=function(el,t){tl.set(el,{scale:.92,transformOrigin:'50% 60%',backgroundPosition:'140% 0%, 0% 0%'},0);"
+         "tl.to(el,{opacity:1,scale:1,duration:.3,ease:'power2.out'},t);"
+         "tl.to(el,{backgroundPosition:'-40% 0%, 0% 0%',duration:.7,ease:'power2.inOut'},t+.15);};")
 MORPH_JS = ("VC.mcut=function(t){tl.to('#root',{scale:1.055,filter:'blur(2.5px)',duration:.22,ease:'power2.in',transformOrigin:'50% 45%'},t-.22);"
   "tl.set('#root',{scale:1.055,filter:'blur(2.5px)'},t);tl.to('#root',{scale:1,filter:'blur(0px)',duration:.5,ease:'power3.out'},t);"
   "tl.set('#root',{filter:'none'},t+.52);};"
@@ -1258,7 +1268,7 @@ def _morph():   # anh 27/11 (bản 6): CHUYỂN CẢNH TỰ NHIÊN, LIỀN MẠC
     rx = re.compile(r"VC\.(wipe|whip|zoomThrough|flash|glitch)\(")
     for k, x in enumerate(V.J):
         if isinstance(x, str) and rx.match(x): V.J[k] = ''
-    V.J.insert(0, MORPH_JS)
+    V.J.insert(0, MORPH_JS + KW_JS)
     orig = V.pip_apply
     def pa():
         orig()
@@ -1306,7 +1316,7 @@ def finish():
     json.dump([[n, a, b] for n, a, b in V.LAYOUT], open(os.path.join(DA_, 'layout.json'), 'w'))
     _nen_bd()
     _wm_html()
-    V.H.append('<style id="phude">' + font_css() + lpv_css() + CSS + ''.join(KCSS.replace('#K', '#' + k) for k in KIN) + ''.join(EXTRA) + '</style>')
+    V.H.append('<style id="phude">' + font_css() + lpv_css() + CSS + KW_CSS + ''.join(KCSS.replace('#K', '#' + k) for k in KIN) + ''.join(EXTRA) + '</style>')
     print(f'  ✓ phụ đề: {len(SUBS)} cụm · {len(WD)} từ')
 
 def kiemtra(DA=None):   # vc.py kiemtra [DA] — soát nhanh sau mỗi lần sửa công cụ (27/11/2026)
