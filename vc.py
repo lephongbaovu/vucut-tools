@@ -1,5 +1,5 @@
 """vc.py · vucut gọn: setup | go VIDEO DA [thu] | cut DA ["sai=>đúng"…] [--keep a-b] [--drop a-b] | sb DA [--read FILE] | build DA | out DA | wait DA | grid DA [video.mp4] [giây…] | ranh [tên…] | speakers DA
-Trong build.py (tự sinh): import vc as P → P.sub / P.skip / P.kinetic / P.hook / P.hide / P.speaker · cảnh mẫu P.mat / P.vanban / P.ds / P.so / P.hinh / P.sat"""
+Trong build.py (tự sinh): import vc as P → P.sub / P.skip / P.kinetic / P.hook / P.hide / P.speaker · cảnh mẫu P.mat / P.hinh / P.sat / P.cta (đã bỏ P.so / P.ds / P.vanban 29/11/2026)"""
 import base64, glob, json, os, re, shutil, subprocess, sys, tarfile, tempfile, time
 HOME = os.path.expanduser('~/.vucut'); T_DIR = os.path.join(HOME, 'tools'); FONT = os.path.join(T_DIR, 'vsub_font.css')
 VCP = os.path.join(HOME, 'vc_path')
@@ -891,7 +891,7 @@ def _sat3d(i, a, b, D, ks, t_draw, label, sub, RT=(), PN=(), center=None, km=6, 
     return html, js, [(a, 'whoosh')] + [(t, 'pop') for _, _, t in PN]
 
 # ---------- STORYBOARD trước khi dựng (anh yêu cầu 26/11/2026, giống realcut) ----------
-#   vc.py sb DA              → DA/storyboard.xlsx (mỗi cảnh 1 dòng + ảnh) + DA/storyboard.jpg (xem nhanh) — đọc scenes.py + subs.py, KHÔNG dựng
+#   vc.py sb DA              → ĐÃ BỎ (29/11/2026): thay bằng vc.py nhap DA (bản nháp 540p gửi anh duyệt trước khi xuất)
 #   vc.py sb DA --read FILE  → so bản anh sửa với bản gốc, in ô đã đổi + cột ANH SỬA → sửa scenes.py/subs.py rồi mới build
 SB_COLS = ['CẢNH', 'GIÂY', 'LỜI ANH NÓI', 'LOẠI CẢNH', 'NỘI DUNG HÌNH', 'CHỮ NHẤN (PHỤ ĐỀ)', 'HIỆU ỨNG / ÂM', 'ẢNH', 'ANH SỬA']
 SB_KIND = {'mat': 'MẶT', 'vanban': 'VĂN BẢN', 'ds': 'THÔNG TIN', 'so': 'CON SỐ', 'sat': 'BẢN ĐỒ', 'cta': 'KÊU GỌI', 'hinh': 'ĐỒ HOẠ', 'full': 'ĐỒ HOẠ', 'person': 'MẶT', 'tu': 'MẶT'}
@@ -995,34 +995,8 @@ def _sb_thumb(DA, a, b, k, d, n):
         line += ' ' + w
         if y > H - 60: break
     dr.text((18, y), line.strip(), font=fb, fill=(235, 235, 235)); im.save(f, quality=88); return f
-def sb(DA, *a):
-    DA = os.path.abspath(os.path.expanduser(DA))
-    if '--read' in a: return _sb_read(DA, a[a.index('--read') + 1])
-    import openpyxl; from openpyxl.drawing.image import Image as XImg; from openpyxl.styles import Alignment, Font, PatternFill, Border, Side
-    from PIL import Image, ImageDraw
-    rows, full = _sb_rows(DA); th = [_sb_thumb(DA, *x, n) for n, x in enumerate(full)]
-    wb = openpyxl.Workbook(); ws = wb.active; ws.title = 'Storyboard'; ws.append(SB_COLS)
-    for j, w in enumerate([7, 12, 42, 12, 42, 26, 24, 20, 32]): ws.column_dimensions[chr(65 + j)].width = w
-    hd = PatternFill('solid', fgColor='7A0C12'); bd = Side(style='thin', color='BBBBBB')
-    for c in ws[1]: c.font = Font(bold=True, color='FFFFFF'); c.fill = hd; c.alignment = Alignment(horizontal='center', vertical='center', wrap_text=True)
-    ws.freeze_panes = 'C2'
-    for n, r in enumerate(rows):
-        ws.append(r); R_ = n + 2; ws.row_dimensions[R_].height = 185
-        for c in ws[R_]: c.alignment = Alignment(vertical='top', wrap_text=True); c.border = Border(top=bd, bottom=bd, left=bd, right=bd)
-        ws.cell(R_, 9).fill = PatternFill('solid', fgColor='FFF6D6')
-        if th[n]:
-            tp = th[n].replace('.jpg', '_x.png'); Image.open(th[n]).resize((135, 240)).save(tp); im = XImg(tp); ws.add_image(im, f'H{R_}')
-    ws.append([]); ws.append(['', '', 'Ghi chú: sửa thẳng ô (lời, hình, chữ nhấn, hiệu ứng) hoặc ghi yêu cầu ở cột ANH SỬA. Thêm cảnh: chèn dòng mới, ghi giây + nội dung. Gửi lại file cho em.'])
-    xp = os.path.join(DA, 'storyboard.xlsx'); wb.save(xp)
-    json.dump({'rows': rows}, open(os.path.join(DA, 'storyboard.json'), 'w', encoding='utf-8'), ensure_ascii=False)
-    cw, chh, nc = 270, 560, 6; nr = (len(rows) + nc - 1) // nc; sh_ = Image.new('RGB', (cw * nc, chh * nr), (12, 12, 12)); dr = ImageDraw.Draw(sh_)
-    for n, r in enumerate(rows):
-        x, y = (n % nc) * cw, (n // nc) * chh
-        if th[n]: sh_.paste(Image.open(th[n]).resize((cw - 6, 474)), (x + 3, y + 3))
-        dr.text((x + 8, y + 482), f'{r[0]} · {r[1]}s · {r[3]}', font=_sb_font(18), fill=(255, 210, 63))
-        dr.text((x + 8, y + 508), (r[2][:34] + '…') if len(r[2]) > 34 else r[2], font=_sb_font(14), fill=(220, 220, 220))
-    sh_.save(os.path.join(DA, 'storyboard.jpg'), quality=86)
-    print(f'✅ {xp} ({len(rows)} cảnh) + storyboard.jpg → gửi anh sửa; anh gửi lại → vc.py sb DA --read <file>')
+def sb(DA, *a):   # ĐÃ BỎ 29/11/2026 — anh thay storyboard bằng bản nháp 540p
+    sys.exit('✖ storyboard đã bỏ (anh 29/11/2026) — dựng rồi gửi nháp: vc.py build DA → vc.py nhap DA')
 def _sb_read(DA, path):
     import openpyxl
     snap = json.load(open(os.path.join(DA, 'storyboard.json'), encoding='utf-8'))['rows']
@@ -1155,18 +1129,16 @@ def cta(a, b, follow, hoi=None, chu=(), ten=CTA_TEN, chuc=CTA_CHUC, nut='Follow'
     cues = [(t1, 'whoosh'), (tap, 'pop')] + [(t, 'tick') for _, t in chu[:3]] + ([(hoi - .1, 'pop')] if hoi is not None else [])
     V.full((''.join(H), J, cues)); V.L_full(a, b, 'CTA'); _tr(a)
     import cine; cine.sfx(t1 + .1, 'shimmer')
-def vanban(a, b, title, meta='', t=None, stamp='BAN HÀNH', head='QUYẾT ĐỊNH', brand='UBND TỈNH ĐẮK LẮK'):   # văn bản / quyết định / dự thảo (bộ chân thực)
-    t = a + .5 if t is None else t; V.full(R().vanban(_id('vb'), a, b, t, title, meta, stamp=stamp, head=head, brand=brand)); V.L_full(a, b, 'VB'); _tr(a)
-def ds(a, b, items, title='CẦN BIẾT', ket='', t_ket=None):   # MÀN HÌNH THÔNG TIN: bảng kẹp hồ sơ, tick từng ý · items=[(chữ, t)] 3–6 · nhãn LƯU LẠI
-    V.full(R().ds(_id('ds'), a, b, items, title=title, ket=ket, t_ket=t_ket)); V.L_full(a, b, 'DS'); _tr(a); luu(items[-1][1] + .3, b)
+def vanban(*a, **k):   # ĐÃ BỎ 29/11/2026 — anh bỏ đồ hoạ đơn giản
+    raise AssertionError('P.vanban đã bỏ (anh 29/11/2026) — dùng P.hinh với hình 3D chi tiết khớp nội dung; chưa có thì TẠO MỚI trong mg_real.py')
+def ds(*a, **k):   # ĐÃ BỎ 29/11/2026 — anh bỏ đồ hoạ đơn giản
+    raise AssertionError('P.ds đã bỏ (anh 29/11/2026) — dùng P.hinh với hình 3D chi tiết khớp nội dung; chưa có thì TẠO MỚI trong mg_real.py')
 def luu(a, b):   # nhãn nhỏ LƯU LẠI góc trên
     i = _id('luu')
     V.H.append(f'<div class="vc" id="{i}" style="left:40px;top:128px;z-index:30;padding:6px 14px;border-radius:999px;background:rgba(217,181,107,.95);color:#141414;font-family:VCB,sans-serif;font-weight:900;font-size:18px;letter-spacing:2px;opacity:0">LƯU LẠI</div>')
     V.J.append(f"tl.set('#{i}',{{opacity:0}},0);tl.to('#{i}',{{opacity:1,duration:.3}},{a:.2f});tl.set('#{i}',{{opacity:0}},{b:.2f});")
-def so(a, b, value, label='', t=None, unit='', title='', note='', delta=''):   # 1 con số lớn (chỉ số có trong lời)
-    t = a + .3 if t is None else t; V.full(R().so(_id('so'), a, b, t, str(value), unit, kicker=label, title=title, note=note, delta=delta)); V.L_full(a, b, 'SO'); _tr(a)
-    if DA_ and re.fullmatch(r'[\d.,]+', str(value).strip()):   # tiếng máy đếm số chạy theo nhịp số (expo.out 1.2 s) + tiếng chốt sáng khi dừng
-        import cine; os.makedirs(os.path.join(DA_, 'sfx'), exist_ok=True); _sfx_count(os.path.join(DA_, 'sfx', 'countup.wav')); cine.sfx(t, 'countup')
+def so(*a, **k):   # ĐÃ BỎ 29/11/2026 — anh bỏ đồ hoạ đơn giản
+    raise AssertionError('P.so đã bỏ (anh 29/11/2026) — dùng P.hinh với hình 3D chi tiết khớp nội dung; chưa có thì TẠO MỚI trong mg_real.py')
 def hinh(a, b, fn, *args, nen=None, **kw):   # bất kỳ hình nào: P.hinh(a, b, R.caotoc, t0, …) — hình bộ chân thực có nền riêng; tự chuyển cảnh + khung người nói
     i = _id('h'); r = fn(i, a, b, *args, **kw)
     if isinstance(r, tuple) and len(r) == 3 and 'o={v:0' not in ''.join(map(str, r[1])):   # hình không có số chạy → bỏ tiếng máy đếm (anh 29/11: tiếng đếm lạc ở hình không số)

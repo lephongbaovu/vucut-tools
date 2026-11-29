@@ -1,7 +1,6 @@
 """vucut-tools · mg_real.py — BỘ ĐỒ HOẠ CHÂN THỰC (khối 3D, ánh sáng, bóng đổ, chất liệu) trên bố cục tối giản: nhãn nhỏ + tiêu đề căn trái + số lớn.
-Dùng P.hinh(a, b, R.tên, …) hoặc cảnh mẫu P.so / P.ds / P.vanban. Chỉ hiện số có trong lời (chuỗi kiểu Việt '12.000' '7,2'); hình minh hoạ tự ghi chú.
+Dùng P.hinh(a, b, R.tên, …). Đã bỏ hình đơn giản P.so / P.ds / P.vanban / chiso (anh 29/11/2026): mọi đồ hoạ phải 3D chi tiết, hoành tráng, khớp nội dung. Chỉ hiện số có trong lời (chuỗi kiểu Việt '12.000' '7,2'); hình minh hoạ tự ghi chú.
 Tham số mỗi hình: dòng docstring của hàm (python3 -c "import mg_real as R; help(R.tên)"). Hầu hết nhận kicker= (nhãn nhỏ) và title= (tiêu đề).
-CẢNH MẪU   so · ds · vanban   (không tính vào 100 hình)
 — 100 HÌNH · 10 CHỦ ĐỀ × 10 —
 PHÁP LÝ     sohong · hopdong · thuephi · thutuc · canhbao · tranhchap · chuyenmd(t0,t_conv,from_,to) · tachthua(t0,t_split,parts,area) · denbu(t0,value,unit) · gpxd(t0,t_ok,stamp)
 QUY HOẠCH   khudothi · tyle · matdo · sapnhap · mocqh · xoatreo · phankhu(zones=[(NHÃN,'o'|'tm'|'cx'|'cn'|'gd',t)]) · vanhdai(t0,t_ring,tag) · dothimoi(t0,t_grow,tag) · congvien(t0,value,unit)
@@ -515,80 +514,11 @@ def _cash(i, x, y, n=5, col='hsl(150,45%,42%)', cls='cs'):
             f'<path d="M{x + 140} {y + 34 - h:.0f} L{x + 140} {y + 34 - 2 if False else y + 18:.0f}" stroke="hsl(28,85%,45%)" stroke-width="0"/></g>')
 
 
-# ================================================================ CẢNH MẪU ==
-def so(i, a, b, t, value, unit='', kicker='', title='', note='', delta='', source=''):
-    """1 con số lớn căn trái + đơn vị + chênh lệch + ghi chú (P.so)"""
-    s = _head(kicker, title) + _numblk(value, unit, 500, 168, 40) + f'<rect class="hl" x="60" y="548" width="600" height="2" fill="{HAIR}"/>'
-    UP, DN = '#3ddc84', '#ff5a5f'
-    if delta: s += _t(60, 600, ('▲ ' if not delta.startswith('-') else '▼ ') + delta.lstrip('+-'), 28, UP if not delta.startswith('-') else DN, cls='dl', w=800)
-    if note: s += _t(60 + (_w(delta, 28) + 60 if delta else 0), 600, note, 24, MUT, cls='nt', w=600)
-    s += _src(source)
-    j = _vis(i, a, b) + _headj(i, a, title) + _numj(i, t, value) + [S(f'#{i} .hl', 0, scaleX=0, transformOrigin='0% 50%'), T(f'#{i} .hl', t + .1, scaleX=1, duration=.9, ease='expo.inOut'),
-                                                                   _rv(f'#{i} .dl', t + .5), _rv(f'#{i} .nt', t + .6)]
-    return _out(i, a, b, 'r_so', s, j), j, [(t, 'tick')]
-
-
-def ds(i, a, b, items, title='CẦN BIẾT', ket='', t_ket=None, kicker='', source=''):
-    """bảng kẹp hồ sơ: tờ giấy trên bìa cứng, kẹp kim loại, mỗi ý một ô tick bút xanh (P.ds) — items=[(chữ, t)] ≤6"""
-    n = min(6, len(items)); X0, Y0, W, H = 96, 236 if not kicker else 250, 528, 440
-    s = _defs(i) + _kit(i) + _lg(f'{i}bd', 'hsl(28,40%,36%)', 'hsl(24,45%,20%)', 1, 1) + '</defs>' + _head(kicker, '')
-    s += (f'<g class="bd_"><rect x="{X0}" y="{Y0}" width="{W}" height="{H}" rx="20" fill="url(#{i}bd)" filter="url(#{i}sh)"/>'
-          f'<rect x="{X0}" y="{Y0}" width="{W}" height="{H}" rx="20" fill="#fff" filter="url(#{i}nz)" opacity=".25"/>'
-          f'<rect x="{X0 + 24}" y="{Y0 + 34}" width="{W - 48}" height="{H - 50}" rx="4" fill="url(#{i}pp)"/>'
-          + ''.join(f'<path d="M{X0 + 44} {Y0 + 160 + k * 50} H{X0 + W - 44}" stroke="hsl(205,50%,70%)" stroke-opacity=".5" stroke-width="1.2"/>' for k in range(n))
-          + f'<path d="M{X0 + 70} {Y0 + 40} V{Y0 + H - 20}" stroke="hsl(356,70%,60%)" stroke-opacity=".5" stroke-width="1.5"/>'
-          + f'<rect x="{X0 + W / 2 - 80}" y="{Y0 - 14}" width="160" height="48" rx="10" fill="url(#{i}mt)" stroke="#555" stroke-width="1.5"/>'
-          f'<rect x="{X0 + W / 2 - 40}" y="{Y0 - 30}" width="80" height="26" rx="13" fill="none" stroke="url(#{i}mt)" stroke-width="8"/>'
-          f'<rect x="{X0 + W / 2 - 70}" y="{Y0 - 8}" width="140" height="6" rx="3" fill="#fff" opacity=".6"/>'
-          + _t(X0 + 84, Y0 + 92, title, 30, '#1b1b1b', w=900) + '</g>')
-    j = _vis(i, a, b) + _headj(i, a, '') + [S(f'#{i} .bd_', 0, y=80, rotation=-4, opacity=0, svgOrigin=f'360 {Y0 + H}'),
-                                            T(f'#{i} .bd_', a + .05, y=0, rotation=0, opacity=1, duration=.8, ease='expo.out', svgOrigin=f'360 {Y0 + H}')]
-    for k, (txt, t) in enumerate(items[:n]):
-        y = Y0 + 152 + k * 50
-        s += (f'<g class="r{k}"><rect x="{X0 + 84}" y="{y - 24}" width="26" height="26" rx="4" fill="#fff" stroke="#555" stroke-width="2"/>'
-              + _t(X0 + 124, y - 3, txt, 25 if len(txt) < 24 else 20, '#1b1b1b', w=700) + '</g>'
-              f'<path class="ck{k}" d="M{X0 + 88} {y - 12} l8 9 l18 -24" fill="none" stroke="hsl(220,75%,40%)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/>')
-        j += [_rv(f'#{i} .r{k}', t, 10, .5), S(f'#{i} .ck{k}', 0, strokeDasharray=1, strokeDashoffset=1), T(f'#{i} .ck{k}', t + .15, strokeDashoffset=0, duration=.3)]
-    if ket:
-        tk = t_ket or items[n - 1][1] + .6; y = Y0 + H - 30
-        s += f'<g class="kt"><rect x="{X0 + 84}" y="{y - 30}" width="{_w(ket, 22) + 34:.0f}" height="40" rx="20" fill="hsl(356,75%,48%)"/>' + _t(X0 + 101, y - 3, ket, 22, '#fff', w=800) + '</g>'
-        j.append(_rv(f'#{i} .kt', tk, 12, .5))
-    return _out(i, a, b, 'r_ds', s, j), j, [(a + .05, 'paper')] + [(t + .15, 'pen') for _, t in items[:n]]
-
-
-def vanban(i, a, b, t, title, meta='', t_stamp=None, stamp='BAN HÀNH', head='QUYẾT ĐỊNH', brand='UBND TỈNH ĐẮK LẮK', kicker='VĂN BẢN', source=''):
-    """văn bản hành chính: xấp giấy, kẹp giấy, tiêu đề tô dạ quang, dấu đỏ + chữ ký, bút dạ quang (P.vanban)"""
-    X0, Y0, W, H = 150, 226, 420, 456; cx = X0 + W / 2; ts = t_stamp or t + 1.3
-    L, cur = [], ''
-    for wd in title.split():
-        if len(cur + ' ' + wd) > 26 and cur: L.append(cur); cur = wd
-        else: cur = (cur + ' ' + wd).strip()
-    L.append(cur); L = L[:3]
-    inner = (_t(X0 + 92, Y0 + 44, brand, 11, '#1b1b1b', 'middle', w=800) + f'<path d="M{X0 + 62} {Y0 + 52} h60" stroke="#1b1b1b" stroke-width="1"/>'
-             + _t(X0 + W - 112, Y0 + 44, 'CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM', 9.5, '#1b1b1b', 'middle', w=800) + _t(X0 + W - 112, Y0 + 60, 'Độc lập – Tự do – Hạnh phúc', 9.5, '#1b1b1b', 'middle', w=700)
-             + _t(cx, Y0 + 116, head, 28, '#1b1b1b', 'middle', w=900)
-             + f'<rect class="hlg" x="{X0 + 40}" y="{Y0 + 132}" width="{W - 80}" height="{len(L) * 28 + 10}" fill="hsl(58,100%,60%)" fill-opacity=".6"/>'
-             + ''.join(_t(cx, Y0 + 156 + k * 28, l, 20, '#1b1b1b', 'middle', w=800) for k, l in enumerate(L))
-             + (_t(cx, Y0 + 170 + len(L) * 28, meta, 15, '#444', 'middle', w=600) if meta else '')
-             + ''.join(f'<rect x="{X0 + 40}" y="{Y0 + 210 + len(L) * 28 + k * 18}" width="{W - 80 - (k % 4) * 40}" height="6" rx="3" fill="#1b1b1b" fill-opacity=".15"/>' for k in range(7))
-             + f'<path class="sg" d="M{X0 + W - 170} {Y0 + H - 50} c14 -26 24 14 38 -6 s16 -20 28 4 s20 8 34 -12" fill="none" stroke="hsl(225,70%,30%)" stroke-width="2.5" stroke-linecap="round" pathLength="1"/>'
-             + _seal(X0 + W - 110, Y0 + H - 70, 46) + _t(X0 + W - 110, Y0 + H - 14, 'GIÁM ĐỐC', 11, '#1b1b1b', 'middle', w=800))
-    s = _defs(i) + _kit(i) + '</defs>' + _head(kicker, '')
-    s += ''.join(f'<rect x="{X0 + 6 + k * 5}" y="{Y0 + 6 + k * 4}" width="{W}" height="{H}" rx="5" fill="hsl(40,25%,{88 - k * 6}%)" transform="rotate({1.5 + k} {cx} {Y0 + H / 2})" filter="url(#{i}sh)"/>' for k in (1, 0))
-    s += _paper(i, X0, Y0, W, H, inner=inner, rot=-1.5)
-    if stamp:
-        sw = _w(stamp, 26) + 40
-        s += f'<g class="st" transform="rotate(-12 {X0 + 130} {Y0 + H - 70})"><rect x="{X0 + 130 - sw / 2:.0f}" y="{Y0 + H - 98}" width="{sw:.0f}" height="48" rx="6" fill="none" stroke="hsl(356,85%,46%)" stroke-width="4"/>' + _t(X0 + 130, Y0 + H - 64, stamp, 26, 'hsl(356,85%,46%)', 'middle', w=900) + '</g>'
-    s += (f'<g class="cp"><path d="M{X0 + 40} {Y0 - 16} v52 q0 10 10 10 h0 q10 0 10 -10 v-44 q0 -6 -6 -6 q-6 0 -6 6 v38" fill="none" stroke="url(#{i}mt)" stroke-width="4" stroke-linecap="round"/></g>'
-          f'<g class="hlp" transform="rotate(-32 560 640)"><rect x="470" y="628" width="200" height="26" rx="8" fill="hsl(58,95%,55%)" filter="url(#{i}sh)"/><rect x="470" y="628" width="70" height="26" rx="8" fill="hsl(58,60%,40%)"/>'
-          f'<path d="M670 632 l26 6 v2 l-26 6 z" fill="hsl(58,95%,45%)"/><rect x="545" y="632" width="120" height="5" rx="2" fill="#fff" opacity=".45"/></g>')
-    j = _vis(i, a, b) + _headj(i, a, '') + [S(f'#{i} .pp', 0, y=90, opacity=0), T(f'#{i} .pp', a + .05, y=0, opacity=1, duration=.8, ease='expo.out'),
-                                            S(f'#{i} .hlg', 0, scaleX=0, transformOrigin='0% 50%'), T(f'#{i} .hlg', t, scaleX=1, duration=.6, ease='power2.out'),
-                                            S(f'#{i} .sg', 0, strokeDasharray=1, strokeDashoffset=1), T(f'#{i} .sg', ts - .5, strokeDashoffset=0, duration=.45),
-                                            S(f'#{i} .hlp', 0, x=140, opacity=0), T(f'#{i} .hlp', t - .3 if t - .3 > a else a, x=0, opacity=1, duration=.6, ease='expo.out')] + _sealj(i, ts, X0 + W - 110, Y0 + H - 70)
-    if stamp: j += [S(f'#{i} .st', 0, opacity=0, scale=2, svgOrigin=f'{X0 + 130} {Y0 + H - 70}'), T(f'#{i} .st', ts + .35, opacity=.9, scale=1, duration=.18, ease='power4.in', svgOrigin=f'{X0 + 130} {Y0 + H - 70}')]
-    j.append(T(f'#{i} .ct', a, scale=1.03, duration=b - a, ease='none', svgOrigin='360 460'))
-    return _out(i, a, b, 'r_vanban', s, j), j, [(a + .05, 'paper'), (t, 'pen'), (ts, 'stamp')] + ([(ts + .35, 'stamp')] if stamp else [])
+# ================================================================ CẢNH MẪU (ĐÃ BỎ 29/11/2026) ==
+def _bo(ten):
+    def f(*a, **k): raise AssertionError(f"R.{ten} đã bỏ (anh 29/11/2026: bỏ đồ hoạ đơn giản) — dùng hình 3D chi tiết khớp nội dung, chưa có thì TẠO MỚI trong mg_real.py")
+    return f
+so, ds, vanban = _bo('so'), _bo('ds'), _bo('vanban')
 
 
 # ================================================================== PHÁP LÝ ==

@@ -7,7 +7,7 @@ Từ 27/11/2026 **toàn bộ mã dựng nằm trong kho này**; skill `vucut` ch
 
 | Đường dẫn | Vai trò |
 |---|---|
-| `vc.py` | Lệnh chính (`setup · go · cut · sb · build · xem · nhap · out · wait · grid · ranh · diadanh · speakers · kiemtra`) và các cảnh mẫu `P.*` dùng trong `scenes.py` |
+| `vc.py` | Lệnh chính (`setup · go · cut · build · xem · nhap · out · wait · grid · ranh · diadanh · speakers · kiemtra`; `sb` storyboard đã bỏ) và các cảnh mẫu `P.*` dùng trong `scenes.py` |
 | `mg_real.py` | Bộ đồ hoạ chân thực `R.*` (100 hình, 10 chủ đề) |
 | `engine/scripts/` | Bộ máy: `vucut.py` (phiên âm, cắt, âm thanh, render), `vc_build.py` (lắp cảnh, phụ đề), `preview.mjs` (chụp khung, đã lắp sẵn chuỗi khung bản đồ 3D), `transcribe · autocut · tighten · facetrack · beats · make_sfx · sfx_mix · sfx_thin · matte_split · theme` |
 | `engine/tools/` | `vc_patch.py` (chỉnh vc_build cho kênh: màu phụ đề, tự căn vùng an toàn…), `cine.py` + `cine_sfx.py` (hiệu ứng điện ảnh, âm), `qc_gate.cjs` (cổng kiểm tra trước khi xuất) |
@@ -31,6 +31,8 @@ mkdir -p ~/.vucut/tools && (git -C ~/.vucut/repo pull -q || git clone -q --depth
 | Mở đầu mặt → bản đồ | — | `P.thu(giây)`: khung cắt đúng phần người trong ô kính rồi thu vào ô kính |
 | Màu bản đồ | Chữ địa danh + chữ kêu gọi **vàng nhũ**, viền ranh giới **vàng xước** | `P.mau('nhu' \| 'xuoc' \| 'sampanh' \| 'hong')` |
 | Bản đồ | Luôn 3D (Google + AWS Terrain); tuyến đường đỏ phát sáng | `P.sat(a, b, 'Đắk Lắk', t_draw=, focus="M'Drắk", t_focus=, rise=(t0, t1))` = cận xã → bay lên toàn tỉnh → vẽ viền |
+| Đồ hoạ | **Chỉ hình 3D chi tiết, hoành tráng, khớp nội dung** — đã bỏ `P.so` `P.ds` `P.vanban` `chiso`; chưa có hình khớp thì tạo mới trong `mg_real.py` | — |
+| Quy trình | **Không storyboard**: dựng → nháp 540p (`vc.py nhap`) gửi anh duyệt → xuất | — |
 | Nền đồ hoạ | Đỏ trầm hạt nhiễu | `P.nen('do_ruc' \| 'than' \| 'dem' \| 'da' \| 'den')` |
 
 ## Kiểm tra sau khi sửa công cụ
@@ -42,6 +44,7 @@ python3 -X utf8 ~/.vucut/tools/vc.py kiemtra ~/vucut/X  # + dựng lại dự á
 Đạt → mới đẩy lên kho.
 
 ## Nhật ký
+- **29/11/2026 (3)** — Anh chốt: bỏ đồ hoạ đơn giản (`P.so` số lớn trơn, `P.ds` bảng kẹp hồ sơ, `P.vanban` tờ giấy; gọi tới sẽ báo lỗi), mọi đồ hoạ phải 3D chi tiết, hoành tráng, khớp nội dung; bỏ storyboard (`vc.py sb` báo lỗi) — thay bằng gửi nháp 540p trước khi xuất.
 - **29/11/2026 (2)** — Thêm `goiduan` (n bệ dự án 3D bật lần lượt khớp số n + tia vàng hội về thanh TỔNG VỐN đếm số); `P.hinh` bỏ tiếng máy đếm khi hình không có số chạy (vd `vungtrong` không `value`).
 - **29/11/2026** — Video Pơng Drang: 2 hình mới trong `mg_real.py`: `nentang` (mặt bằng cụm CN 3D lớn + 4 thẻ số nổi chỉ vào đúng khu: nhà xưởng · văn phòng chi nhánh · ruộng HTX · nhà phố kinh doanh, số chạy xong trước khi đọc xong) và `danhmuc` (danh mục kêu gọi đầu tư ≠ đã triển khai: lô viền vàng + khối dựng nét đứt, dấu KÊU GỌI ĐẦU TƯ, thanh tiến độ, doanh nghiệp vào thì lô thành nhà xưởng); `P.sat(..., fit=(rộng, cao))` cho bản đồ to hơn khung vừa mặc định 640×520.
 - **29/11/2026** — Từ khoá phụ đề: nới khung tô màu (đệm trên .36em, dưới .3em, bù lề âm — bố cục không đổi) để dấu chồng Ấ Ổ Ỷ Ộ không bị cắt khi chữ tô gradient.
