@@ -191,8 +191,20 @@ def _sua(DA):
     os.makedirs(DA, exist_ok=True); f = os.path.join(DA, 'sua_chinh_ta.tsv')
     old = open(f, encoding='utf-8').read() if os.path.exists(f) else ''
     open(f, 'w', encoding='utf-8').write(old + ''.join(l + '\n' for l in SUA.strip().splitlines() if l not in old))
-def go(video, DA, *a):
-    DA = os.path.abspath(os.path.expanduser(DA)); _sua(DA)
+def _gop(video, DA):   # nhiều clip ('a.mp4+b.mp4' hoặc thư mục) → nối theo thứ tự tên thành DA/goc.mp4
+    v = os.path.expanduser(video)
+    if os.path.isdir(v):
+        fs = sorted([f for f in glob.glob(os.path.join(v, '*')) if f.lower().endswith(('.mp4', '.mov', '.m4v', '.mkv'))],
+                    key=lambda f: [int(t) if t.isdigit() else t.lower() for t in re.split(r'(\d+)', os.path.basename(f))])
+    else: fs = v.split('+')
+    if len(fs) == 1: return fs[0]
+    os.makedirs(DA, exist_ok=True); out = os.path.join(DA, 'goc.mp4'); lst = os.path.join(DA, 'goc.txt')
+    open(lst, 'w', encoding='utf-8').write(''.join(f"file '{os.path.abspath(f)}'\n" for f in fs))
+    r = subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', out])
+    if r.returncode: subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', lst, '-c:v', 'libx264', '-crf', '16', '-c:a', 'aac', out], check=True)
+    print(f'✓ nối {len(fs)} clip: ' + ' + '.join(os.path.basename(f) for f in fs)); return out
+def go(video, DA, *a):   # video = 1 file | 'a.mp4+b.mp4' | thư mục chứa các clip (nối theo thứ tự tên 1,2,3…)
+    DA = os.path.abspath(os.path.expanduser(DA)); _sua(DA); video = _gop(video, DA)
     sh(f'{PY()} prep "{video}" {DA}' + (' --clip 0-30' if 'thu' in a else ''), keep='✅|tự sửa|✖')
     for c in _chunks(_load(DA, False), 14): print(f"{c[0]['start']:6.2f}  " + ' '.join(w['word'] for w in c))
 
@@ -891,130 +903,12 @@ def _sat3d(i, a, b, D, ks, t_draw, label, sub, RT=(), PN=(), center=None, km=6, 
     return html, js, [(a, 'whoosh')] + [(t, 'pop') for _, _, t in PN]
 
 # ---------- STORYBOARD trước khi dựng (anh yêu cầu 26/11/2026, giống realcut) ----------
+#   vc.py duong DA "QL.14" "<xã>" [km] → DA/osm/QL.14.json: tuyến OSM thật quanh xã (bỏ tuyến tránh) · scenes.py: P.tuyen("QL.14")
 #   vc.py sb DA              → ĐÃ BỎ (29/11/2026): thay bằng vc.py nhap DA (bản nháp 540p gửi anh duyệt trước khi xuất)
 #   vc.py sb DA --read FILE  → so bản anh sửa với bản gốc, in ô đã đổi + cột ANH SỬA → sửa scenes.py/subs.py rồi mới build
 SB_COLS = ['CẢNH', 'GIÂY', 'LỜI ANH NÓI', 'LOẠI CẢNH', 'NỘI DUNG HÌNH', 'CHỮ NHẤN (PHỤ ĐỀ)', 'HIỆU ỨNG / ÂM', 'ẢNH', 'ANH SỬA']
-SB_KIND = {'mat': 'MẶT', 'vanban': 'VĂN BẢN', 'ds': 'THÔNG TIN', 'so': 'CON SỐ', 'sat': 'BẢN ĐỒ', 'cta': 'KÊU GỌI', 'hinh': 'ĐỒ HOẠ', 'full': 'ĐỒ HOẠ', 'person': 'MẶT', 'tu': 'MẶT'}
-def _sb_txt(v):
-    if isinstance(v, str): return v
-    if isinstance(v, (int, float)): return f'{v:g}'
-    if isinstance(v, (list, tuple)): return ', '.join(_sb_txt(x) for x in v if not isinstance(x, (int, float)) or isinstance(x, bool)) or ''
-    return ''
-def _sb_desc(n, ar, kw):
-    g = lambda k, d='': kw.get(k, d)
-    if n == 'mat': return 'Mặt người nói' + (f" · nhấn zoom ở {g('nhan'):g}s" if g('nhan', None) is not None else '') + (' · đẩy cận' if g('push') else '')
-    if n == 'vanban': return f"Văn bản giấy: {_sb_txt(ar[2:3])} · {_sb_txt(ar[3:4])}" + (f" · dấu {g('stamp')}" if g('stamp') else '')
-    if n == 'ds': return f"Bảng '{g('title', 'CẦN BIẾT')}': " + '; '.join(str(x[0]) if isinstance(x, (list, tuple)) else str(x) for x in (ar[2] if len(ar) > 2 else [])) + (f" · kết: {g('ket')}" if g('ket') else '')
-    if n == 'so': return f"Số lớn {_sb_txt(ar[2:3])}{(' ' + g('unit')) if g('unit') else ''} · {_sb_txt(ar[3:4])}" + ''.join(f" · {k}: {g(k)}" for k in ('title', 'delta', 'note') if g(k))
-    if n == 'sat':
-        nm = ar[2] if len(ar) > 2 else kw.get('names', ''); nm = ' + '.join(nm) if isinstance(nm, (list, tuple)) else nm
-        return (f"Bản đồ vệ tinh {'3D ' if g('d3') else ''}{nm or ''}" + (f" · tên hiện: {g('label')}" if g('label') else '') + (f" · dòng phụ: {g('sub')}" if g('sub') else '')
-                + ''.join(f" · tuyến {r[0]}" for r in g('routes', ())) + ''.join(f" · ghim {p[0]}" for p in g('pins', ())))
-    if n == 'cta': return 'Kêu gọi cuối: ' + ('bình luận + ' if g('hoi', None) is not None else '') + 'FOLLOW VŨ' + (' · chủ đề: ' + ', '.join(c[0] for c in g('chu', ())) if g('chu') else '')
-    if n == 'hinh' and len(ar) > 2 and callable(ar[2]):   # P.hinh(a, b, R.tên, …) → tên hình + chữ/số truyền vào
-        def fl(v):
-            if isinstance(v, (list, tuple)): return [y for x in v for y in fl(x)]
-            return [v] if isinstance(v, str) and v else []
-        txt = ' · '.join(dict.fromkeys(fl(list(ar[3:]) + [v for k, v in kw.items() if k not in ('focus',)])))
-        return f"Đồ hoạ {ar[2].__name__}" + (f": {txt}" if txt else '')
-    if n == 'R':
-        mk = ar[0]; s = ', '.join(f'{k}={_sb_txt(v)}' for k, v in mk.kw.items() if _sb_txt(v) and k not in ('t0', 't1'))
-        pos = ', '.join(_sb_txt(x) for x in mk.ar[3:] if isinstance(x, str))
-        return f"Đồ hoạ {mk.n}" + (f": {pos}" if pos else '') + (f" · {s}" if s else '')
-    return n
-def _sb_rows(DA):
-    import types
-    rec = []
-    class Mk:
-        def __init__(s, n, ar, kw): s.n, s.ar, s.kw = n, ar, kw
-    class JL(list):
-        def append(s, x): rec.append(('V', 'J', (x,), {}))
-    class Rec:
-        def __init__(s, ns): s._ns = ns
-        def __getattr__(s, n):
-            if n == 'J': return JL()
-            def f(*ar, **kw):
-                if s._ns == 'R': return Mk(n, ar, kw)
-                rec.append((s._ns, n, ar, kw))
-            f.__name__ = n; return f
-    ns = {'V': Rec('V'), 'P': Rec('P'), 'C': Rec('C'), 'R': Rec('R'), 'N': Rec('R'), 'B': Rec('R'), 'X': Rec('R'), 'DL': Rec('R'), 'mg_v4': Rec('R'), 'MJ': Rec('R')}
-    exec(open(os.path.join(DA, 'scenes.py'), encoding='utf-8').read(), ns)
-    global WD, K, SUBS
-    WD, K = _load(DA), 0; SUBS.clear(); PEND.clear()
-    exec(open(os.path.join(DA, 'subs.py'), encoding='utf-8').read(), {'P': sys.modules[__name__]})
-    T = float(json.load(open(os.path.join(DA, 'state.json')))['T'])
-    sc, ev, hook = [], [], []
-    for nsn, n, ar, kw in rec:
-        num = len(ar) >= 2 and all(isinstance(x, (int, float)) for x in ar[:2])
-        if nsn == 'P' and n in SB_KIND and num: sc.append((ar[0], ar[1], SB_KIND[n], _sb_desc(n, ar, kw)))
-        elif nsn == 'V' and n == 'full' and ar and isinstance(ar[0], Mk) and len(ar[0].ar) >= 3: sc.append((ar[0].ar[1], ar[0].ar[2], 'ĐỒ HOẠ', _sb_desc('R', ar, kw)))
-        elif nsn == 'V' and n == 'L_person' and num: sc.append((ar[0], ar[1], 'MẶT', 'Mặt người nói'))
-        elif nsn == 'P' and n == 'hook': hook.append(f"HOOK: {ar[0] if ar else ''}")
-        elif nsn == 'V' and n == 'TR' and len(ar) > 1: ev.append((ar[1], f'chuyển {ar[0]}'))
-        elif nsn == 'C' and ar and isinstance(ar[0], (int, float)): ev.append((ar[0], {'dip': 'tối chuyển chương', 'leak': 'loé sáng câu đắt', 'focus': 'lấy nét về mặt', 'lens': 'ống kính vào bản đồ', 'letterbox': 'viền điện ảnh (cao trào)'}.get(n, n)))
-        elif nsn == 'V' and n == 'J':
-            for m in re.finditer(r'VC\.(punch|push|reset)\(([\d.]+)', str(ar[0])): ev.append((float(m[2]), {'punch': 'zoom nhấn', 'push': 'đẩy cận', 'reset': 'về khung'}[m[1]]))
-        elif nsn == 'V' and n == 'audio':
-            for t in kw.get('impacts', []) or []: ev.append((t, 'tiếng nhấn'))
-            for t in kw.get('duck', []) or []: ev.append((t, 'nhạc lặng trước câu đắt'))
-        elif nsn == 'P' and n == 'nhac': hook.append(f"NHẠC: {ar[0] if ar else 'tin'}")
-        elif nsn == 'P' and n == 'nen': hook.append(f"NỀN: {ar[0] if ar else 'do'}")
-    sc.sort(key=lambda x: x[0]); full = []; t = 0.0
-    for a, b, k, d in sc:
-        if a - t > .3: full.append((t, a, 'MẶT', 'Mặt người nói (giữa các cảnh)'))
-        full.append((a, b, k, d)); t = max(t, b)
-    if T - t > .3: full.append((t, T, 'MẶT', 'Mặt người nói (giữa các cảnh)'))
-    kws = [(p[2], f"[{({'s': 'ĐỎ', 'l': 'XANH', 'g': 'VÀNG', 'x': 'VÀNG'}).get(p[0][:1], p[0].upper())}{' TO' if 'xl' in p[0] else ''}] {p[1]}") for parts, _ in SUBS for p in parts if p != 'br' and p[0] != 'w']
-    rows = []
-    for n, (a, b, k, d) in enumerate(full):
-        loi = ' '.join(w['word'] for w in WD if a - .01 <= w['start'] < b - .01)
-        ch = '\n'.join(x for tt, x in kws if a - .01 <= tt < b - .01)
-        hi = '\n'.join(f'{tt:.1f}s {x}' for tt, x in sorted(ev) if a - .01 <= tt < b - .01)
-        if n == 0 and hook: ch = '\n'.join(hook) + ('\n' + ch if ch else '')
-        rows.append([str(n + 1), f'{a:.1f} – {b:.1f}', loi, k, d, ch, hi, '', ''])
-    return rows, full
-def _sb_font(sz, bold=False):
-    from PIL import ImageFont
-    for f in ([os.path.join(T_DIR, 'LPVDisplay-Black.ttf')] if bold else []) + ['/usr/share/fonts/truetype/google-fonts/ofl/montserrat/Montserrat[wght].ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 'C:/Windows/Fonts/arial.ttf']:
-        try: return ImageFont.truetype(f, sz)
-        except Exception: pass
-    return ImageFont.load_default()
-def _sb_thumb(DA, a, b, k, d, n):
-    from PIL import Image, ImageDraw
-    W, H = 270, 480; f = os.path.join(DA, 'qc', f'sb_{n}.jpg'); os.makedirs(os.path.dirname(f), exist_ok=True)
-    if k == 'MẶT':
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{(a + b) / 2:.2f}', '-i', os.path.join(DA, 'cut', 'cut.mp4'), '-frames:v', '1', '-vf', f'scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}', f])
-        if os.path.exists(f): return f
-    im = Image.new('RGB', (W, H), (22, 6, 8)); dr = ImageDraw.Draw(im)
-    for y in range(H): dr.line([(0, y), (W, y)], fill=(int(22 + 60 * y / H), 6, 10))
-    col = {'BẢN ĐỒ': (61, 242, 166), 'CON SỐ': (255, 210, 63), 'THÔNG TIN': (255, 210, 63), 'KÊU GỌI': (255, 210, 63)}.get(k, (255, 255, 255))
-    dr.text((18, 28), k, font=_sb_font(34, True), fill=col)
-    y = 90; words = d.split(); line = ''; fb = _sb_font(17)
-    for w in words:
-        if dr.textlength(line + ' ' + w, font=fb) > W - 36: dr.text((18, y), line.strip(), font=fb, fill=(235, 235, 235)); y += 24; line = ''
-        line += ' ' + w
-        if y > H - 60: break
-    dr.text((18, y), line.strip(), font=fb, fill=(235, 235, 235)); im.save(f, quality=88); return f
 def sb(DA, *a):   # ĐÃ BỎ 29/11/2026 — anh thay storyboard bằng bản nháp 540p
     sys.exit('✖ storyboard đã bỏ (anh 29/11/2026) — dựng rồi gửi nháp: vc.py build DA → vc.py nhap DA')
-def _sb_read(DA, path):
-    import openpyxl
-    snap = json.load(open(os.path.join(DA, 'storyboard.json'), encoding='utf-8'))['rows']
-    ws = openpyxl.load_workbook(path).active; n = 0; seen = set()
-    for i, r in enumerate(ws.iter_rows(min_row=2, values_only=True)):
-        r = ['' if v is None else str(v) for v in r] + [''] * len(SB_COLS)
-        if not any(x.strip() for x in r) or r[2].startswith('Ghi chú: sửa thẳng'): continue
-        o = next((s for s in snap if s[0] == r[0].strip()), None)
-        if o is None: print(f'+ CẢNH MỚI (dòng {i + 2}): ' + ' | '.join(f'{SB_COLS[j]}: {r[j]}' for j in range(len(SB_COLS)) if r[j].strip() and SB_COLS[j] != 'ẢNH')); n += 1; continue
-        seen.add(o[0])
-        for j, col in enumerate(SB_COLS):
-            if col == 'ẢNH': continue
-            if r[j].strip() != o[j].strip(): print(f'Cảnh {o[0]} ({o[1]}s) · {col}:\n    trước: {o[j] or "—"}\n    anh sửa: {r[j] or "(xoá)"}'); n += 1
-    for s in snap:
-        if s[0] not in seen: print(f'- ANH XOÁ cảnh {s[0]} ({s[1]}s): {s[4]}'); n += 1
-    print(f'→ {n} chỗ anh sửa' if n else '→ anh không sửa gì → build')
-
-
 # ---------- MÀU NHŨ cho tên địa danh + viền bản đồ + chữ kêu gọi cuối (anh 27/11: so vàng nhũ / sâm panh / vàng hồng) ----------
 GOLD_BASE = dict(grad="linear-gradient(100deg,#7a5a24 0%,#c9a25a 14%,#f6e2a2 24%,#fff6d6 28%,#d9b468 38%,#8c6a2c 52%,#e8c983 64%,#fff1c2 70%,#b88f45 82%,#6e5020 100%)", sh="rgba(70,48,12,.95)", c0="c0=[.50,.35,.13],c1=[1,.93,.70]", glow="0xC9A25A", hot="0xFFF1C2", fcore="0xF6E2A2", f="const f=.5+.5*Math.sin(acc/(S*.025));",
                  k1="glow:mk(16,0xC9A25A,.35),core,hot:mk(8,0xFFF1C2,.85)", k2="const core=mk(5,0xffffff,1);",
@@ -1149,6 +1043,58 @@ def hinh(a, b, fn, *args, nen=None, **kw):   # bất kỳ hình nào: P.hinh(a, 
             if n_ == 'count': cine.sfx(t, 'countup')
         r = (r[0], r[1], [c for c in r[2] if c[1] != 'count'])
     V.full(r); V.L_full(a, b, 'H'); _tr(a); return i
+OVERPASS = 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
+def duong(DA, ref, xa, km='5', *refs_khac):   # vc.py duong DA "QL.14" "Pơng Drang" [km ra ngoài ranh] [ref phụ…] → DA/osm/QL.14.json (đường thật OSM, bỏ tuyến tránh, kéo dài km ra ngoài ranh xã)
+    import heapq, urllib.parse, urllib.request, collections
+    DA = os.path.abspath(os.path.expanduser(DA)); D = _dtinh(); k = _pick(D, xa); P = [p for r in D[k]['r'] for p in r]
+    x0, x1, y0, y1 = min(p[0] for p in P), max(p[0] for p in P), min(p[1] for p in P), max(p[1] for p in P); m = float(km) / 111
+    want = {ref, *refs_khac}
+    q = f'[out:json][timeout:120][bbox:{y0 - .25},{x0 - .25},{y1 + .25},{x1 + .25}];(' + ''.join(f'way["highway"]["ref"~"{r}"];' for r in want) + ');out tags geom;'
+    for n in range(4):
+        try:
+            d = json.loads(urllib.request.urlopen(OVERPASS, urllib.parse.urlencode({'data': q}).encode(), timeout=170).read()); break
+        except Exception as e:
+            if n == 3: sys.exit(f'✖ Overpass lỗi: {e}')
+            time.sleep(15)
+    kk = lambda p: (round(p[0], 5), round(p[1], 5)); G = collections.defaultdict(dict); ends = []
+    for e in d['elements']:
+        t = e.get('tags', {}); rs = t.get('ref', '').split(';')
+        if not want & set(rs) or 'tránh' in t.get('name', '').lower() or ('CT.02' in rs and not ref.startswith('CT')): continue
+        pts = [kk((g['lon'], g['lat'])) for g in e['geometry']]; ends += [pts[0], pts[-1]]
+        for a_, b_ in zip(pts, pts[1:]): w = math.dist(a_, b_); G[a_][b_] = w; G[b_][a_] = w
+    for n, a_ in enumerate(ends):
+        for b_ in ends[n + 1:]:
+            if 0 < math.dist(a_, b_) < .003: G[a_][b_] = G[b_][a_] = math.dist(a_, b_)
+    if not G: sys.exit(f'✖ không thấy tuyến {ref} quanh {xa}')
+    def dj(s0):
+        dist = {s0: 0}; prev = {}; pq = [(0, s0)]
+        while pq:
+            dv, u = heapq.heappop(pq)
+            if dv > dist[u]: continue
+            for v, w in G[u].items():
+                if dv + w < dist.get(v, 1e9): dist[v] = dv + w; prev[v] = u; heapq.heappush(pq, (dv + w, v))
+        return dist, prev
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2; near = min(G, key=lambda p: math.dist(p, (cx, cy)))
+    dist, _ = dj(near); s1 = max(dist, key=dist.get); dist, prev = dj(s1); t_ = max(dist, key=dist.get)   # đoạn dài nhất của thành phần chứa điểm gần tâm xã
+    path = [t_]
+    while path[-1] != s1: path.append(prev[path[-1]])
+    ins = [x0 - m <= p[0] <= x1 + m and y0 - m <= p[1] <= y1 + m for p in path]; best = (0, 0); n = 0
+    while n < len(path):
+        if ins[n]:
+            j = n
+            while j < len(path) and ins[j]: j += 1
+            if j - n > best[1] - best[0]: best = (n, j)
+            n = j
+        else: n += 1
+    line = path[best[0]:best[1]]
+    if len(line) < 2: sys.exit(f'✖ tuyến {ref} không đi qua {xa}')
+    os.makedirs(os.path.join(DA, 'osm'), exist_ok=True); f = os.path.join(DA, 'osm', ref.replace('/', '_') + '.json')
+    json.dump([list(p) for p in line], open(f, 'w')); print(f'✓ {ref} quanh {D[k]["full"]}: {len(line)} điểm → {f} · scenes.py: P.tuyen("{ref}")')
+def tuyen(ref, lab_at=None):   # trong scenes.py: routes=[('QUỐC LỘ 14', P.tuyen('QL.14'), t)] — đọc DA/osm/<ref>.json do vc.py duong tạo
+    f = os.path.join(DA_, 'osm', ref.replace('/', '_') + '.json'); assert os.path.exists(f), f'chưa có {f} — chạy: vc.py duong $DA "{ref}" "<xã>"'
+    r = {'line': [tuple(p) for p in json.load(open(f))]}
+    if lab_at: r['lab_at'] = lab_at
+    return r
 def sat(a, b, names=(), **kw):   # bản đồ vệ tinh: xã/phường · routes · pins
     V.full(map_ranh(_id('sat'), a, b, names, **kw)); V.L_full(a, b, 'SAT')
 def R():
@@ -1319,4 +1265,4 @@ def kiemtra(DA=None):   # vc.py kiemtra [DA] — soát nhanh sau mỗi lần s�
 
 if __name__ == '__main__':
     c, *a = sys.argv[1:]
-    {'setup': setup, 'go': go, 'cut': cut, 'build': build, 'out': out, 'wait': wait, 'grid': grid, 'ranh': ranh, 'speakers': speakers, 'xem': xem, 'diadanh': diadanh, 'sb': sb, 'kiemtra': kiemtra, 'nhap': nhap}[c](*a)
+    {'setup': setup, 'go': go, 'cut': cut, 'build': build, 'out': out, 'wait': wait, 'grid': grid, 'ranh': ranh, 'speakers': speakers, 'xem': xem, 'diadanh': diadanh, 'sb': sb, 'kiemtra': kiemtra, 'nhap': nhap, 'duong': duong}[c](*a)

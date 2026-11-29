@@ -7,7 +7,7 @@ Từ 27/11/2026 **toàn bộ mã dựng nằm trong kho này**; skill `vucut` ch
 
 | Đường dẫn | Vai trò |
 |---|---|
-| `vc.py` | Lệnh chính (`setup · go · cut · build · xem · nhap · out · wait · grid · ranh · diadanh · speakers · kiemtra`; `sb` storyboard đã bỏ) và các cảnh mẫu `P.*` dùng trong `scenes.py` |
+| `vc.py` | Lệnh chính (`setup · go · cut · build · xem · nhap · out · wait · grid · ranh · diadanh · duong · speakers · kiemtra`; `sb` storyboard đã bỏ) và các cảnh mẫu `P.*` dùng trong `scenes.py` |
 | `mg_real.py` | Bộ đồ hoạ chân thực `R.*` (100 hình, 10 chủ đề) |
 | `engine/scripts/` | Bộ máy: `vucut.py` (phiên âm, cắt, âm thanh, render), `vc_build.py` (lắp cảnh, phụ đề), `preview.mjs` (chụp khung, đã lắp sẵn chuỗi khung bản đồ 3D), `transcribe · autocut · tighten · facetrack · beats · make_sfx · sfx_mix · sfx_thin · matte_split · theme` |
 | `engine/tools/` | `vc_patch.py` (chỉnh vc_build cho kênh: màu phụ đề, tự căn vùng an toàn…), `cine.py` + `cine_sfx.py` (hiệu ứng điện ảnh, âm), `qc_gate.cjs` (cổng kiểm tra trước khi xuất) |
@@ -44,6 +44,7 @@ python3 -X utf8 ~/.vucut/tools/vc.py kiemtra ~/vucut/X  # + dựng lại dự á
 Đạt → mới đẩy lên kho.
 
 ## Nhật ký
+- **29/11/2026 (4)** — Tối ưu: `vc.py go` nhận nhiều clip (`a.mp4+b.mp4` hoặc cả thư mục, nối theo thứ tự tên); `vc.py duong DA "QL.14" "<xã>" [km]` lấy tuyến OSM thật quanh xã (bỏ tuyến tránh, nối đoạn, kéo dài ra ngoài ranh) + `P.tuyen('QL.14')` trong scenes.py; `cut` cắt từng đoạn rồi nối (hết SIGKILL với video dài/HEVC); xoá mã storyboard chết (~120 dòng).
 - **29/11/2026 (3)** — Anh chốt: bỏ đồ hoạ đơn giản (`P.so` số lớn trơn, `P.ds` bảng kẹp hồ sơ, `P.vanban` tờ giấy; gọi tới sẽ báo lỗi), mọi đồ hoạ phải 3D chi tiết, hoành tráng, khớp nội dung; bỏ storyboard (`vc.py sb` báo lỗi) — thay bằng gửi nháp 540p trước khi xuất.
 - **29/11/2026 (2)** — Thêm `goiduan` (n bệ dự án 3D bật lần lượt khớp số n + tia vàng hội về thanh TỔNG VỐN đếm số); `P.hinh` bỏ tiếng máy đếm khi hình không có số chạy (vd `vungtrong` không `value`).
 - **29/11/2026** — Video Pơng Drang: 2 hình mới trong `mg_real.py`: `nentang` (mặt bằng cụm CN 3D lớn + 4 thẻ số nổi chỉ vào đúng khu: nhà xưởng · văn phòng chi nhánh · ruộng HTX · nhà phố kinh doanh, số chạy xong trước khi đọc xong) và `danhmuc` (danh mục kêu gọi đầu tư ≠ đã triển khai: lô viền vàng + khối dựng nét đứt, dấu KÊU GỌI ĐẦU TƯ, thanh tiến độ, doanh nghiệp vào thì lô thành nhà xưởng); `P.sat(..., fit=(rộng, cao))` cho bản đồ to hơn khung vừa mặc định 640×520.

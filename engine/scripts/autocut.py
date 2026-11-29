@@ -145,19 +145,19 @@ def remap(t, keep):
 
 
 def render(video, keep, out_mp4):
-    F, D = [], .012
+    """cắt từng đoạn giữ rồi nối (-c copy) — ít RAM, video dài/HEVC không bị SIGKILL (29/11/2026; trước: 1 filter_complex trim/concat)"""
+    import tempfile, shutil
+    D = .012; tmp = tempfile.mkdtemp(prefix='cut_', dir=os.path.dirname(os.path.abspath(out_mp4))); parts = []
     for k, (a, b) in enumerate(keep):
-        d = b - a
-        F.append(f"[0:v]trim=start={a}:end={b},setpts=PTS-STARTPTS[v{k}];")
-        F.append(f"[0:a]atrim=start={a}:end={b},asetpts=PTS-STARTPTS,"
-                 f"afade=t=in:st=0:d={D},afade=t=out:st={max(0, d - D):.3f}:d={D}[a{k}];")
-    F.append("".join(f"[v{k}][a{k}]" for k in range(len(keep))) + f"concat=n={len(keep)}:v=1:a=1[v][a]")
-    script = out_mp4 + ".filter.txt"
-    open(script, "w", encoding="utf-8").write("\n".join(F))
-    cmd = ["ffmpeg", "-y", "-v", "error", "-i", video, "-filter_complex_script", script, "-map", "[v]", "-map", "[a]",
-           "-c:v", "libx264", "-crf", "16", "-preset", "medium", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
-           "-movflags", "+faststart", out_mp4]
-    subprocess.run(cmd, check=True)
+        d = b - a; p = os.path.join(tmp, f"p{k:03d}.mp4")
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{a:.3f}", "-i", video, "-t", f"{d:.3f}",
+                        "-af", f"afade=t=in:st=0:d={D},afade=t=out:st={max(0, d - D):.3f}:d={D}",
+                        "-c:v", "libx264", "-crf", "16", "-preset", "medium", "-pix_fmt", "yuv420p", "-threads", "2",
+                        "-c:a", "aac", "-b:a", "192k", "-ar", "48000", p], check=True)
+        parts.append(p)
+    lst = os.path.join(tmp, "list.txt"); open(lst, "w", encoding="utf-8").write("".join(f"file '{p}'\n" for p in parts))
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", "-movflags", "+faststart", out_mp4], check=True)
+    shutil.rmtree(tmp, ignore_errors=True)
 
 
 def main():
