@@ -42,6 +42,7 @@ python3 -X utf8 ~/.vucut/tools/vc.py kiemtra ~/vucut/X  # + dựng lại dự á
 Đạt → mới đẩy lên kho.
 
 ## Nhật ký
+- **29/11/2026** — Video Pơng Drang: 2 hình mới trong `mg_real.py`: `nentang` (mặt bằng cụm CN 3D lớn + 4 thẻ số nổi chỉ vào đúng khu: nhà xưởng · văn phòng chi nhánh · ruộng HTX · nhà phố kinh doanh, số chạy xong trước khi đọc xong) và `danhmuc` (danh mục kêu gọi đầu tư ≠ đã triển khai: lô viền vàng + khối dựng nét đứt, dấu KÊU GỌI ĐẦU TƯ, thanh tiến độ, doanh nghiệp vào thì lô thành nhà xưởng); `P.sat(..., fit=(rộng, cao))` cho bản đồ to hơn khung vừa mặc định 640×520.
 - **29/11/2026** — Từ khoá phụ đề: nới khung tô màu (đệm trên .36em, dưới .3em, bù lề âm — bố cục không đổi) để dấu chồng Ấ Ổ Ỷ Ộ không bị cắt khi chữ tô gradient.
 - **29/11/2026** — Từ khoá phụ đề (anh Vũ chọn): màu NẮNG CAO NGUYÊN — gradient ngang vàng→cam (`[g:]`), ngọc→lá (`[l:]`), cam→đỏ (`[s:]`), không bóng/nhoè; cách hiện HIỆN GỌN (0.92→1, 0.3 s) + 1 vệt sáng trắng lướt qua chữ (0.7 s). `vc.py`: `KW_GRAD`, `KW_CSS`, `KW_JS` (thay `VC.serif`).
 - **28/11/2026** — Dọn mã chết: bỏ `V.panel`/`V.g1` (gọi mg, mg_v4 đã gỡ) và lớp bọc `_panel` trong vc_patch, import mg_bds/mg_x, nhánh nhạc `music.py` (không còn file) + dòng nhắc `build_mau.py` trong vucut.py; nền thương hiệu dùng chung font watermark (không nhúng Cinzel 2 lần); `setup` báo lỗi rõ nếu thiếu `engine/` thay vì lặng lẽ chạy mã cũ trong thư mục skill.

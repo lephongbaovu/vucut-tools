@@ -15,6 +15,7 @@ CÔNG NGHIỆP nhamay · lapday · vieclam · khucn(t0,value,unit,tag) · tuabin
 TM – DỊCH VỤ banle · cuakhau · tmdt · dulich · luutru · tienich · tttm(t0,tag) · khachsan(t0,value,unit,tag) · benhvien(t0,value,unit,tag) · truonghoc(t0,value,unit,tag)
 BỔ SUNG 26/11 vuonsr(t0,value,unit) vườn sầu riêng · vonoda(t0,src,target) vốn ODA đổ vào đường · logistics(t0,t1,left,right,up) giá trị nông sản ↔ nút thắt logistics
 BỔ SUNG 28/11 quymo(items=[(kind,value,unit,label,t)]) màn hình quy mô · dansotang(steps=[(năm,số,t)×2]) dân số tăng · cautruc(t0,nodes,axes,t_link,focus,value,chips) sơ đồ 1 hạt nhân – các cực · vungloi(area,n,t_n,total) vùng lõi + n khu ĐTM · dachucnang(items=[(kind,NHÃN,t)],center) bệ trung tâm toả tới các khối chức năng
+BỔ SUNG 29/11 nentang(items=[(kind 'dn'|'cn'|'htx'|'hkd', số, NHÃN, t_nói, hơn)]) nền tảng kinh tế cụm CN: mặt bằng + cột 4 số · danhmuc(t0,t_pen,t_dk,t_dn,n) danh mục kêu gọi đầu tư ≠ đã triển khai
 (đã bỏ chiso — màn hình tivi)
 Mọi số/chữ chỉ hiện khi truyền vào (lấy từ lời); value có → số lớn đếm + tiếng máy đếm tự gắn."""
 import math, random, re, json
@@ -3273,3 +3274,107 @@ def dachucnang(i, a, b, items, center='', kicker='', title='', source=''):
         cues.append((t - .2, 'pop'))
     s += _note(source)
     return _out(i, a, b, 'r_dachucnang', s, j), j, cues
+
+
+# ================================================================ BỔ SUNG 29/11/2026 (video Pơng Drang) ==
+def _ghost(I, x, y, w, d, h, col='hsl(190,95%,80%)', cls='gh', op=1):
+    """khối dựng hình chiếu (chỉ nét, chưa xây): các cạnh thấy được + mặt trên mờ"""
+    P = lambda a_, b_, c_: I(a_, b_, c_)
+    E = [[P(x, y + d, 0), P(x + w, y + d, 0), P(x + w, y, 0)], [P(x, y + d, 0), P(x, y + d, h)], [P(x + w, y + d, 0), P(x + w, y + d, h)], [P(x + w, y, 0), P(x + w, y, h)],
+         [P(x, y, h), P(x + w, y, h), P(x + w, y + d, h), P(x, y + d, h), P(x, y, h)]]
+    fl = f'<polygon points="{_P4(I, x, y, x + w, y + d, h)}" fill="{col}" fill-opacity=".12"/>'
+    ls = ''.join(f'<path d="M{_pt(e)}" fill="none" stroke="{col}" stroke-width="2.6" stroke-dasharray="7 5"/>' for e in E)
+    return f'<g class="{cls}" opacity="{op}">{fl}{ls}</g>'
+
+
+def nentang(i, a, b, items, kicker='NỀN TẢNG KINH TẾ', title='', source=''):
+    """NỀN TẢNG HIỆN HỮU của 1 cụm công nghiệp: mặt bằng 3D lớn giữa khung (nhà xưởng · văn phòng chi nhánh · ruộng hợp tác xã · dãy nhà phố kinh doanh),
+    mỗi số là 1 thẻ nổi có đường dẫn chỉ vào đúng khu; số chạy thì khu đó mọc lên.
+    items=[(kind, value, label, t_nói, hơn)] ≤4 · kind: 'dn' nhà xưởng · 'cn' văn phòng · 'htx' ruộng · 'hkd' nhà phố · t_nói = giây bắt đầu đọc số (số chạy xong trước)"""
+    s = _qhead(i, kicker, title); j = _vis(i, a, b) + _headj(i, a, title); cues = []
+    Y0 = 286 if title else 250; SC = 30.5; I = _iso(360, Y0, SC)
+    s += _ground(I, i, 0, 0, 10, 10, 'hsl(92,16%,34%)') + _qroadx(I, 0, 10, 5, .7, 'r1')
+    B = [I(x, y_, .03) for x, y_ in [(.15, .15), (9.85, .15), (9.85, 9.85), (.15, 9.85), (.15, .15)]]
+    s += f'<path class="bdr" d="M{_pt(B)}" fill="none" stroke="{GOLD}" stroke-width="3" filter="url(#{i}gl)"/>'
+    j += [_rv(f'#{i} .gd', a + .05, 30, .7), _qfade(i, 'r1', a + .25), _qdraw(i, 'bdr', a + .3, sum(math.dist(B[q], B[q + 1]) for q in range(4)), 1.2)]
+    s += ''.join(f'<g class="fl{q}"><polygon points="{_P4(I, x0, 6.9, x0 + 1.05, 9.6, .02)}" fill="hsl({100 + q * 14},{48 - q * 4}%,{38 + q * 5}%)"/>'
+                 + ''.join(f'<path d="M{_pt([I(x0 + .15 + r * .22, 7.0, .03), I(x0 + .15 + r * .22, 9.5, .03)])}" stroke="hsl(110,50%,26%)" stroke-width="1.5"/>' for r in range(4)) + '</g>'
+                 for q, x0 in enumerate((6.0, 7.25, 8.5)))
+    H = [(x0, y0) for y0 in (.45, 2.5) for x0 in (.4, 2.75, 5.3, 7.65)]
+    for q, (x0, y0) in enumerate(H): s += f'<g class="dn{q}">' + _hall(I, x0, y0, 1.95, 1.65, .8, '', (205 + q % 3 * 4, 22 + q * 2)) + '</g>'
+    for q in range(10): s += f'<g class="hk{q}">' + _house(I, .3 + q * .95, 5.55, .75, .75, .6 + (q % 3) * .14, [25, 200, 8, 45, 160][q % 5], '') + '</g>'
+    for q, (x0, y0, h) in enumerate([(.6, 7.0, 2.2), (2.3, 6.9, 3.0), (3.9, 7.1, 1.8), (1.2, 8.6, 1.5), (3.0, 8.5, 2.4)]):
+        s += _tower(I, i, x0, y0, 1.0, 1.0, h, f'cn{q}', 2, int(h * 2.5), 210 + q * 3)
+    # thẻ số nổi: (vị trí thẻ, điểm khu trên mặt bằng, căn)
+    POS = {'dn': ((480, Y0 - 40), I(6.5, 2.2, 1.0), 'start'), 'cn': ((52, Y0 + 70), I(2.4, 7.6, 3.0), 'start'),
+           'hkd': ((52, Y0 + 312), I(2.0, 6.0, .7), 'start'), 'htx': ((626, Y0 + 292), I(8.0, 8.4, .05), 'end')}
+    col = {'dn': GOLD, 'cn': FG, 'htx': GRN, 'hkd': GOLD}
+    for k, (kind, value, label, t, *rest) in enumerate(items[:4]):
+        hon = rest[0] if rest else False; tc = t - .75; c = col.get(kind, FG); (x, y), tg, an = POS[kind]
+        z = 60; vw = _w(value + ('+' if hon else ''), z); lw = _w(label, 15) * 1.15
+        W = max(vw, lw) + 34; x0 = x if an == 'start' else x - W
+        ax = x0 + (W if tg[0] > x0 + W else 0) if an == 'start' else x0
+        ay = y + 8
+        s += (f'<g class="cd{k}"><path class="ln{k}" d="M{ax:.0f} {ay:.0f} L{tg[0]:.0f} {tg[1]:.0f}" stroke="{c}" stroke-width="2" stroke-dasharray="4 4" opacity=".9"/>'
+              f'<circle cx="{tg[0]:.0f}" cy="{tg[1]:.0f}" r="6" fill="{c}" filter="url(#{i}gl)"/>'
+              f'<rect x="{x0:.0f}" y="{y - 58:.0f}" width="{W:.0f}" height="92" rx="14" fill="rgba(12,10,10,.72)" stroke="{c}" stroke-opacity=".55" stroke-width="1.5"/>'
+              f'<rect x="{x0:.0f}" y="{y - 58:.0f}" width="6" height="92" rx="3" fill="{c}"/>'
+              + _t(x0 + 20, y, value, z, c, cls=f'n{k}', w=800)
+              + (_t(x0 + 20 + _w(value, z) - 8, y, '+', z, c, w=800) if hon else '')
+              + _t(x0 + 20, y + 24, label, 15, MUT, w=800, ls=2) + '</g>')
+        j += [_qpop(i, f'cd{k}', tc - .15, .45, '50% 50%', 'back.out(1.6)'), _num(i, f'n{k}', tc, value, .8)]
+        cues.append((tc, 'count'))
+        g0 = tc - .1
+        if kind == 'dn': j += [_qgrow(i, f'dn{q}', g0 + q * .06, .55, 'back.out(1.5)') for q in range(len(H))]
+        elif kind == 'cn': j += [_qgrow(i, f'cn{q}', g0 + q * .1, .6, 'back.out(1.4)') for q in range(5)]
+        elif kind == 'htx': j += [S(f'#{i} .fl{q}', 0, opacity=0) + T(f'#{i} .fl{q}', g0 + q * .15, opacity=1, duration=.5) for q in range(3)]
+        elif kind == 'hkd': j += [_qpop(i, f'hk{q}', g0 + q * .05, .4) for q in range(10)]
+    s += _note(source)
+    return _out(i, a, b, 'r_nentang', s, j), j, cues
+
+
+def danhmuc(i, a, b, t0, t_pen, t_dk=None, t_dn=None, n=6, stamp='KÊU GỌI ĐẦU TƯ', pen='CHƯA TRIỂN KHAI HẾT', kicker='CẦN NHÌN NHẬN', title='', source=''):
+    """DANH MỤC DỰ ÁN KÊU GỌI ĐẦU TƯ ≠ ĐÃ TRIỂN KHAI: n lô đất viền vàng trên mặt bằng 3D, trên mỗi lô là khối dựng nét đứt (mới trên giấy) + dấu "KÊU GỌI ĐẦU TƯ";
+    t_pen: thẻ "chưa triển khai hết"; t_dk: thanh TIẾN ĐỘ THỰC HIỆN chạy; t_dn: THU HÚT DOANH NGHIỆP — vài lô thành nhà xưởng thật, phát sáng"""
+    s = _qhead(i, kicker, title); j = _vis(i, a, b) + _headj(i, a, title); cues = [(t0, 'block')]
+    Y0 = 264 if title else 240; I = _iso(360, Y0, 31)
+    s += _ground(I, i, 0, 0, 10, 10, 'hsl(35,22%,36%)') + _qroadx(I, 0, 10, 5, .6, 'r1')
+    L = [(x0, y0) for y0 in (.5, 5.6) for x0 in (.4, 3.6, 6.8)][:n]
+    for q, (x0, y0) in enumerate(L):
+        P5 = [I(x0, y0, .03), I(x0 + 2.8, y0, .03), I(x0 + 2.8, y0 + 3.9, .03), I(x0, y0 + 3.9, .03), I(x0, y0, .03)]
+        s += (f'<polygon class="lt{q}" points="{_P4(I, x0, y0, x0 + 2.8, y0 + 3.9, .02)}" fill="hsl(40,30%,46%)"/>'
+              f'<path class="lb{q}" d="M{_pt(P5)}" fill="none" stroke="{GOLD}" stroke-width="2.5" stroke-dasharray="9 6" filter="url(#{i}gl)"/>')
+        j += [_qfade(i, f'lt{q}', t0 + q * .08, .4), _qfade(i, f'lb{q}', t0 + .1 + q * .08, .5)]
+    BLD = {0: (.5, .8, 1.8, 2.2, 1.0), 2: (.4, .7, 2.0, 2.4, .9), 4: (.5, .8, 1.8, 2.2, 1.1)}   # lô có doanh nghiệp vào
+    for q, (x0, y0) in enumerate(L):
+        gx, gy, gw, gd, gh = BLD.get(q, (.6, .9, 1.6, 2.0, 1.4 + (q % 2) * .8))
+        s += _ghost(I, x0 + gx, y0 + gy, gw, gd, gh, cls=f'gh{q}')
+        j.append(S(f'#{i} .gh{q}', 0, opacity=0) + T(f'#{i} .gh{q}', t0 + .5 + q * .1, opacity=.85, duration=.5))
+    # dấu KÊU GỌI ĐẦU TƯ (vàng, đóng dấu)
+    sx, sy = 530, Y0 + 6; sw = _w(stamp, 26) + 40
+    s += (f'<g class="st"><g transform="rotate(-8 {sx} {sy})"><rect x="{sx - sw / 2:.0f}" y="{sy - 30}" width="{sw:.0f}" height="50" rx="8" fill="none" stroke="{GOLD}" stroke-width="4"/>'
+          + _t(sx, sy + 5, stamp, 26, GOLD, 'middle', w=900, ls=2) + '</g></g>')
+    j.append(S(f'#{i} .st', 0, scale=2.2, opacity=0, svgOrigin=f'{sx} {sy}') + T(f'#{i} .st', t0 + .7, scale=1, opacity=1, duration=.35, ease='back.out(1.6)', svgOrigin=f'{sx} {sy}'))
+    cues.append((t0 + .8, 'thud'))
+    YB = Y0 + 10 * 31 + 46; PILL = ''
+    if t_pen is not None:
+        px, py = I(5, 5, .9)
+        PILL = _qpill(px, py + 8, pen, 'rgba(244,244,245,.96)', '#141414', 'pn', 22)
+        j.append(_qpop(i, 'pn', t_pen, .45, '50% 50%')); cues.append((t_pen, 'pop'))
+    if t_dk is not None:
+        y = YB; s += (f'<g class="dk">' + _t(60, y, 'TIẾN ĐỘ THỰC HIỆN', 17, FG, w=900, ls=2)
+                          + f'<rect x="60" y="{y + 12}" width="240" height="12" rx="6" fill="{HAIR}"/><rect class="dkb" x="60" y="{y + 12}" width="240" height="12" rx="6" fill="{GRN}"/></g>')
+        j += [_rv(f'#{i} .dk', t_dk - .2, 10, .5), S(f'#{i} .dkb', 0, scaleX=0, transformOrigin='0% 50%') + T(f'#{i} .dkb', t_dk, scaleX=.62, duration=1.4, ease='power2.inOut')]
+    if t_dn is not None:
+        y = YB; s += (f'<g class="dn">' + _t(330, y, 'THU HÚT DOANH NGHIỆP', 17, FG, w=900, ls=2)
+                          + f'<rect x="330" y="{y + 12}" width="240" height="12" rx="6" fill="{HAIR}"/><rect class="dnb" x="330" y="{y + 12}" width="240" height="12" rx="6" fill="{GOLD}"/></g>')
+        j += [_rv(f'#{i} .dn', t_dn - .2, 10, .5), S(f'#{i} .dnb', 0, scaleX=0, transformOrigin='0% 50%') + T(f'#{i} .dnb', t_dn, scaleX=.5, duration=1.2, ease='power2.inOut')]
+        for k, q in enumerate(sorted(BLD)):
+            if q >= len(L): continue
+            x0, y0 = L[q]; gx, gy, gw, gd, gh = BLD[q]
+            s += f'<g class="bf{q}">' + _hall(I, x0 + gx, y0 + gy, gw, gd, gh * .8, '', (205, 26)) + '</g>'
+            j += [_qgrow(i, f'bf{q}', t_dn + .15 + k * .18, .6, 'back.out(1.5)'), T(f'#{i} .gh{q}', t_dn + .15 + k * .18, opacity=0, duration=.3),
+                  S(f'#{i} .lb{q}', 0, stroke=GOLD) + T(f'#{i} .lb{q}', t_dn + .2 + k * .18, strokeDasharray='0 0', strokeWidth=4, duration=.3)]
+        cues.append((t_dn + .15, 'block'))
+    s += PILL + _note(source)
+    return _out(i, a, b, 'r_danhmuc', s, j), j, cues
