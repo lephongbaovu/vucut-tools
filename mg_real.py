@@ -15,7 +15,7 @@ CÔNG NGHIỆP nhamay · lapday · vieclam · khucn(t0,value,unit,tag) · tuabin
 TM – DỊCH VỤ banle · cuakhau · tmdt · dulich · luutru · tienich · tttm(t0,tag) · khachsan(t0,value,unit,tag) · benhvien(t0,value,unit,tag) · truonghoc(t0,value,unit,tag)
 BỔ SUNG 26/11 vuonsr(t0,value,unit) vườn sầu riêng · vonoda(t0,src,target) vốn ODA đổ vào đường · logistics(t0,t1,left,right,up) giá trị nông sản ↔ nút thắt logistics
 BỔ SUNG 28/11 quymo(items=[(kind,value,unit,label,t)]) màn hình quy mô · dansotang(steps=[(năm,số,t)×2]) dân số tăng · cautruc(t0,nodes,axes,t_link,focus,value,chips) sơ đồ 1 hạt nhân – các cực · vungloi(area,n,t_n,total) vùng lõi + n khu ĐTM · dachucnang(items=[(kind,NHÃN,t)],center) bệ trung tâm toả tới các khối chức năng
-BỔ SUNG 29/11 nentang(items=[(kind 'dn'|'cn'|'htx'|'hkd', số, NHÃN, t_nói, hơn)]) nền tảng kinh tế cụm CN: mặt bằng + cột 4 số · danhmuc(t0,t_pen,t_dk,t_dn,n) danh mục kêu gọi đầu tư ≠ đã triển khai
+BỔ SUNG 29/11 goiduan(t0,n,t_n,value,unit,t_v) n bệ dự án 3D + tổng vốn · nentang(items=[(kind 'dn'|'cn'|'htx'|'hkd', số, NHÃN, t_nói, hơn)]) nền tảng kinh tế cụm CN: mặt bằng + cột 4 số · danhmuc(t0,t_pen,t_dk,t_dn,n) danh mục kêu gọi đầu tư ≠ đã triển khai
 (đã bỏ chiso — màn hình tivi)
 Mọi số/chữ chỉ hiện khi truyền vào (lấy từ lời); value có → số lớn đếm + tiếng máy đếm tự gắn."""
 import math, random, re, json
@@ -3378,3 +3378,55 @@ def danhmuc(i, a, b, t0, t_pen, t_dk=None, t_dn=None, n=6, stamp='KÊU GỌI Đ�
         cues.append((t_dn + .15, 'block'))
     s += PILL + _note(source)
     return _out(i, a, b, 'r_danhmuc', s, j), j, cues
+
+
+def goiduan(i, a, b, t0, n=6, t_n=None, value='', unit='tỷ đồng', t_v=None, label='TỔNG VỐN KHOẢNG',
+            kinds=('cn', 'cang', 'tm', 'dothi', 'trungchuyen', 'nuoc'), kicker='ĐỀ XUẤT THU HÚT ĐẦU TƯ', title=''):
+    """GÓI DỰ ÁN: n bệ 3D nổi (cụm CN · cảng cạn · đô thị · thương mại · trung chuyển · nước sạch) bật lần lượt khớp số n chạy, số lớn "n DỰ ÁN";
+    rồi các tia vàng hội về thanh TỔNG VỐN + số vốn chạy (value, chỉ khi lời có). t_n / t_v = giây BẮT ĐẦU đọc số → số chạy xong trước."""
+    s = _qhead(i, kicker, title); j = _vis(i, a, b) + _headj(i, a, title); cues = []
+    tn = (t0 + .1) if t_n is None else t_n - .8
+    # số lớn n DỰ ÁN (phải)
+    s += _t(560, 268, str(n), 120, GOLD, 'end', 'nn', 900) + f'<g class="nl">' + _t(572, 268, 'DỰ ÁN', 34, FG, 'start', w=800) + '</g>'
+    j += [_num(i, 'nn', tn, str(n), .5), _rv(f'#{i} .nl', tn + .1, 10, .5)]; cues.append((tn, 'count'))
+    CX = [140, 360, 580]; CY = [316, 452]; SC = 15.5; P = []
+    for k in range(min(n, 6)):
+        cx, cy = CX[k % 3], CY[k // 3]; I = _iso(cx, cy, SC); kd = kinds[k % len(kinds)]
+        g = f'<g class="pd{k}">' + _ground(I, i, 0, 0, 6, 6, 'hsl(40,18%,40%)', f'pg{k}', .9)
+        B = [I(x, y_, .03) for x, y_ in [(.1, .1), (5.9, .1), (5.9, 5.9), (.1, 5.9), (.1, .1)]]
+        g += f'<path d="M{_pt(B)}" fill="none" stroke="{GOLD}" stroke-width="2" opacity=".85"/>'
+        if kd == 'cn': g += _hall(I, .8, 1.4, 4.0, 3.0, 1.5, '', (205, 26)) + _box(I, 4.9, .8, .5, .5, 3.2, '#ccc', '#999', '#777')
+        elif kd == 'cang':
+            cols = ['hsl(356,65%,48%)', 'hsl(205,60%,45%)', 'hsl(44,85%,52%)', 'hsl(150,45%,40%)']
+            for q, (x0, y0, z) in enumerate([(.6, .8, 0), (.6, 1.6, 0), (2.4, .8, 0), (.6, .8, .62), (2.4, 2.6, 0), (2.4, 3.4, 0), (.6, 3.4, 0), (2.4, 2.6, .62)]):
+                g += _cont(I, x0, y0, z, cols[q % 4], True, '')
+            g += _box(I, 4.3, .6, .3, .3, 2.6, 'hsl(44,90%,55%)', 'hsl(44,80%,45%)', 'hsl(44,70%,35%)') + _box(I, 4.3, 4.6, .3, .3, 2.6, 'hsl(44,90%,55%)', 'hsl(44,80%,45%)', 'hsl(44,70%,35%)')
+            g += f'<polygon points="{_P4(I, 4.2, .5, 4.7, 5.0, 2.6)}" fill="hsl(44,90%,58%)"/>'
+        elif kd == 'dothi':
+            for q, (x0, y0, h) in enumerate([(.7, .7, 3.0), (3.0, .8, 3.9), (.8, 3.1, 2.2), (3.2, 3.2, 2.7)]): g += _tower(I, i, x0, y0, 1.9, 1.9, h, '', 3, int(h * 2), 205 + q * 4)
+        elif kd == 'tm':
+            g += _box(I, .8, .9, 4.4, 3.2, 2.0, 'hsl(200,25%,80%)', f'url(#{i}gw)', 'hsl(205,25%,48%)', '', f'<polygon points="{_pt([I(.8, 4.1, 1.5), I(5.2, 4.1, 1.5), I(5.2, 4.1, 1.85), I(.8, 4.1, 1.85)])}" fill="{GOLD}"/>')
+            g += _house(I, 1.0, 4.6, 1.2, 1.0, 1.0, 25, '') + _house(I, 3.4, 4.6, 1.2, 1.0, 1.2, 8, '')
+        elif kd == 'trungchuyen':
+            g += _hall(I, .7, .7, 4.4, 2.6, 1.3, '', (30, 30)) + _truck(I, .9, 4.0, True, 'hsl(356,60%,48%)', '') + _truck(I, 3.2, 4.4, True, 'hsl(145,50%,40%)', '')
+        else:
+            for q, (x0, y0) in enumerate([(1.8, 2.0), (4.2, 3.6)]):
+                px, py = I(x0, y0); g += _qcyl(px, py, 30 - q * 6, 13 - q * 3, 58 - q * 12, 'hsl(200,30%,70%)', 'hsl(195,70%,62%)')
+            g += f'<path d="M{_pt([I(.4, 5.2, .05), I(2.0, 3.2, .05), I(4.0, 4.4, .05)])}" stroke="hsl(195,80%,60%)" stroke-width="5" fill="none" stroke-linecap="round"/>'
+        g += '</g>'; s += g; P.append(I(3, 3, .2))
+        j.append(_qpop(i, f'pd{k}', tn + k * (.45 / max(1, n - 1)), .5, '50% 70%', 'back.out(1.6)'))
+    cues.append((tn, 'pop'))
+    if value:
+        tv = (t0 + 1.5) if t_v is None else t_v - .8; YV = 636
+        s += f'<rect class="tb" x="60" y="{YV - 70}" width="560" height="96" rx="16" fill="rgba(12,10,10,.72)" stroke="{GOLD}" stroke-opacity=".7" stroke-width="2"/>'
+        s += f'<g class="tl">' + _t(84, YV - 38, label, 17, MUT, w=800, ls=3) + '</g>'
+        z = 58; s += _t(84, YV + 12, value, z, GOLD, cls='tv', w=900) + f'<g class="tu">' + _t(84 + _w(value, z) + 12, YV + 12, unit, 28, FG, w=700) + '</g>'
+        for k, (px, py) in enumerate(P):
+            s += f'<path class="bm{k}" d="M{px:.0f} {py:.0f} Q{(px + 340) / 2:.0f} {py + 60:.0f} 340 {YV - 72}" stroke="{GOLD}" stroke-width="2.5" fill="none" filter="url(#{i}gl)" opacity=".9"/>'
+            L = math.dist((px, py), (340, YV - 72)) * 1.15
+            j += [_qdraw(i, f'bm{k}', tv - .55 + k * .05, L, .55, 'power2.in'), T(f'#{i} .bm{k}', tv + .35, opacity=0, duration=.4)]
+        j += [S(f'#{i} .tb', 0, opacity=0, scaleX=.6, transformOrigin='50% 50%') + T(f'#{i} .tb', tv - .2, opacity=1, scaleX=1, duration=.45, ease='expo.out'),
+              _rv(f'#{i} .tl', tv - .1, 8, .4), _num(i, 'tv', tv, value, .8), _rv(f'#{i} .tu', tv + .5, 8, .4)]
+        cues.append((tv, 'count'))
+    s += _note('')
+    return _out(i, a, b, 'r_goiduan', s, j), j, cues

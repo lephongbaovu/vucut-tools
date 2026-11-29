@@ -1169,6 +1169,8 @@ def so(a, b, value, label='', t=None, unit='', title='', note='', delta=''):   #
         import cine; os.makedirs(os.path.join(DA_, 'sfx'), exist_ok=True); _sfx_count(os.path.join(DA_, 'sfx', 'countup.wav')); cine.sfx(t, 'countup')
 def hinh(a, b, fn, *args, nen=None, **kw):   # bất kỳ hình nào: P.hinh(a, b, R.caotoc, t0, …) — hình bộ chân thực có nền riêng; tự chuyển cảnh + khung người nói
     i = _id('h'); r = fn(i, a, b, *args, **kw)
+    if isinstance(r, tuple) and len(r) == 3 and 'o={v:0' not in ''.join(map(str, r[1])):   # hình không có số chạy → bỏ tiếng máy đếm (anh 29/11: tiếng đếm lạc ở hình không số)
+        r = (r[0], r[1], [c for c in r[2] if c[1] != 'count'])
     if isinstance(r, tuple) and len(r) == 3 and DA_ and any(c[1] == 'count' for c in r[2]):   # số đếm → tiếng máy đếm + chốt (như P.so)
         import cine; os.makedirs(os.path.join(DA_, 'sfx'), exist_ok=True); _sfx_count(os.path.join(DA_, 'sfx', 'countup.wav'))
         for t, n_ in r[2]:
