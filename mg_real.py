@@ -14,6 +14,7 @@ CÔNG NGHIỆP nhamay · lapday · vieclam · khucn(t0,value,unit,tag) · tuabin
 TM – DỊCH VỤ banle · cuakhau · tmdt · dulich · luutru · tienich · tttm(t0,tag) · khachsan(t0,value,unit,tag) · benhvien(t0,value,unit,tag) · truonghoc(t0,value,unit,tag)
 BỔ SUNG 26/11 vuonsr(t0,value,unit) vườn sầu riêng · vonoda(t0,src,target) vốn ODA đổ vào đường · logistics(t0,t1,left,right,up) giá trị nông sản ↔ nút thắt logistics
 BỔ SUNG 28/11 quymo(items=[(kind,value,unit,label,t)]) màn hình quy mô · dansotang(steps=[(năm,số,t)×2]) dân số tăng · cautruc(t0,nodes,axes,t_link,focus,value,chips) sơ đồ 1 hạt nhân – các cực · vungloi(area,n,t_n,total) vùng lõi + n khu ĐTM · dachucnang(items=[(kind,NHÃN,t)],center) bệ trung tâm toả tới các khối chức năng
+BỔ SUNG 01/12 trucot(items=[(kind,NHÃN,t,[(dòng,t)])],n,unit,t_n,t_all) 3 trụ cột nhiệm vụ · logioi(rows=[(TÊN,t,số m,t)]) mặt cắt lộ giới 3D · giaithuong(t_hi,t_n,name,n,pill,t_cup,award,year,org) đề cử giải thưởng + cúp · dachucnang thêm kind cang thuyen luoi duong maybay resort
 BỔ SUNG 29/11 goiduan(t0,n,t_n,value,unit,t_v) n bệ dự án 3D + tổng vốn · nentang(items=[(kind 'dn'|'cn'|'htx'|'hkd', số, NHÃN, t_nói, hơn)]) nền tảng kinh tế cụm CN: mặt bằng + cột 4 số · danhmuc(t0,t_pen,t_dk,t_dn,n) danh mục kêu gọi đầu tư ≠ đã triển khai
 (đã bỏ chiso — màn hình tivi)
 Mọi số/chữ chỉ hiện khi truyền vào (lấy từ lời); value có → số lớn đếm + tiếng máy đếm tự gắn."""
@@ -3161,7 +3162,8 @@ def vungloi(i, a, b, area=('', '', None), n=5, t_n=None, total=('', '', None), k
 
 def dachucnang(i, a, b, items, center='', kicker='', title='', source=''):
     """ĐA CHỨC NĂNG: bệ trung tâm vàng (center) toả tia tới 3–6 khối 3D chức năng xếp vòng, mỗi khối bật ra đúng lúc nói + nhãn.
-    items=[(kind, NHÃN, t)] · kind: 'dothi' toà nhà · 'tm' thương mại (cửa hàng mái hiên) · 'haucan' kho + xe tải · 'chebien' nhà máy ống khói · 'dulich' hồ + cây · 'dan' nhà ở"""
+    items=[(kind, NHÃN, t)] · kind: 'dothi' toà nhà · 'tm' thương mại (cửa hàng mái hiên) · 'haucan' kho + xe tải · 'chebien' nhà máy ống khói · 'dulich' hồ + cây · 'dan' nhà ở
+    · 01/12: 'cang' cảng container + cẩu · 'thuyen' thuyền cá cờ đỏ + thúng chai · 'luoi' giàn phơi cá · 'duong' đường bộ có xe · 'maybay' sân bay + đường sắt · 'resort' hồ bơi + dừa · 'hatang' · 'dautu' · 'bien'"""
     s = _qhead(i, kicker, title); j = _vis(i, a, b) + _headj(i, a, title); cues = []
     n = min(6, len(items)); CX, CY = 360, (470 if title else 440); RX, RY = 236, 165
     ang = [-90 + 360 * k / n for k in range(n)]
@@ -3173,7 +3175,8 @@ def dachucnang(i, a, b, items, center='', kicker='', title='', source=''):
     j += [_qpop(i, 'cc', a + .1, .5, '50% 50%', 'back.out(1.8)'), T(f'#{i} .cr', a + .6, scale=1.1, opacity=.3, duration=.8, yoyo=True, repeat=max(0, int((b - a - .6) / .8) - 1), transformOrigin='50% 50%')]
     for k, (kind, lab, t) in enumerate(items[:n]):
         x, y = P[k]; I = _iso(x, y - 70, 7.4); g = f'<g class="it{k}">'
-        if kind == 'dulich':
+        if kind in _KX: g += _KX[kind](I, i)
+        elif kind == 'dulich':
             g += _ground(I, i, 0, 0, 10, 10, 'hsl(110,42%,38%)', '', .6)
             lk = [I(5 + 3 * math.cos(u), 4.6 + 2.2 * math.sin(u), .02) for u in [q * math.pi / 16 for q in range(33)]]
             g += f'<polygon points="{_pt(lk)}" fill="url(#{i}wt)"/>' + ''.join(_tree(I, i, tx, ty, .75, '') for tx, ty in ((1.2, 1.4), (8.6, 1.6), (1.4, 8.4), (8.4, 8.2), (5, 8.9)))
@@ -3360,3 +3363,265 @@ def goiduan(i, a, b, t0, n=6, t_n=None, value='', unit='tỷ đồng', t_v=None,
         cues.append((tv, 'count'))
     s += _note('')
     return _out(i, a, b, 'r_goiduan', s, j), j, cues
+
+
+# ================================================================ BỔ SUNG 01/12/2026 (video phường Hòa Hiệp) ==
+# khối mini 10×10 dùng chung (dachucnang · trucot): cảng · thuyền · lưới/phơi cá · đường bộ · sân bay + đường sắt · resort · hạ tầng · đầu tư · kinh tế biển
+def _sh3(h, s, l): return (f'hsl({h},{s}%,{l}%)', f'hsl({h},{s}%,{max(0, l - 14)}%)', f'hsl({h},{s}%,{max(0, l - 24)}%)')
+def _bx(I, x, y, w, d, h, hsl, cls='', extra=''): return _box(I, x, y, w, d, h, *_sh3(*hsl), cls, extra)
+def _water(I, i, x0=0, y0=0, x1=10, y1=10, cls='wt'):
+    s = f'<polygon points="{_P4(I, x0, y0, x1, y1, .01)}" fill="url(#{i}wt)"/>'
+    random.seed(int(x0 * 7 + y0 * 13 + 3))
+    for k in range(6):
+        u, v = random.uniform(x0 + .5, x1 - 1.5), random.uniform(y0 + .4, y1 - .4)
+        s += f'<path class="{cls}{k}" d="M{_pt([I(u, v, .02), I(u + 1.0, v, .02)])}" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>'
+    return s
+def _palm(I, x, y, sc=1):
+    px, py = I(x, y)
+    return (f'<g><path d="M{px:.0f} {py:.0f} q{5 * sc:.0f} {-30 * sc:.0f} {-5 * sc:.0f} {-60 * sc:.0f}" stroke="hsl(28,35%,35%)" stroke-width="{4.5 * sc:.1f}" fill="none"/>'
+            + ''.join(f'<path d="M{px - 5 * sc:.0f} {py - 60 * sc:.0f} q{22 * sc * math.cos(math.radians(u)):.0f} {(-10 + 15 * math.sin(math.radians(u))) * sc:.0f} {36 * sc * math.cos(math.radians(u)):.0f} {(12 + 18 * math.sin(math.radians(u))) * sc:.0f}" stroke="hsl(120,45%,{33 + q % 2 * 8}%)" stroke-width="{4.5 * sc:.1f}" fill="none" stroke-linecap="round"/>'
+                      for q, u in enumerate((-160, -120, -60, -20, 30, 150))) + '</g>')
+def _flagvn(x, y, sc=1):
+    return (f'<g><path d="M{x:.0f} {y:.0f} V{y - 34 * sc:.0f}" stroke="#ddd" stroke-width="{2 * sc:.1f}"/><rect x="{x:.0f}" y="{y - 34 * sc:.0f}" width="{20 * sc:.0f}" height="{13 * sc:.0f}" fill="hsl(356,85%,48%)"/>'
+            f'<polygon points="{_pt([(x + 10 * sc + 4.6 * sc * math.cos(math.radians(-90 + 72 * k * 2)), y - 27.5 * sc + 4.6 * sc * math.sin(math.radians(-90 + 72 * k * 2))) for k in range(5)])}" fill="hsl(52,100%,60%)"/></g>')
+def _boat(I, x, y, sc=1, hull='hsl(208,70%,42%)'):
+    P = lambda u, v, z: I(x + u * sc, y + v * sc, z * sc)
+    deck = [P(0, 1, .9), P(1, 0, .9), P(4.8, 0, .9), P(6, 1, .95), P(4.8, 2, .9), P(1, 2, .9)]
+    side = [P(1, 2, .9), P(4.8, 2, .9), P(6, 1, .95), P(5.2, 1, .1), P(4.4, 1.7, .1), P(1.3, 1.7, .1), P(0, 1, .9)]
+    s = f'<polygon points="{_pt(side)}" fill="{hull}"/><path d="M{_pt([P(0, 1, .7), P(1, 1.95, .7), P(4.8, 1.95, .7), P(6, 1, .75)])}" stroke="hsl(356,80%,50%)" stroke-width="{3 * sc:.1f}" fill="none"/>'
+    s += f'<polygon points="{_pt(deck)}" fill="hsl(30,40%,48%)"/>' + _box(I, x + 3 * sc, y + .5 * sc, 1.4 * sc, 1.0 * sc, 1.0 * sc, 'hsl(0,0%,92%)', 'hsl(205,40%,62%)', 'hsl(205,30%,45%)', '').replace('<g class="">', f'<g transform="translate(0 {-.9 * sc * 7:.0f})">')
+    mx, my = P(1.8, 1, .9); s += _flagvn(mx, my, .9 * sc)
+    eye = P(5.4, 1.4, .55); s += f'<circle cx="{eye[0]:.0f}" cy="{eye[1]:.0f}" r="{2.6 * sc:.1f}" fill="#fff"/><circle cx="{eye[0]:.0f}" cy="{eye[1]:.0f}" r="{1.3 * sc:.1f}" fill="#111"/>'
+    return s
+def _thung(I, x, y, r=.7):
+    cx, cy = I(x, y); R = r * 9
+    return (f'<g><ellipse cx="{cx:.0f}" cy="{cy:.0f}" rx="{R * 1.6:.0f}" ry="{R * .8:.0f}" fill="hsl(30,45%,30%)"/><ellipse cx="{cx:.0f}" cy="{cy - 4:.0f}" rx="{R * 1.6:.0f}" ry="{R * .8:.0f}" fill="hsl(34,50%,46%)"/>'
+            f'<ellipse cx="{cx:.0f}" cy="{cy - 3:.0f}" rx="{R * 1.2:.0f}" ry="{R * .55:.0f}" fill="hsl(30,40%,26%)"/></g>')
+def _k_cang(I, i):
+    s = _ground(I, i, 0, 0, 10, 10, 'hsl(205,50%,36%)', '', .6) + _water(I, i, 0, 5.4, 10, 10)
+    s += _bx(I, 0, 0, 10, 5.4, .55, (30, 6, 66))
+    cols = [(356, 62, 50), (205, 58, 46), (145, 45, 40), (36, 85, 52)]
+    for r in range(3):
+        for c in range(4): s += _bx(I, .5 + c * 1.5, .5 + r * .9, 1.35, .75, .7, cols[(c + r) % 4]).replace('<g class="">', f'<g transform="translate(0 {-.55 * 7.4:.0f})">')
+    for c in (0, 2): s += _bx(I, .5 + c * 1.5, .5, 1.35, .75, .7, cols[(c + 1) % 4]).replace('<g class="">', f'<g transform="translate(0 {-1.25 * 7.4:.0f})">')
+    for x in (7.2, 8.6): s += f'<path d="M{_pt([I(x, 4.6, .55), I(x, 4.6, 5.0)])} M{_pt([I(x, 1.4, .55), I(x, 1.4, 5.0)])}" stroke="hsl(44,90%,52%)" stroke-width="4"/>'
+    s += f'<path d="M{_pt([I(7.0, 3.0, 5.0), I(8.8, 3.0, 5.0)])}" stroke="hsl(44,90%,58%)" stroke-width="5"/><path d="M{_pt([I(7.9, .6, 5.0), I(7.9, 8.6, 5.0)])}" stroke="hsl(44,95%,62%)" stroke-width="6"/>'
+    s += _bx(I, 1.0, 6.2, 6.4, 1.8, .8, (210, 22, 34)) + ''.join(_bx(I, 1.4 + c * 1.2, 6.5, 1.1, 1.2, .6, cols[c % 4]).replace('<g class="">', f'<g transform="translate(0 {-.8 * 7.4:.0f})">') for c in range(5))
+    return s
+def _k_thuyen(I, i):
+    s = _ground(I, i, 0, 0, 10, 10, 'hsl(205,50%,36%)', '', .6) + _water(I, i, 0, 0, 10, 10) + f'<polygon points="{_P4(I, 0, 0, 10, 2.2, .02)}" fill="hsl(42,55%,74%)"/>'
+    return s + _boat(I, 1.6, 4.2, 1.15) + _thung(I, 2.0, 8.4) + _thung(I, 7.6, 8.0, .6)
+def _k_luoi(I, i):
+    s = _ground(I, i, 0, 0, 10, 10, 'hsl(42,52%,70%)', '', .6)
+    for r in range(3):
+        y0 = 1.2 + r * 2.6
+        for x in (1.0, 8.6): s += f'<path d="M{_pt([I(x, y0, 0), I(x, y0, 1.2)])} M{_pt([I(x, y0 + 1.6, 0), I(x, y0 + 1.6, 1.2)])}" stroke="hsl(28,35%,30%)" stroke-width="3"/>'
+        s += f'<polygon points="{_P4(I, 1.0, y0, 8.6, y0 + 1.6, 1.2)}" fill="hsl(36,40%,52%)"/>'
+        s += ''.join(f'<ellipse cx="{I(1.5 + c * .62, y0 + .4 + q * .6, 1.22)[0]:.0f}" cy="{I(1.5 + c * .62, y0 + .4 + q * .6, 1.22)[1]:.0f}" rx="4.2" ry="1.8" fill="hsl(200,12%,{78 - q * 8}%)" transform="rotate(-28 {I(1.5 + c * .62, y0 + .4 + q * .6, 1.22)[0]:.0f} {I(1.5 + c * .62, y0 + .4 + q * .6, 1.22)[1]:.0f})"/>'
+                    for c in range(12) for q in range(2))
+    return s + _thung(I, 9.2, 9.2, .5)
+def _k_duong(I, i):
+    s = _ground(I, i, 0, 0, 10, 10, 'hsl(100,30%,38%)', '', .6)
+    s += f'<polygon points="{_P4(I, 0, 3.4, 10, 6.6, .02)}" fill="#2b2e33"/>' + f'<polygon points="{_P4(I, 0, 4.9, 10, 5.1, .03)}" fill="hsl(100,40%,40%)"/>'
+    s += ''.join(f'<path d="M{_pt([I(0, y_, .04), I(10, y_, .04)])}" stroke="#eee" stroke-width="1.6" stroke-dasharray="8 8" opacity=".8"/>' for y_ in (4.15, 5.85))
+    s += _car(I, 1.2, 3.7, True, 'hsl(356,70%,50%)', '') + _car(I, 6.0, 5.4, True, 'hsl(205,70%,52%)', '') + _truck(I, 3.2, 5.7, True, 'hsl(44,85%,50%)', '') + _car(I, 7.8, 3.8, True, '#eee', '')
+    s += ''.join(_tree(I, i, x, y, .6, '') for x, y in ((1, 1.4), (3.6, 1.6), (6.6, 1.3), (8.8, 1.7), (2.2, 8.4), (5.6, 8.2), (8.6, 8.6)))
+    return s
+def _k_maybay(I, i):
+    s = _ground(I, i, 0, 0, 10, 10, 'hsl(100,22%,40%)', '', .6)
+    s += f'<polygon points="{_P4(I, 0, 1.6, 10, 4.2, .02)}" fill="#3a3d42"/>' + f'<path d="M{_pt([I(.4, 2.9, .03), I(9.6, 2.9, .03)])}" stroke="#fff" stroke-width="2" stroke-dasharray="12 10"/>'
+    P = lambda u, v: I(u, v, .35)
+    s += f'<polygon points="{_pt([P(2.2, 2.75), P(7.6, 2.75), P(8.2, 2.9), P(7.6, 3.05), P(2.2, 3.05)])}" fill="#f4f6f8"/>'
+    s += f'<polygon points="{_pt([P(4.4, 2.9), P(5.6, .9), P(6.1, .9), P(5.5, 2.9), P(6.1, 4.9), P(5.6, 4.9)])}" fill="#dfe4ea"/>'
+    s += f'<polygon points="{_pt([P(2.2, 2.9), P(2.6, 2.0), P(2.9, 2.0), P(2.8, 2.9), P(2.9, 3.8), P(2.6, 3.8)])}" fill="#dfe4ea"/>'
+    s += _box(I, .8, 5.2, 4.6, 1.8, 1.2, 'hsl(205,20%,82%)', f'url(#{i}gw)', 'hsl(205,25%,48%)')
+    s += ''.join(f'<path d="M{_pt([I(0, y_, .05), I(10, y_, .05)])}" stroke="hsl(30,8%,70%)" stroke-width="2"/>' for y_ in (8.3, 8.8))
+    s += ''.join(f'<path d="M{_pt([I(.3 + k * .5, 8.1, .04), I(.3 + k * .5, 9.0, .04)])}" stroke="hsl(28,30%,32%)" stroke-width="2"/>' for k in range(20))
+    s += ''.join(_bx(I, 5.4 + k * 1.5, 8.15, 1.4, .8, .65, (0, 0, 90 - k * 4)) for k in range(3))
+    return s
+def _k_resort(I, i):
+    s = _ground(I, i, 0, 0, 10, 10, 'hsl(42,52%,72%)', '', .6) + _water(I, i, 7.6, 0, 10, 10)
+    s += f'<polygon points="{_P4(I, 1.0, 5.6, 5.2, 7.8, .03)}" fill="url(#{i}wt)"/><polygon points="{_P4(I, .8, 5.4, 5.4, 8.0, .02)}" fill="none" stroke="#fff" stroke-width="3"/>'
+    s += _house(I, .8, 1.0, 2.6, 2.4, 1.4, 25, '') + _house(I, 4.0, .9, 2.4, 2.4, 1.8, 8, '')
+    s += ''.join(_palm(I, x, y, .7) for x, y in ((6.8, 1.0), (6.6, 4.4), (6.9, 7.6), (.6, 8.8)))
+    return s
+def _k_hatang(I, i):
+    s = _ground(I, i, 0, 0, 10, 10, 'hsl(95,26%,38%)', '', .6)
+    s += f'<polygon points="{_P4(I, 0, 5.4, 10, 8.2, .02)}" fill="#2b2e33"/>' + f'<path d="M{_pt([I(0, 6.8, .04), I(10, 6.8, .04)])}" stroke="hsl(44,90%,60%)" stroke-width="2.4" stroke-dasharray="10 8"/>'
+    s += _car(I, 1.4, 5.8, True, 'hsl(356,70%,50%)', '') + _car(I, 6.6, 7.2, True, '#eee', '') + _truck(I, 3.6, 7.3, True, 'hsl(145,50%,40%)', '')
+    s += ''.join(_ghost(I, x, 1.0, 1.6, 1.6, h, 'hsl(190,95%,78%)', '', .9) for x, h in ((.8, 2.4), (3.0, 3.4)))
+    s += _bx(I, 3.0, 1.0, 1.6, 1.6, 1.6, (40, 12, 78))
+    s += f'<path d="M{_pt([I(6.4, 2.2, 0), I(6.4, 2.2, 6.0)])}" stroke="hsl(44,92%,55%)" stroke-width="5"/><path d="M{_pt([I(4.2, 2.2, 6.0), I(9.4, 2.2, 6.0)])}" stroke="hsl(44,95%,60%)" stroke-width="5"/>'
+    hx, hy = I(4.6, 2.2, 6.0); s += f'<path d="M{hx:.0f} {hy:.0f} v30" stroke="#ddd" stroke-width="1.5"/>'
+    for k in range(5): s += _qcyl(*I(8.4, 4.2), 13, 5.5, 0, 'hsl(42,80%,38%)', 'hsl(46,95%,62%)').replace('<g class="">', f'<g transform="translate(0 {-k * 6})">')
+    return s
+def _k_dautu(I, i):
+    s = _ground(I, i, 0, 0, 10, 10, 'hsl(95,22%,36%)', '', .6)
+    B = [I(x, y_, .04) for x, y_ in [(5.4, .5), (9.5, .5), (9.5, 4.6), (5.4, 4.6), (5.4, .5)]]
+    s += f'<path d="M{_pt(B)}" fill="hsla(44,90%,60%,.16)" stroke="{GOLD}" stroke-width="2.6" stroke-dasharray="8 6"/>'
+    s += ''.join(_tower(I, i, x, y, 1.6, 1.6, h, '', 2, int(h * 1.5), 205 + k * 3) for k, (x, y, h) in enumerate(((.8, .8, 6.2), (3.0, 1.0, 4.4), (1.0, 3.2, 3.2))))
+    s += _hall(I, 5.4, 5.4, 4.0, 3.2, 1.3, '', (205, 26)) + _hall(I, .8, 6.2, 3.6, 2.8, 1.1, '', (30, 22))
+    return s
+def _k_bien(I, i):
+    s = _ground(I, i, 0, 0, 10, 10, 'hsl(205,50%,36%)', '', .6) + _water(I, i, 0, 4.2, 10, 10) + f'<polygon points="{_P4(I, 0, 0, 10, 4.2, .02)}" fill="hsl(42,55%,72%)"/>'
+    s += _house(I, .6, .5, 2.4, 2.0, 1.5, 8, '') + _box(I, 3.6, .4, 2.6, 1.8, 1.1, 'hsl(40,18%,86%)', f'url(#{i}gw)', 'hsl(205,20%,46%)', '', f'<polygon points="{_pt([I(3.6, 2.2, .9), I(6.2, 2.2, .9), I(6.2, 2.9, .5), I(3.6, 2.9, .5)])}" fill="{RED}"/>')
+    s += ''.join(_palm(I, x, y, .65) for x, y in ((7.2, .8), (8.8, 2.6)))
+    return s + _boat(I, 2.2, 5.6, 1.0) + _thung(I, 8.4, 8.6, .55)
+_KX = {'cang': _k_cang, 'thuyen': _k_thuyen, 'luoi': _k_luoi, 'duong': _k_duong, 'maybay': _k_maybay, 'resort': _k_resort, 'hatang': _k_hatang, 'dautu': _k_dautu, 'bien': _k_bien}
+
+
+def trucot(i, a, b, items, n='3', unit='NHÓM', t_n=None, t_all=None, kicker='NHIỆM VỤ TRỌNG TÂM', title='', source=''):
+    """3 TRỤ CỘT: số lớn n + unit, 3 bệ tròn vàng mang 3 khối 3D chi tiết (kind: 'hatang' đường + cẩu + đồng xu · 'dautu' cao ốc + lô quy hoạch viền vàng · 'bien' bãi biển + thuyền
+    + mọi kind của dachucnang mở rộng), mỗi bệ bật đúng lúc nói, bệ đang nói sáng – bệ khác mờ (tới t_all thì sáng đều).
+    items=[(kind, NHÃN, t, [(dòng phụ, t)…])] ≤3 · số thứ tự 1/2/3 trên bệ · dòng phụ chỉ chữ có trong lời"""
+    s = _qhead(i, kicker, title); j = _vis(i, a, b) + _headj(i, a, title); cues = []
+    tn = a + .2 if t_n is None else t_n - .1; Y = 300 if not title else 330
+    s += _t(60, Y, n, 118, GOLD, 'start', 'nn', 900) + f'<g class="nl">' + _t(60 + _w(n, 118) + 18, Y - 10, unit, 46, FG, w=900) + '</g>'
+    j += [_qpop(i, 'nn', tn, .5, '0% 100%'), _rv(f'#{i} .nl', tn + .12, 12, .5)]; cues.append((tn, 'hit'))
+    X = [130, 360, 590]; BY = 470; n_ = min(3, len(items)); Ts = [it[2] for it in items[:n_]]
+    for k, (kind, lab, t, subs) in enumerate(items[:n_]):
+        x = X[k]; I = _iso(x, BY - 106, 10.4)
+        g = f'<g class="pf{k}"><g class="pd{k}">'
+        g += _qcyl(x, BY + 40, 104, 30, 22, 'hsl(40,60%,26%)', 'hsl(42,70%,40%)') + f'<ellipse class="rg{k}" cx="{x}" cy="{BY + 18}" rx="112" ry="34" fill="none" stroke="{GOLD}" stroke-width="3" filter="url(#{i}gl)"/>'
+        g += _KX[kind](I, i)
+        g += f'<circle cx="{x}" cy="{BY - 150}" r="22" fill="{GOLD}"/><circle cx="{x}" cy="{BY - 150}" r="27" fill="none" stroke="{GOLD}" stroke-opacity=".5" stroke-width="2"/>' + _t(x, BY - 140, str(k + 1), 28, '#111', 'middle', w=900)
+        g += '</g></g>'; s += g
+        s += _qpill(x, BY + 108, lab, 'rgba(244,244,245,.95)', '#111', f'lb{k}', 17)
+        for q, (tx, ts) in enumerate(subs): s += f'<g class="sb{k}_{q}">' + _t(x, BY + 142 + q * 22, tx, 15, 'rgba(244,244,245,.82)', 'middle', w=700, ls=.5) + '</g>'; j.append(_rv(f'#{i} .sb{k}_{q}', ts - .1, 8, .4))
+        j += [S(f'#{i} .pd{k}', 0, scale=.5, opacity=0, transformOrigin='50% 80%') + T(f'#{i} .pd{k}', t - .3, scale=1, opacity=1, duration=.6, ease='back.out(1.5)'),
+              _rv(f'#{i} .lb{k}', t - .05, 10, .4), S(f'#{i} .rg{k}', 0, opacity=0) + T(f'#{i} .rg{k}', t - .1, opacity=.9, duration=.3) + T(f'#{i} .rg{k}', t + .3, opacity=.35, duration=1.2)]
+        cues.append((t - .3, 'pop'))
+        # bệ đang nói sáng, bệ đã hiện trước đó mờ đi
+        for q in range(k): j.append(T(f'#{i} .pf{q}', t - .3, opacity=.35, scale=.94, transformOrigin='50% 80%', duration=.4))
+        j.append(S(f'#{i} .pf{k}', 0, transformOrigin='50% 80%'))
+    if t_all:
+        j += [T(f'#{i} .pf{q}', t_all, opacity=1, scale=1, duration=.5) for q in range(n_)]
+    s += _note(source)
+    return _out(i, a, b, 'r_trucot', s, j), j, cues
+
+
+def logioi(i, a, b, rows, kicker='GIAO THÔNG ĐÔ THỊ', title='', source=''):
+    """MẶT CẮT LỘ GIỚI 3D: mỗi tuyến 1 khối mặt cắt nổi (vỉa hè · làn xe có vạch · dải phân cách cây xanh · xe chạy), rộng đúng tỉ lệ số mét, thước đo vàng phía trên.
+    rows=[(TÊN, t_tên, '42–57', t_số)] ≤3 · đơn vị m; số chỉ từ lời"""
+    s = _qhead(i, kicker, title); j = _vis(i, a, b) + _headj(i, a, title); cues = []
+    n = min(3, len(rows)); vals = [max(float(x) for x in re.findall(r'\d+(?:[.,]\d+)?', r[2].replace(',', '.'))) for r in rows[:n]]; mx = max(vals)
+    PX = 470 / mx; DX, DY = 74, -50; X0 = 66; YB = ([400, 528, 656] if title else [372, 508, 644])[:n]
+    s += _lg(f'{i}asp', '#3b3f46', '#25282d', 1, 0).join(('<defs>', '</defs>'))
+    for k, ((name, tn, val, tv), W_m) in enumerate(zip(rows[:n], vals)):
+        W = W_m * PX; x0 = X0; yb = YB[k]; yt = yb - 16
+        sw, med = .12 * W_m, (.06 * W_m if W_m > 30 else 0); cw = (W_m - 2 * sw - med) / 2; lanes = 3 if cw > 10 else 2
+        segs = [('sw', sw), ('cw', cw), ('md', med), ('cw', cw), ('sw', sw)]
+        TP = lambda xm, f: (x0 + xm * PX + DX * f, yt + DY * f)   # điểm trên mặt đường: xm mét theo bề rộng, f 0→1 theo chiều sâu
+        g = f'<g class="sl{k}">'
+        g += f'<polygon points="{_pt([(x0, yb), (x0 + W, yb), (x0 + W + DX, yb + DY), (x0 + W + DX, yt + DY)])}" fill="hsl(30,8%,30%)"/>'.replace(f'{x0 + W + DX:.1f},{yb + DY:.1f} {x0 + W + DX:.1f},{yt + DY:.1f}', f'{x0 + W + DX:.1f},{yt + DY:.1f}')
+        g += f'<polygon points="{_pt([(x0 + W, yt), (x0 + W, yb), (x0 + W + DX, yb + DY), (x0 + W + DX, yt + DY)])}" fill="hsl(30,8%,24%)"/>'
+        g += f'<rect x="{x0}" y="{yt}" width="{W:.0f}" height="16" fill="hsl(30,10%,46%)"/><rect x="{x0}" y="{yt + 5}" width="{W:.0f}" height="4" fill="hsl(30,8%,38%)"/><rect x="{x0}" y="{yt + 11}" width="{W:.0f}" height="5" fill="hsl(30,12%,32%)"/>'
+        xm = 0
+        for kind, wm in segs:
+            if wm <= 0: continue
+            q = [TP(xm, 0), TP(xm + wm, 0), TP(xm + wm, 1), TP(xm, 1)]
+            col = {'sw': 'hsl(32,22%,64%)', 'cw': f'url(#{i}asp)', 'md': 'hsl(105,42%,38%)'}[kind]
+            lift = 3 if kind != 'cw' else 0
+            g += f'<polygon points="{_pt([(x, y - lift) for x, y in q])}" fill="{col}"/>'
+            if lift: g += f'<rect x="{q[0][0]:.0f}" y="{yt - lift}" width="{wm * PX:.0f}" height="{lift}" fill="hsl(30,10%,40%)"/>'
+            if kind == 'cw':
+                for L in range(1, lanes):
+                    a_, b_ = TP(xm + wm * L / lanes, 0), TP(xm + wm * L / lanes, 1)
+                    g += f'<path d="M{a_[0]:.0f} {a_[1]:.0f} L{b_[0]:.0f} {b_[1]:.0f}" stroke="#f2f2f2" stroke-width="1.6" stroke-dasharray="6 6"/>'
+            xm += wm
+        # cây xanh trên dải phân cách + vỉa hè
+        for xc, f in [(sw + cw + med / 2, .35), (sw + cw + med / 2, .8), (sw / 2, .6), (W_m - sw / 2, .5)] if med else [(sw / 2, .6), (W_m - sw / 2, .5)]:
+            cx, cy = TP(xc, f); g += f'<rect x="{cx - 1.5:.0f}" y="{cy - 14:.0f}" width="3" height="12" fill="hsl(28,35%,26%)"/><circle cx="{cx:.0f}" cy="{cy - 18:.0f}" r="8" fill="url(#{i}tr)"/>'
+        g += '</g>'
+        # xe chạy theo 2 chiều trên các làn
+        cars = ''
+        for q, (lane, f0, col) in enumerate([(0, .15, 'hsl(356,70%,52%)'), (1, .6, '#f1f1f1'), (lanes - 1, .35, 'hsl(205,70%,55%)'), (0, .75, 'hsl(44,90%,55%)')]):
+            side = q % 2; xc = (sw + (lane + .5) * cw / lanes) if side == 0 else (sw + cw + med + (lane + .5) * cw / lanes)
+            cx, cy = TP(xc, f0); cars += (f'<g class="cr{k}_{q}"><polygon points="{_pt([(cx - 5, cy + 3), (cx + 5, cy + 3), (cx + 5 + DX * .09, cy + 3 + DY * .09), (cx - 5 + DX * .09, cy + 3 + DY * .09)])}" fill="{col}"/>'
+                                          f'<rect x="{cx - 5:.0f}" y="{cy - 1:.0f}" width="10" height="5" rx="1.5" fill="{col}" opacity=".85"/></g>')
+            d = 1 if side == 0 else -1; j.append(T(f'#{i} .cr{k}_{q}', tv - .3, x=DX * .5 * d, y=DY * .5 * d, duration=max(.5, b - tv), ease='none'))
+        g += f'<g class="cw{k}">{cars}</g>'
+        # thước đo vàng + tên + số
+        ya = yt + DY - 14; xa0, xa1 = x0 + DX, x0 + W + DX
+        g += (f'<g class="dm{k}"><path d="M{xa0:.0f} {ya:.0f} H{xa1:.0f}" stroke="{GOLD}" stroke-width="2.4"/><path d="M{xa0:.0f} {ya - 7:.0f} v14 M{xa1:.0f} {ya - 7:.0f} v14" stroke="{GOLD}" stroke-width="2.4"/>'
+              f'<polygon points="{xa0:.0f},{ya:.0f} {xa0 + 11:.0f},{ya - 5:.0f} {xa0 + 11:.0f},{ya + 5:.0f}" fill="{GOLD}"/><polygon points="{xa1:.0f},{ya:.0f} {xa1 - 11:.0f},{ya - 5:.0f} {xa1 - 11:.0f},{ya + 5:.0f}" fill="{GOLD}"/></g>')
+        g += f'<g class="nm{k}">' + _t(x0, ya - 14, name, 21, FG, w=900, ls=1) + '</g>'
+        g += f'<g class="vl{k}">' + _t(xa1, ya - 12, val, 40, GOLD, 'end', w=900) + _t(xa1 + 6, ya - 12, 'm', 22, FG, 'start', w=800) + '</g>'
+        s += g
+        t0 = min(tn, tv) - .35
+        j += [S(f'#{i} .sl{k}', 0, scaleX=0, opacity=0, transformOrigin='50% 100%') + T(f'#{i} .sl{k}', t0, scaleX=1, opacity=1, duration=.6, ease='expo.out'),
+              _rv(f'#{i} .nm{k}', tn - .05, 10, .4), S(f'#{i} .dm{k}', 0, scaleX=0, transformOrigin='50% 50%') + T(f'#{i} .dm{k}', tv - .35, scaleX=1, duration=.45, ease='power3.out'),
+              _qpop(i, f'vl{k}', tv - .2, .4, '100% 100%', 'back.out(2)'), _qfade(i, f'cw{k}', t0 + .4, .3)]
+        cues += [(t0, 'whoosh'), (tv - .2, 'pop')]
+    s += _note(source)
+    return _out(i, a, b, 'r_logioi', s, j), j, cues
+
+
+def giaithuong(i, a, b, t_hi, t_n, name='LÀNG LÒ', n=5, pill='1 TRONG 5 ĐẠI DIỆN VIỆT NAM', t_pill=None, t_cup=None, award=('LÀNG DU LỊCH', 'TỐT NHẤT THẾ GIỚI'), year='2026', t_year=None,
+               org='', t_org=None, kicker='GIẢI THƯỞNG', title='', source=''):
+    """GIẢI THƯỞNG / ĐỀ CỬ: cúp vàng 3D trên bệ đá tối, tia sáng xoay, lấp lánh; hàng n bệ đại diện (làng biển thu nhỏ, cờ đỏ) — bệ `name` sáng vàng ở giữa (đại diện, KHÔNG phải đã thắng);
+    award 2 dòng + year + org (chỉ chữ có trong lời). t_hi: lúc nói tên · t_n: lúc nói số n · t_cup: lúc nói 'giải thưởng'"""
+    s = _qhead(i, kicker, title, _lg(f'{i}cup', 'hsl(48,100%,80%)', 'hsl(38,90%,40%)', 1, 1) + _lg(f'{i}cup2', 'hsl(40,85%,42%)', 'hsl(46,100%,70%)', 1, 0)
+               + _rg(f'{i}ray', 'hsla(46,100%,70%,.55)', 'hsla(46,100%,60%,0)', .5, .5) + _lg(f'{i}mb', 'hsl(220,10%,26%)', 'hsl(220,12%,10%)'))
+    j = _vis(i, a, b) + _headj(i, a, title); cues = []
+    t_cup = (t_n + 1.5) if t_cup is None else t_cup; t_pill = (t_n + .3) if t_pill is None else t_pill
+    CX, CY = 360, 292
+    # tia sáng xoay
+    rays = ''.join(f'<polygon points="{CX},{CY} {CX + 260 * math.cos(math.radians(u - 4)):.0f},{CY + 260 * math.sin(math.radians(u - 4)):.0f} {CX + 260 * math.cos(math.radians(u + 4)):.0f},{CY + 260 * math.sin(math.radians(u + 4)):.0f}" fill="url(#{i}ray)"/>' for u in range(0, 360, 24))
+    s += f'<g class="ry">{rays}</g>'
+    # bệ đá + cúp
+    cup = _qcyl(CX, CY + 92, 70, 18, 26, f'url(#{i}mb)', 'hsl(220,8%,34%)') + _qcyl(CX, CY + 66, 50, 13, 14, 'hsl(40,80%,36%)', 'hsl(44,90%,58%)')
+    cup += f'<path d="M{CX - 12} {CY + 52} L{CX - 8} {CY + 8} L{CX + 8} {CY + 8} L{CX + 12} {CY + 52} Z" fill="url(#{i}cup2)"/>'
+    cup += f'<ellipse cx="{CX}" cy="{CY + 6}" rx="20" ry="7" fill="hsl(40,85%,40%)"/>'
+    cup += f'<path d="M{CX - 62} {CY - 78} Q{CX - 62} {CY + 6} {CX} {CY + 8} Q{CX + 62} {CY + 6} {CX + 62} {CY - 78} Z" fill="url(#{i}cup)"/>'
+    cup += f'<path d="M{CX - 62} {CY - 70} q-44 4 -36 40 q8 26 40 22" stroke="hsl(42,90%,50%)" stroke-width="9" fill="none"/><path d="M{CX + 62} {CY - 70} q44 4 36 40 q-8 26 -40 22" stroke="hsl(40,85%,42%)" stroke-width="9" fill="none"/>'
+    cup += f'<ellipse cx="{CX}" cy="{CY - 78}" rx="62" ry="15" fill="hsl(44,95%,66%)"/><ellipse cx="{CX}" cy="{CY - 76}" rx="52" ry="11" fill="hsl(38,80%,34%)"/>'
+    cup += f'<path d="M{CX - 40} {CY - 56} Q{CX - 44} {CY - 18} {CX - 18} {CY - 4}" stroke="#fff" stroke-opacity=".55" stroke-width="6" fill="none" stroke-linecap="round"/>'
+    cup += ''.join(f'<path d="M{CX:.0f} {CY - 46:.0f} m{-8 * math.cos(math.radians(u)):.1f} 0" />' for u in ())
+    star = [(CX + (16 if k % 2 == 0 else 7) * math.cos(math.radians(-90 + 36 * k)), CY - 40 + (16 if k % 2 == 0 else 7) * math.sin(math.radians(-90 + 36 * k))) for k in range(10)]
+    cup += f'<polygon points="{_pt(star)}" fill="hsl(356,80%,50%)"/>'
+    # vòng nguyệt quế
+    for sd in (-1, 1):
+        for q in range(7):
+            u = math.radians(200 - q * 18) if sd < 0 else math.radians(-20 + q * 18); r = 112
+            lx, ly = CX + sd * abs(r * math.cos(u)), CY - 10 + r * math.sin(u) * -.9 + 40
+            cup += f'<ellipse cx="{lx:.0f}" cy="{ly:.0f}" rx="13" ry="6" fill="hsl(44,{80 - q * 3}%,{56 - q * 2}%)" transform="rotate({sd * (60 - q * 18):.0f} {lx:.0f} {ly:.0f})"/>'
+    s += f'<g class="cp">{cup}</g>'
+    sp = ''.join(f'<path class="sp{k}" d="M{x} {y - 9} L{x + 2.5} {y - 2.5} L{x + 9} {y} L{x + 2.5} {y + 2.5} L{x} {y + 9} L{x - 2.5} {y + 2.5} L{x - 9} {y} L{x - 2.5} {y - 2.5} Z" fill="#fff8d6"/>'
+                 for k, (x, y) in enumerate([(CX - 96, CY - 70), (CX + 104, CY - 40), (CX - 70, CY + 40), (CX + 82, CY + 56), (CX + 30, CY - 120)]))
+    s += sp
+    # chữ giải thưởng
+    YA = CY + 132
+    s += f'<g class="aw">' + _t(CX, YA, award[0], 22, FG, 'middle', w=900, ls=3) + _t(CX, YA + 34, award[1], 30, GOLD, 'middle', w=900, ls=1) + '</g>'
+    if year: s += f'<g class="yr">' + _t(CX + _w(award[1], 30) / 2 + 14, YA + 34, year, 30, FG, 'start', w=900) + '</g>'
+    # hàng n bệ đại diện
+    YP = 612 if not title else 640; xs = [120 + k * (480 / max(1, n - 1)) for k in range(n)]; mid = n // 2
+    order = sorted(range(n), key=lambda k: abs(k - mid))
+    for k, x in enumerate(xs):
+        hi = k == mid; I = _iso(x, YP - (60 if hi else 46), 4.0 if hi else 3.0)
+        g = f'<g class="pv{k}">' + _qcyl(x, YP + 6, 46 if hi else 34, 12 if hi else 9, 10, 'hsl(40,60%,26%)' if hi else 'hsl(220,8%,22%)', GOLD if hi else 'hsl(220,8%,40%)')
+        g += _ground(I, i, 0, 0, 10, 10, 'hsl(42,50%,66%)', '', .4) + _water(I, i, 6.5, 0, 10, 10, f'w{k}_') + _house(I, .8, .8, 2.6, 2.4, 1.6, 8 if hi else 25, '') + _house(I, .8, 4.4, 2.4, 2.2, 1.3, 25, '')
+        g += _boat(I, 6.8, 3.6, .45) + _palm(I, 4.6, 8.4, .5 if hi else .4)
+        if hi: g += f'<ellipse class="hr" cx="{x}" cy="{YP + 2}" rx="58" ry="17" fill="none" stroke="{GOLD}" stroke-width="3" filter="url(#{i}gl)"/>'
+        g += '</g>'; s += g
+        if not hi: s += f'<g class="fv{k}">' + _flagvn(x + 22, YP - 24, .8) + '</g>'
+    s += _qpill(xs[mid], YP - 84, name, GOLD, '#111', 'nmh', 20)
+    s += _qpill(360, YP + 52, pill, 'rgba(244,244,245,.95)', '#111', 'pil', 16)
+    if org: s += f'<g class="og">' + _t(60, YP + 86, org, 14, MUT, 'start', w=700, ls=1) + '</g>'
+    j += [S(f'#{i} .pv{mid}', 0, scale=0, opacity=0, transformOrigin='50% 90%') + T(f'#{i} .pv{mid}', t_hi - .3, scale=1, opacity=1, duration=.6, ease='back.out(1.6)'),
+          _qpop(i, 'nmh', t_hi, .45, '50% 100%')]
+    k2 = 0
+    for k in order:
+        if k == mid: continue
+        tk = t_n - .25 + k2 * .08; k2 += 1
+        j += [S(f'#{i} .pv{k}', 0, scale=0, opacity=0, transformOrigin='50% 90%') + T(f'#{i} .pv{k}', tk, scale=1, opacity=.8, duration=.5, ease='back.out(1.6)'), _qfade(i, f'fv{k}', tk + .25, .3)]
+    j += [_rv(f'#{i} .pil', t_pill, 10, .45), T(f'#{i} .hr', t_hi + .3, scale=1.12, opacity=.4, duration=.7, yoyo=True, repeat=max(0, int((b - t_hi) / .7) - 1), transformOrigin='50% 50%')]
+    j += [S(f'#{i} .cp', 0, y=60, opacity=0, scale=.7, transformOrigin='50% 100%') + T(f'#{i} .cp', t_cup - .3, y=0, opacity=1, scale=1, duration=.8, ease='back.out(1.4)'),
+          S(f'#{i} .ry', 0, opacity=0, rotation=0, transformOrigin=f'{CX}px {CY}px') + T(f'#{i} .ry', t_cup, opacity=1, duration=.6) + T(f'#{i} .ry', t_cup, rotation=40, duration=max(.5, b - t_cup), ease='none'),
+          _rv(f'#{i} .aw', t_cup + .1, 12, .5)]
+    j += [S(f'#{i} .sp{k}', 0, scale=0, transformOrigin='50% 50%') + T(f'#{i} .sp{k}', t_cup + .4 + k * .18, scale=1, duration=.25, yoyo=True, repeat=3) for k in range(5)]
+    if year: j.append(_qpop(i, 'yr', (t_year if t_year else t_cup + .8) - .15, .4, '0% 100%'))
+    if org: j.append(_rv(f'#{i} .og', (t_org or t_cup + 1.5) - .1, 8, .4))
+    cues += [(t_hi - .3, 'pop'), (t_n - .25, 'pop'), (t_cup - .3, 'shimmer')]
+    s += _note(source)
+    return _out(i, a, b, 'r_giaithuong', s, j), j, cues

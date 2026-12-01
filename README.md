@@ -62,3 +62,5 @@ python3 -X utf8 ~/.vucut/tools/vc.py kiemtra ~/vucut/X  # + dựng lại dự á
 - **27/11/2026** — Gộp bộ máy từ skill vào `engine/`; bỏ bộ hình cũ (mg_x, mg_bds, mg_v4, mg_journey, mg_nganh, mg, mg_dl), bản đồ 2D, các kiểu chuyển cảnh cũ (wipe/whip/zoom/flash/glitch, bộ "phong cách" xoay vòng), nhạc tạo 2 lần; thêm `vc.py kiemtra` và `vc.py nhap` (bản nháp 540p). Dựng lại video M'Drắk: 31/31 khung giống hệt trước khi dọn.
 - **27/11/2026** — Viền vàng xước, chuyển cảnh cắt gọn, `P.thu`, bản đồ bay lên (`focus/rise`), nhạc `'tin'` duy nhất.
 - **26/11/2026** — Bản đồ 3D, khung kính, CTA nhũ vàng, nhạc `hung_tin` (đã thay).
+
+- 01/12/2026 (video phường Hòa Hiệp): thêm hình 3D `trucot` (3 nhóm nhiệm vụ), `logioi` (mặt cắt lộ giới), `giaithuong` (đề cử giải thưởng + cúp); `dachucnang` thêm kind cang · thuyen · luoi · duong · maybay · resort; `mo_biendong.py` dựng cảnh mở đầu bản đồ vệ tinh lớn (Biển Đông, Hoàng Sa, Trường Sa) zoom vào 1 phường, khớp khung đầu bản đồ 3D bằng SIFT.
