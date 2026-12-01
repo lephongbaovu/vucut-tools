@@ -709,8 +709,8 @@ const ARS=[];for(const Q of (D.areas||[])){const[u,v]=Q.p;const e=document.creat
  e.textContent=Q.lab;document.body.appendChild(e);ARS.push({el:e,v:new THREE.Vector3((u-.5)*S,hAt(u,v),(v-.5)*S)})}
 const PNS=[];for(const Q of (D.pins||[])){const[a,b]=Q.p;PNS.push({td:Q.td,v:new THREE.Vector3((a-.5)*S,hAt(a,b),(b-.5)*S),el:chip(Q.lab||'','#F2CC74',true)})}
 function chip(t,col,dot){const e=document.createElement('div');e.style.cssText='position:absolute;left:0;top:0;opacity:0;white-space:nowrap;text-align:center';
- e.innerHTML=dot?`<div style="display:flex;align-items:center;gap:8px"><div style="flex:none;width:18px;height:18px;border-radius:50%;background:#F2CC74;border:3px solid #fff;box-shadow:0 0 14px #F2CC74"></div>${t?`<div style="padding:6px 14px;border-radius:8px;background:rgba(8,20,14,.72);border:2px solid ${col};color:${col};font:800 19px LPV,sans-serif;letter-spacing:.5px">${t}</div>`:''}</div>`:(t?`<div style="display:inline-block;padding:6px 14px;border-radius:8px;background:rgba(8,20,14,.72);border:2px solid ${col};color:${col};font:800 19px LPV,sans-serif;letter-spacing:.5px">${t}</div>`:'');document.body.appendChild(e);return e}
-function place(e,v,op,dot){const p=v.clone().project(cam);const hw=dot?12:Math.max(100,e.offsetWidth/2);const x=Math.min(dot?600:706-hw,Math.max(dot?110:hw+14,(p.x+1)/2*W)),y=Math.min(640,Math.max(220,(1-p.y)/2*H));e.style.opacity=op;const fl=dot&&x+e.offsetWidth>690;if(dot&&e.firstChild)e.firstChild.style.flexDirection=fl?'row-reverse':'row';e.style.transform=dot?(fl?`translate(${x}px,${y}px) translate(calc(-100% + 12px),-50%)`:`translate(${x}px,${y}px) translate(-12px,-50%)`):`translate(${x}px,${y}px) translate(-50%,-130%)`}
+ e.innerHTML=dot?`<div style="display:flex;align-items:center;gap:8px"><div style="flex:none;width:18px;height:18px;border-radius:50%;background:#F2CC74;border:3px solid #fff;box-shadow:0 0 14px #F2CC74"></div>${t?`<div style="padding:6px 14px;border-radius:8px;background:rgba(8,20,14,.72);border:2px solid ${col};color:${col};font:800 19px LPV,sans-serif;letter-spacing:.5px" class="pc">${t}</div>`:''}</div>`:(t?`<div style="display:inline-block;padding:6px 14px;border-radius:8px;background:rgba(8,20,14,.72);border:2px solid ${col};color:${col};font:800 19px LPV,sans-serif;letter-spacing:.5px">${t}</div>`:'');document.body.appendChild(e);return e}
+function place(e,v,op,dot){const p=v.clone().project(cam);const hw=dot?12:Math.max(100,e.offsetWidth/2);const x=Math.min(dot?684:706-hw,Math.max(dot?36:hw+14,(p.x+1)/2*W)),y=Math.min(640,Math.max(220,(1-p.y)/2*H));e.style.opacity=op;const fl=dot&&x+e.offsetWidth>690;if(dot&&e.firstChild)e.firstChild.style.flexDirection=fl?'row-reverse':'row';e.style.transform=dot?(fl?`translate(${x}px,${y}px) translate(calc(-100% + 12px),-50%)`:`translate(${x}px,${y}px) translate(-12px,-50%)`):`translate(${x}px,${y}px) translate(-50%,-130%)`}
 const ctr=new THREE.Vector3((D.ctr[0]-.5)*S,hAt(D.ctr[0],D.ctr[1]),(D.ctr[1]-.5)*S);const lab=document.getElementById('lab');
 const E=x=>x<0?0:x>1?1:x*x*(3-2*x),io=x=>x<0?0:x>1?1:1-Math.pow(1-x,3);const TD=D.td,TZ=Math.max(1.,Math.min(2.2,TD+.4));
 // anh 26/11: bản đồ hiện HẾT vùng/tuyến trong khung đồ hoạ (x 60–600, y 200–620), né khung tivi góc phải dưới
@@ -723,7 +723,7 @@ function setCam(t,m,ox,oy,c=ctr,tz=TZ){const a=io(t/tz);const dist=S*m*(1.75-.45
 function bb(t,m,c=ctr,PP=FP,tz=TZ){setCam(t,m,0,0,c,tz);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const v of PP){const p=v.clone().project(cam);const x=(p.x+1)/2*W,y=(1-p.y)/2*H;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}return[x0,y0,x1,y1]}
 if(FP.length){const ts=D.rise?[D.rise[1],(D.rise[1]+DUR)/2,DUR-.1]:[Math.max(TZ,DUR*.35),Math.max(TZ,DUR*.65),Math.max(TZ,DUR-.1)];const big=m=>{let w=0,h=0;for(const t of ts){const q=bb(t,m);w=Math.max(w,q[2]-q[0]);h=Math.max(h,q[3]-q[1])}return Math.max(w/D.fit[0],h/D.fit[1])};
  for(let it=0;it<40;it++){const k=big(FM);if(Math.abs(k-1)<.015)break;FM*=Math.pow(k,.85)}
- let cx=0,cy=0;for(const t of ts){const q=bb(t,FM);cx+=(q[0]+q[2])/6;cy+=(q[1]+q[3])/6}OX=cx-335;OY=cy-405}
+ let cx=0,cy=0;for(const t of ts){const q=bb(t,FM);cx+=(q[0]+q[2])/6;cy+=(q[1]+q[3])/6}OX=cx-335;OY=cy-(D.fit[2]||405)}
 const TZf=Math.max(1.,Math.min(2.2,(D.tf||0)+.4));const ctrF=new THREE.Vector3((D.fctr[0]-.5)*S,hAt(D.fctr[0],D.fctr[1]),(D.fctr[1]-.5)*S);let FMf=1,OXf=0,OYf=0;
 if(D.rise&&FL.length){const FPf=[];for(const o of FL)for(let k=0;k<o.pts.length;k+=3)FPf.push(new THREE.Vector3(o.pts[k],o.pts[k+1],o.pts[k+2]));const ts=[TZf,(TZf+D.rise[0])/2,D.rise[0]];
  const big=m=>{let w=0,h=0;for(const t of ts){const q=bb(t,m,ctrF,FPf,TZf);w=Math.max(w,q[2]-q[0]);h=Math.max(h,q[3]-q[1])}return Math.max(w/600,h/500)};
@@ -736,7 +736,7 @@ function camAt(t){if(!D.rise)return setCam(t,FM,OX,OY);const[R0,R1]=D.rise;if(t<
  const ox=OXf+(OX-OXf)*k,oy=OYf+(OY-OYf)*k;sc.fog.near=Lk*1.15;sc.fog.far=Lk*2.8;cam.far=Lk*4;cam.clearViewOffset();cam.setViewOffset(W,H,ox,oy,W,H);cam.updateProjectionMatrix();
  cam.position.copy(c.clone().add(dir.multiplyScalar(Lk)));cam.lookAt(c);cam.updateMatrixWorld();return 1}
 const FLB=document.createElement('div');FLB.style.cssText='position:absolute;left:0;top:0;opacity:0;white-space:nowrap;text-align:center';
-FLB.innerHTML=D.fname?`<div class="foil" style="font-size:58px">${D.fname}</div>`+(D.fsub?`<div class="foil" style="font-size:20px;letter-spacing:2px;margin-top:4px">${D.fsub}</div>`:''):'';document.body.appendChild(FLB);
+FLB.innerHTML=D.fname?(D.fkick?`<div class="foil" style="font-size:17px;letter-spacing:5px">${D.fkick}</div>`:'')+`<div class="foil" style="font-size:58px">${D.fname}</div>`+(D.fsub?`<div class="foil" style="font-size:20px;letter-spacing:2px;margin-top:4px">${D.fsub}</div>`:''):'';document.body.appendChild(FLB);
 // anh 26/11: tên + chú thích nằm GỌN trong ranh giới, đặt ở tâm thị giác vùng, cỡ chữ tự vừa
 const KK=document.getElementById('kk'),SS=document.getElementById('ss');
 function setFS(f){nm.style.fontSize=f+'px';KK.style.fontSize=Math.max(11,f*.3)+'px';SS.style.fontSize=Math.max(12,f*.4)+'px'}
@@ -831,7 +831,7 @@ def _sat3d(i, a, b, D, ks, t_draw, label, sub, RT=(), PN=(), center=None, km=6, 
     if ks: name = label or (('TỈNH ' if ks[0] == '__tinh' else '') + D[ks[0]]['ten'].upper() if one else ' · '.join(D[k]['ten'].upper() for k in ks))
     else: name, sub = (label or sub or ''), ''
     dur = b - a; td = t_draw - a; N = int(math.ceil(dur * 30)) + 1
-    key = hashlib.md5(json.dumps([ks, round(dur, 2), round(td, 2), name, kick, sub, [(lb, ln, round(t - a, 2)) for lb, ln, t in RT], [(lb, p, round(t - a, 2)) for lb, p, t in PN], AR, BK, list(RTO), 'v13' + MAU['k'] + NHAN['k'] + json.dumps(PAL[MAU['k']], sort_keys=True), FK, TF and round(TF - a, 2), RISE and [round(x - a, 2) for x in RISE], FSUB] + ([list(FIT)] if FIT else []) + ([ORB] if ORB else [])).encode()).hexdigest()[:10]
+    key = hashlib.md5(json.dumps([ks, round(dur, 2), round(td, 2), name, kick, sub, [(lb, ln, round(t - a, 2)) for lb, ln, t in RT], [(lb, p, round(t - a, 2)) for lb, p, t in PN], AR, BK, list(RTO), 'v15' + MAU['k'] + NHAN['k'] + json.dumps(PAL[MAU['k']], sort_keys=True), FK, TF and round(TF - a, 2), RISE and [round(x - a, 2) for x in RISE], FSUB] + ([list(FIT)] if FIT else []) + ([ORB] if ORB else [])).encode()).hexdigest()[:10]
     root = DA_ or HOME; jd = os.path.join(root, 's3d', key)
     if not os.path.exists(os.path.join(jd, 'done')):
         os.makedirs(jd, exist_ok=True); print(f'  · dựng bản đồ 3D {name} ({N} khung, ~{N * .45:.0f} s)…')
@@ -848,16 +848,16 @@ def _sat3d(i, a, b, D, ks, t_draw, label, sub, RT=(), PN=(), center=None, km=6, 
             hs = np.clip(np.sin(al) * np.cos(sl) + np.cos(al) * np.sin(sl) * np.cos(az - asp), 0, 1)
             h = np.asarray(Image.fromarray((hs * 255).astype(np.uint8)).resize(s.shape[:2][::-1], Image.BILINEAR)).astype(float)[..., None] / 255
             return Image.fromarray((np.clip(((s * (.55 + .65 * h)) * 1.08 - .5) * 1.12 + .5, 0, 1) * 255).astype(np.uint8))
-        s1, E1 = layer(1, 8000, 6144) if FK else layer(1, 5000, 4096); s2, E2 = layer(4, 4000, 4096)
-        shade(s1, E1, size).save(os.path.join(jd, 'sat.jpg'), quality=90); shade(s2, E2, size * 4).save(os.path.join(jd, 'satw.jpg'), quality=88)
+        s1, E1 = layer(1, 8000, 6144) if FK else layer(1, 5000, 4096); s2, E2 = layer(8, 4096, 4096)   # 01/12: mặt nền ngoài ×8 (×4 lộ mép đen khi camera lùi xa / khung lệch lên)
+        shade(s1, E1, size).save(os.path.join(jd, 'sat.jpg'), quality=90); shade(s2, E2, size * 8).save(os.path.join(jd, 'satw.jpg'), quality=88)
         def tp(lon, la): px, py = _wm(lon, la, 14); return ((px - cx + half) / (2 * half), (py - cy + half) / (2 * half))
         m = Image.new('L', (4096, 4096), 0); dr = ImageDraw.Draw(m)
         for r in R: dr.polygon([(u * 4096, v * 4096) for u, v in (tp(*p) for p in r)], fill=255)
         m.filter(ImageFilter.GaussianBlur(6)).save(os.path.join(jd, 'mask.png'))
-        frings, fctr, fname = [], [0, 0], ''
+        frings, fctr, fname, fkick = [], [0, 0], '', ''
         if FK:
             frings = [[tp(*p) for p in r] for r in D[FK]['r'] if len(r) > 8]; fq = [q for r in frings for q in r]
-            fctr = [sum(q[0] for q in fq) / len(fq), sum(q[1] for q in fq) / len(fq)]; fname = D[FK]['ten'].upper()
+            fctr = [sum(q[0] for q in fq) / len(fq), sum(q[1] for q in fq) / len(fq)]; fname = D[FK]['ten'].upper(); fkick = (D[FK]['full'].split()[0].upper() if _plain(D[FK]['full']) != _plain(D[FK]['ten']) else '')
             m2 = Image.new('L', (4096, 4096), 0); dr2 = ImageDraw.Draw(m2)
             for r in D[FK]['r']: dr2.polygon([(u * 4096, v * 4096) for u, v in (tp(*p) for p in r)], fill=255)
             m2.filter(ImageFilter.GaussianBlur(4)).save(os.path.join(jd, 'mask2.png'))
@@ -880,8 +880,8 @@ def _sat3d(i, a, b, D, ks, t_draw, label, sub, RT=(), PN=(), center=None, km=6, 
         C = np.cov(np.array([[q[0] - u0, q[1] - v0] for q in uv]).T); w_, V_ = np.linalg.eigh(C); ax_ = V_[:, -1]
         yaw = math.atan2(ax_[0], ax_[1]); yaw = yaw if math.cos(yaw) >= 0 else yaw + math.pi   # nhìn dọc chiều dài vùng, camera phía nam
         emin = float(max(0, np.percentile(E1, 1)))
-        json.dump({'G': 256, 'size': size, 'elev': E1.round(1).flatten().tolist(), 'G2': 256, 'size2': size * 4, 'elev2': E2.round(1).flatten().tolist(),
-                   'rings': rings, 'routes': rts, 'pins': pns, 'areas': ars, 'borders': bds, 'dur': dur, 'ctr': [u0, v0], 'name': name, 'kicker': kick, 'sub': sub or '', 'emin': emin, 'yaw': yaw, 'td': td, 'frings': frings, 'fctr': fctr, 'fname': fname, 'fsub': FSUB or '', 'tf': (TF - a) if FK else 0, 'rise': [x - a for x in RISE] if (FK and RISE) else None, 'fit': list(FIT) if FIT else [640, 520], 'orbit': ORB}, open(os.path.join(jd, 'data.json'), 'w'))
+        json.dump({'G': 256, 'size': size, 'elev': E1.round(1).flatten().tolist(), 'G2': 256, 'size2': size * 8, 'elev2': E2.round(1).flatten().tolist(),
+                   'rings': rings, 'routes': rts, 'pins': pns, 'areas': ars, 'borders': bds, 'dur': dur, 'ctr': [u0, v0], 'name': name, 'kicker': kick, 'sub': sub or '', 'emin': emin, 'yaw': yaw, 'td': td, 'frings': frings, 'fctr': fctr, 'fname': fname, 'fkick': fkick, 'fsub': FSUB or '', 'tf': (TF - a) if FK else 0, 'rise': [x - a for x in RISE] if (FK and RISE) else None, 'fit': list(FIT) if FIT else [640, 520], 'orbit': ORB}, open(os.path.join(jd, 'data.json'), 'w'))
         open(os.path.join(jd, 'index.html'), 'w', encoding='utf-8').write(_pal(S3D_HTML).replace('</head>', NHAN_CSS.get(NHAN['k'], '') + '</head>', 1)); open(os.path.join(T_DIR, 's3d.mjs'), 'w').write(S3D_MJS)
         nm = os.path.join(jd, 'node_modules'); os.path.exists(nm) or os.symlink(_three(), nm)
         fp = os.path.join(T_DIR, 'LPVDisplay-Black.ttf')
@@ -932,8 +932,11 @@ def _pal(txt):
     b, q = GOLD_BASE, PAL[MAU['k']]
     for k in b: txt = txt.replace(b[k], q.get(k, b[k]))
     return txt
-NHAN = {'k': 'nhu'}
-NHAN_CSS = {'trang': '<style>#lab .n,#lab .k,#lab .s,.foil{background:linear-gradient(180deg,#ffffff 0%,#ffffff 58%,#ffe6a6 100%)!important;background-size:100% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;'
+NHAN = {'k': 'nang'}   # anh 01/12/2026: chữ địa danh bản đồ = vàng NẮNG CAO NGUYÊN có vệt sáng (trước: vàng nhũ, chìm trên ảnh vệ tinh)
+NHAN_CSS = {'nang': '<style>#lab .n,#lab .k,#lab .s,.foil,.pc{background-image:linear-gradient(100deg,rgba(255,255,255,0) 40%,rgba(255,255,255,.95) 50%,rgba(255,255,255,0) 60%),linear-gradient(90deg,#FFE27A,#FF9F1C)!important;background-size:250% 100%,100% 100%!important;background-repeat:no-repeat!important;'
+                     '-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;-webkit-text-fill-color:transparent!important;filter:drop-shadow(0 0 1.4px rgba(40,18,0,1)) drop-shadow(0 2px 0 rgba(30,14,0,.95)) drop-shadow(0 8px 16px rgba(0,0,0,.8))!important}'
+                     '.pc{animation:pcs 2.6s ease-in-out infinite}@keyframes pcs{0%{background-position:140% 0,0 0}60%,100%{background-position:-40% 0,0 0}}</style>',
+            'trang': '<style>#lab .n,#lab .k,#lab .s,.foil{background:linear-gradient(180deg,#ffffff 0%,#ffffff 58%,#ffe6a6 100%)!important;background-size:100% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;'
                      'filter:drop-shadow(0 0 1.6px rgba(0,0,0,1)) drop-shadow(0 2px 0 rgba(0,0,0,.95)) drop-shadow(0 8px 16px rgba(0,0,0,.85))!important}#lab .k,#lab .s{background:#FFE08A!important;-webkit-background-clip:text!important;background-clip:text!important}</style>'}
 def nhan(k='trang'):   # P.nhan('trang'|'nhu') — màu chữ TÊN ĐỊA DANH trên bản đồ 3D (anh 01/12: vàng nhũ chìm trên ảnh vệ tinh → trắng sáng viền tối)
     NHAN['k'] = k
