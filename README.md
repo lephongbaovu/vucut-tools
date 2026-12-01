@@ -64,3 +64,4 @@ python3 -X utf8 ~/.vucut/tools/vc.py kiemtra ~/vucut/X  # + dựng lại dự á
 - **26/11/2026** — Bản đồ 3D, khung kính, CTA nhũ vàng, nhạc `hung_tin` (đã thay).
 
 - 01/12/2026 (video phường Hòa Hiệp): thêm hình 3D `trucot` (3 nhóm nhiệm vụ), `logioi` (mặt cắt lộ giới), `giaithuong` (đề cử giải thưởng + cúp); `dachucnang` thêm kind cang · thuyen · luoi · duong · maybay · resort; `mo_biendong.py` dựng cảnh mở đầu bản đồ vệ tinh lớn (Biển Đông, Hoàng Sa, Trường Sa) zoom vào 1 phường, khớp khung đầu bản đồ 3D bằng SIFT.
+- 01/12/2026 (Hòa Hiệp v2): P.nhan('trang') chữ địa danh bản đồ 3D trắng sáng viền tối; ghim sát mép phải tự lật chip sang trái; trucot to hơn; thêm khachdulich (bờ biển + đám đông du khách).

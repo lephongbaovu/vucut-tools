@@ -707,7 +707,7 @@ const ARS=[];for(const Q of (D.areas||[])){const[u,v]=Q.p;const e=document.creat
 const PNS=[];for(const Q of (D.pins||[])){const[a,b]=Q.p;PNS.push({td:Q.td,v:new THREE.Vector3((a-.5)*S,hAt(a,b),(b-.5)*S),el:chip(Q.lab||'','#F2CC74',true)})}
 function chip(t,col,dot){const e=document.createElement('div');e.style.cssText='position:absolute;left:0;top:0;opacity:0;white-space:nowrap;text-align:center';
  e.innerHTML=dot?`<div style="display:flex;align-items:center;gap:8px"><div style="flex:none;width:18px;height:18px;border-radius:50%;background:#F2CC74;border:3px solid #fff;box-shadow:0 0 14px #F2CC74"></div>${t?`<div style="padding:6px 14px;border-radius:8px;background:rgba(8,20,14,.72);border:2px solid ${col};color:${col};font:800 19px LPV,sans-serif;letter-spacing:.5px">${t}</div>`:''}</div>`:(t?`<div style="display:inline-block;padding:6px 14px;border-radius:8px;background:rgba(8,20,14,.72);border:2px solid ${col};color:${col};font:800 19px LPV,sans-serif;letter-spacing:.5px">${t}</div>`:'');document.body.appendChild(e);return e}
-function place(e,v,op,dot){const p=v.clone().project(cam);const hw=dot?12:Math.max(100,e.offsetWidth/2);const x=Math.min(dot?600:706-hw,Math.max(dot?110:hw+14,(p.x+1)/2*W)),y=Math.min(640,Math.max(220,(1-p.y)/2*H));e.style.opacity=op;e.style.transform=dot?`translate(${x}px,${y}px) translate(-12px,-50%)`:`translate(${x}px,${y}px) translate(-50%,-130%)`}
+function place(e,v,op,dot){const p=v.clone().project(cam);const hw=dot?12:Math.max(100,e.offsetWidth/2);const x=Math.min(dot?600:706-hw,Math.max(dot?110:hw+14,(p.x+1)/2*W)),y=Math.min(640,Math.max(220,(1-p.y)/2*H));e.style.opacity=op;const fl=dot&&x+e.offsetWidth>690;if(dot&&e.firstChild)e.firstChild.style.flexDirection=fl?'row-reverse':'row';e.style.transform=dot?(fl?`translate(${x}px,${y}px) translate(calc(-100% + 12px),-50%)`:`translate(${x}px,${y}px) translate(-12px,-50%)`):`translate(${x}px,${y}px) translate(-50%,-130%)`}
 const ctr=new THREE.Vector3((D.ctr[0]-.5)*S,hAt(D.ctr[0],D.ctr[1]),(D.ctr[1]-.5)*S);const lab=document.getElementById('lab');
 const E=x=>x<0?0:x>1?1:x*x*(3-2*x),io=x=>x<0?0:x>1?1:1-Math.pow(1-x,3);const TD=D.td,TZ=Math.max(1.,Math.min(2.2,TD+.4));
 // anh 26/11: bản đồ hiện HẾT vùng/tuyến trong khung đồ hoạ (x 60–600, y 200–620), né khung tivi góc phải dưới
@@ -828,7 +828,7 @@ def _sat3d(i, a, b, D, ks, t_draw, label, sub, RT=(), PN=(), center=None, km=6, 
     if ks: name = label or (('TỈNH ' if ks[0] == '__tinh' else '') + D[ks[0]]['ten'].upper() if one else ' · '.join(D[k]['ten'].upper() for k in ks))
     else: name, sub = (label or sub or ''), ''
     dur = b - a; td = t_draw - a; N = int(math.ceil(dur * 30)) + 1
-    key = hashlib.md5(json.dumps([ks, round(dur, 2), round(td, 2), name, kick, sub, [(lb, ln, round(t - a, 2)) for lb, ln, t in RT], [(lb, p, round(t - a, 2)) for lb, p, t in PN], AR, BK, list(RTO), 'v12' + MAU['k'] + json.dumps(PAL[MAU['k']], sort_keys=True), FK, TF and round(TF - a, 2), RISE and [round(x - a, 2) for x in RISE], FSUB] + ([list(FIT)] if FIT else [])).encode()).hexdigest()[:10]
+    key = hashlib.md5(json.dumps([ks, round(dur, 2), round(td, 2), name, kick, sub, [(lb, ln, round(t - a, 2)) for lb, ln, t in RT], [(lb, p, round(t - a, 2)) for lb, p, t in PN], AR, BK, list(RTO), 'v13' + MAU['k'] + NHAN['k'] + json.dumps(PAL[MAU['k']], sort_keys=True), FK, TF and round(TF - a, 2), RISE and [round(x - a, 2) for x in RISE], FSUB] + ([list(FIT)] if FIT else [])).encode()).hexdigest()[:10]
     root = DA_ or HOME; jd = os.path.join(root, 's3d', key)
     if not os.path.exists(os.path.join(jd, 'done')):
         os.makedirs(jd, exist_ok=True); print(f'  · dựng bản đồ 3D {name} ({N} khung, ~{N * .45:.0f} s)…')
@@ -879,7 +879,7 @@ def _sat3d(i, a, b, D, ks, t_draw, label, sub, RT=(), PN=(), center=None, km=6, 
         emin = float(max(0, np.percentile(E1, 1)))
         json.dump({'G': 256, 'size': size, 'elev': E1.round(1).flatten().tolist(), 'G2': 256, 'size2': size * 4, 'elev2': E2.round(1).flatten().tolist(),
                    'rings': rings, 'routes': rts, 'pins': pns, 'areas': ars, 'borders': bds, 'dur': dur, 'ctr': [u0, v0], 'name': name, 'kicker': kick, 'sub': sub or '', 'emin': emin, 'yaw': yaw, 'td': td, 'frings': frings, 'fctr': fctr, 'fname': fname, 'fsub': FSUB or '', 'tf': (TF - a) if FK else 0, 'rise': [x - a for x in RISE] if (FK and RISE) else None, 'fit': list(FIT) if FIT else [640, 520]}, open(os.path.join(jd, 'data.json'), 'w'))
-        open(os.path.join(jd, 'index.html'), 'w', encoding='utf-8').write(_pal(S3D_HTML)); open(os.path.join(T_DIR, 's3d.mjs'), 'w').write(S3D_MJS)
+        open(os.path.join(jd, 'index.html'), 'w', encoding='utf-8').write(_pal(S3D_HTML).replace('</head>', NHAN_CSS.get(NHAN['k'], '') + '</head>', 1)); open(os.path.join(T_DIR, 's3d.mjs'), 'w').write(S3D_MJS)
         nm = os.path.join(jd, 'node_modules'); os.path.exists(nm) or os.symlink(_three(), nm)
         fp = os.path.join(T_DIR, 'LPVDisplay-Black.ttf')
         if not os.path.exists(fp): lpv_css()
@@ -929,6 +929,11 @@ def _pal(txt):
     b, q = GOLD_BASE, PAL[MAU['k']]
     for k in b: txt = txt.replace(b[k], q.get(k, b[k]))
     return txt
+NHAN = {'k': 'nhu'}
+NHAN_CSS = {'trang': '<style>#lab .n,#lab .k,#lab .s,.foil{background:linear-gradient(180deg,#ffffff 0%,#ffffff 58%,#ffe6a6 100%)!important;background-size:100% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;'
+                     'filter:drop-shadow(0 0 1.6px rgba(0,0,0,1)) drop-shadow(0 2px 0 rgba(0,0,0,.95)) drop-shadow(0 8px 16px rgba(0,0,0,.85))!important}#lab .k,#lab .s{background:#FFE08A!important;-webkit-background-clip:text!important;background-clip:text!important}</style>'}
+def nhan(k='trang'):   # P.nhan('trang'|'nhu') — màu chữ TÊN ĐỊA DANH trên bản đồ 3D (anh 01/12: vàng nhũ chìm trên ảnh vệ tinh → trắng sáng viền tối)
+    NHAN['k'] = k
 def mau(k='nhu'):   # P.mau('nhu'|'sampanh'|'hong') đầu scenes.py — màu nhũ tên địa danh, viền bản đồ, chữ kêu gọi cuối
     global FOIL
     MAU['k'] = k; FOIL = _pal(FOIL0)

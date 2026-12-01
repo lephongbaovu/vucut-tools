@@ -14,7 +14,7 @@ CÔNG NGHIỆP nhamay · lapday · vieclam · khucn(t0,value,unit,tag) · tuabin
 TM – DỊCH VỤ banle · cuakhau · tmdt · dulich · luutru · tienich · tttm(t0,tag) · khachsan(t0,value,unit,tag) · benhvien(t0,value,unit,tag) · truonghoc(t0,value,unit,tag)
 BỔ SUNG 26/11 vuonsr(t0,value,unit) vườn sầu riêng · vonoda(t0,src,target) vốn ODA đổ vào đường · logistics(t0,t1,left,right,up) giá trị nông sản ↔ nút thắt logistics
 BỔ SUNG 28/11 quymo(items=[(kind,value,unit,label,t)]) màn hình quy mô · dansotang(steps=[(năm,số,t)×2]) dân số tăng · cautruc(t0,nodes,axes,t_link,focus,value,chips) sơ đồ 1 hạt nhân – các cực · vungloi(area,n,t_n,total) vùng lõi + n khu ĐTM · dachucnang(items=[(kind,NHÃN,t)],center) bệ trung tâm toả tới các khối chức năng
-BỔ SUNG 01/12 trucot(items=[(kind,NHÃN,t,[(dòng,t)])],n,unit,t_n,t_all) 3 trụ cột nhiệm vụ · logioi(rows=[(TÊN,t,số m,t)]) mặt cắt lộ giới 3D · giaithuong(t_hi,t_n,name,n,pill,t_cup,award,year,org) đề cử giải thưởng + cúp · dachucnang thêm kind cang thuyen luoi duong maybay resort
+BỔ SUNG 01/12 khachdulich(t0,value,unit,dest) bờ biển + đám đông du khách lượt khách · trucot(items=[(kind,NHÃN,t,[(dòng,t)])],n,unit,t_n,t_all) 3 trụ cột nhiệm vụ · logioi(rows=[(TÊN,t,số m,t)]) mặt cắt lộ giới 3D · giaithuong(t_hi,t_n,name,n,pill,t_cup,award,year,org) đề cử giải thưởng + cúp · dachucnang thêm kind cang thuyen luoi duong maybay resort
 BỔ SUNG 29/11 goiduan(t0,n,t_n,value,unit,t_v) n bệ dự án 3D + tổng vốn · nentang(items=[(kind 'dn'|'cn'|'htx'|'hkd', số, NHÃN, t_nói, hơn)]) nền tảng kinh tế cụm CN: mặt bằng + cột 4 số · danhmuc(t0,t_pen,t_dk,t_dn,n) danh mục kêu gọi đầu tư ≠ đã triển khai
 (đã bỏ chiso — màn hình tivi)
 Mọi số/chữ chỉ hiện khi truyền vào (lấy từ lời); value có → số lớn đếm + tiếng máy đếm tự gắn."""
@@ -3475,19 +3475,19 @@ def trucot(i, a, b, items, n='3', unit='NHÓM', t_n=None, t_all=None, kicker='NH
     + mọi kind của dachucnang mở rộng), mỗi bệ bật đúng lúc nói, bệ đang nói sáng – bệ khác mờ (tới t_all thì sáng đều).
     items=[(kind, NHÃN, t, [(dòng phụ, t)…])] ≤3 · số thứ tự 1/2/3 trên bệ · dòng phụ chỉ chữ có trong lời"""
     s = _qhead(i, kicker, title); j = _vis(i, a, b) + _headj(i, a, title); cues = []
-    tn = a + .2 if t_n is None else t_n - .1; Y = 300 if not title else 330
-    s += _t(60, Y, n, 118, GOLD, 'start', 'nn', 900) + f'<g class="nl">' + _t(60 + _w(n, 118) + 18, Y - 10, unit, 46, FG, w=900) + '</g>'
+    tn = a + .2 if t_n is None else t_n - .1; Y = 282 if not title else 330
+    s += _t(60, Y, n, 104, GOLD, 'start', 'nn', 900) + f'<g class="nl">' + _t(60 + _w(n, 104) + 16, Y - 8, unit, 44, FG, w=900) + '</g>'
     j += [_qpop(i, 'nn', tn, .5, '0% 100%'), _rv(f'#{i} .nl', tn + .12, 12, .5)]; cues.append((tn, 'hit'))
-    X = [130, 360, 590]; BY = 470; n_ = min(3, len(items)); Ts = [it[2] for it in items[:n_]]
+    X = [128, 360, 592]; BY = 496; n_ = min(3, len(items)); Ts = [it[2] for it in items[:n_]]
     for k, (kind, lab, t, subs) in enumerate(items[:n_]):
-        x = X[k]; I = _iso(x, BY - 106, 10.4)
+        x = X[k]; I = _iso(x, BY - 128, 12.6)
         g = f'<g class="pf{k}"><g class="pd{k}">'
-        g += _qcyl(x, BY + 40, 104, 30, 22, 'hsl(40,60%,26%)', 'hsl(42,70%,40%)') + f'<ellipse class="rg{k}" cx="{x}" cy="{BY + 18}" rx="112" ry="34" fill="none" stroke="{GOLD}" stroke-width="3" filter="url(#{i}gl)"/>'
+        g += _qcyl(x, BY + 46, 114, 32, 24, 'hsl(40,60%,26%)', 'hsl(42,70%,40%)') + f'<ellipse class="rg{k}" cx="{x}" cy="{BY + 22}" rx="122" ry="36" fill="none" stroke="{GOLD}" stroke-width="3" filter="url(#{i}gl)"/>'
         g += _KX[kind](I, i)
-        g += f'<circle cx="{x}" cy="{BY - 150}" r="22" fill="{GOLD}"/><circle cx="{x}" cy="{BY - 150}" r="27" fill="none" stroke="{GOLD}" stroke-opacity=".5" stroke-width="2"/>' + _t(x, BY - 140, str(k + 1), 28, '#111', 'middle', w=900)
+        g += f'<circle cx="{x}" cy="{BY - 176}" r="24" fill="{GOLD}"/><circle cx="{x}" cy="{BY - 176}" r="30" fill="none" stroke="{GOLD}" stroke-opacity=".5" stroke-width="2"/>' + _t(x, BY - 165, str(k + 1), 30, '#111', 'middle', w=900)
         g += '</g></g>'; s += g
-        s += _qpill(x, BY + 108, lab, 'rgba(244,244,245,.95)', '#111', f'lb{k}', 17)
-        for q, (tx, ts) in enumerate(subs): s += f'<g class="sb{k}_{q}">' + _t(x, BY + 142 + q * 22, tx, 15, 'rgba(244,244,245,.82)', 'middle', w=700, ls=.5) + '</g>'; j.append(_rv(f'#{i} .sb{k}_{q}', ts - .1, 8, .4))
+        s += _qpill(x, BY + 116, lab, 'rgba(244,244,245,.95)', '#111', f'lb{k}', 18)
+        for q, (tx, ts) in enumerate(subs): s += f'<g class="sb{k}_{q}">' + _t(x, BY + 150 + q * 21, tx, 15.5, 'rgba(244,244,245,.82)', 'middle', w=700, ls=.5) + '</g>'; j.append(_rv(f'#{i} .sb{k}_{q}', ts - .1, 8, .4))
         j += [S(f'#{i} .pd{k}', 0, scale=.5, opacity=0, transformOrigin='50% 80%') + T(f'#{i} .pd{k}', t - .3, scale=1, opacity=1, duration=.6, ease='back.out(1.5)'),
               _rv(f'#{i} .lb{k}', t - .05, 10, .4), S(f'#{i} .rg{k}', 0, opacity=0) + T(f'#{i} .rg{k}', t - .1, opacity=.9, duration=.3) + T(f'#{i} .rg{k}', t + .3, opacity=.35, duration=1.2)]
         cues.append((t - .3, 'pop'))
@@ -3625,3 +3625,50 @@ def giaithuong(i, a, b, t_hi, t_n, name='LÀNG LÒ', n=5, pill='1 TRONG 5 ĐẠI
     cues += [(t_hi - .3, 'pop'), (t_n - .25, 'pop'), (t_cup - .3, 'shimmer')]
     s += _note(source)
     return _out(i, a, b, 'r_giaithuong', s, j), j, cues
+
+
+
+def khachdulich(i, a, b, t0, value, unit='ngàn lượt khách', dest='', kicker='DU LỊCH', title='', source=''):
+    """LƯỢT KHÁCH DU LỊCH (hoành tráng): bờ biển 3D lớn gần kín khung — cát, sóng, hàng dừa, dãy resort, dù bãi biển, thuyền; đám đông du khách
+    đổ về bãi biển lan dần từ giữa ra đúng lúc số chạy; số lớn + đơn vị; dest = tên điểm đến (chỉ khi lời có). Số đếm bắt đầu t0 + .3"""
+    s = _qhead(i, kicker, title); j = _vis(i, a, b) + _headj(i, a, title); cues = []
+    ny = 330 if title else 300
+    s += _numblk(value, unit, ny, 128, 34); j += _numj(i, t0 + .3, value); cues.append((t0 + .3, 'count'))
+    I = _iso(360, ny + 84, 24.5)
+    # nền: cát + biển + sườn đất
+    s += _ground(I, i, 0, 0, 10, 10, 'hsl(42,55%,72%)', 'gd', .7)
+    s += f'<g class="sea">' + _water(I, i, 6.2, 0, 10, 10, 'sw') + ''.join(
+        f'<path class="fm{k}" d="M{_pt([I(6.2 + .05 * (k % 2), y_, .03), I(6.35, y_ + .9, .03)])}" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".75"/>' for k, y_ in enumerate((.4, 2.0, 3.6, 5.2, 6.8, 8.4))) + '</g>'
+    # dãy resort phía sau
+    rs = ''
+    for k, (x, h) in enumerate(((.5, 2.4), (2.2, 3.0), (3.9, 2.0))):
+        rs += _tower(I, i, x, .4, 1.4, 1.4, h, f'rt{k}', 3, int(h * 1.6), 200 + k * 6)
+    rs += _house(I, .5, 2.6, 1.6, 1.3, 1.1, 8, 'vl0') + _house(I, 2.4, 2.6, 1.6, 1.3, 1.1, 25, 'vl1') + f'<polygon points="{_P4(I, 4.0, 2.4, 5.6, 3.6, .03)}" fill="url(#{i}wt)"/>'
+    s += rs
+    # hàng dừa ven bãi
+    s += ''.join(f'<g class="pm{k}">' + _palm(I, 5.7, y_, .9) + '</g>' for k, y_ in enumerate((.6, 2.4, 4.4, 6.4, 8.6)))
+    # dù bãi biển
+    um = ''
+    for k, (x, y_, hue) in enumerate(((1.2, 6.6, 356), (2.8, 5.4, 44), (4.2, 7.0, 205), (1.8, 8.6, 145), (3.8, 8.8, 356), (5.0, 5.6, 44))):
+        px, py = I(x, y_)
+        um += (f'<g class="um{k}"><path d="M{px:.0f} {py:.0f} V{py - 34:.0f}" stroke="#eee" stroke-width="2"/>'
+               f'<path d="M{px - 22:.0f} {py - 30:.0f} Q{px:.0f} {py - 52:.0f} {px + 22:.0f} {py - 30:.0f} Z" fill="hsl({hue},80%,55%)"/>'
+               f'<path d="M{px - 7:.0f} {py - 36:.0f} Q{px:.0f} {py - 52:.0f} {px + 7:.0f} {py - 36:.0f}" fill="#fff" opacity=".85"/></g>')
+    s += um
+    # thuyền trên biển
+    s += '<g class="bt">' + _boat(I, 7.2, 3.2, .8) + '</g>' + '<g class="bt2">' + _boat(I, 7.6, 6.8, .6) + '</g>'
+    # đám đông du khách
+    cr, order = _crowd(I, 52, 3.4, 6.8, 3.0, .5, 21, 'pp')
+    s += cr
+    if dest: tx, ty = I(8.2, .6, 1.2); s += _qpill(tx, ty, '→ ' + dest, GOLD, '#111', 'ds', 18)
+    s += _note(source)
+    j += [_rv(f'#{i} .gd', a + .05, 30, .7), _qfade(i, 'sea', a + .2, .6)]
+    j += [_qgrow(i, f'rt{k}', a + .3 + k * .12, .7) for k in range(3)] + [_qpop(i, f'vl{k}', a + .55 + k * .1, .5) for k in range(2)]
+    j += [_qgrow(i, f'pm{k}', a + .5 + k * .08, .5, 'back.out(1.6)') for k in range(5)] + [_qpop(i, f'um{k}', a + .8 + k * .07, .4, '50% 100%', 'back.out(2)') for k in range(6)]
+    j += [S(f'#{i} .bt', 0, x=120, y=-40, opacity=0) + T(f'#{i} .bt', a + .4, x=0, y=0, opacity=1, duration=max(1.2, b - a - .4), ease='sine.out'),
+          S(f'#{i} .bt2', 0, x=-80, y=30, opacity=0) + T(f'#{i} .bt2', a + .6, x=0, y=0, opacity=1, duration=max(1.2, b - a - .6), ease='sine.out')]
+    j += [S(f'#{i} .fm{k}', 0, opacity=.2) + T(f'#{i} .fm{k}', a + .15 * k, opacity=.9, duration=.7, yoyo=True, repeat=max(1, int((b - a) / .7))) for k in range(6)]
+    for q, k in enumerate(order): j.append(_qpop(i, f'pp{k}', t0 + .2 + .9 * q / len(order), .35, '50% 100%', 'back.out(2.2)'))
+    if dest: j.append(_rv(f'#{i} .ds', a + .9, 10, .4))
+    cues += [(a + .3, 'air'), (t0 + .2, 'pop')]
+    return _out(i, a, b, 'r_khachdulich', s, j), j, cues

@@ -9,7 +9,8 @@ Image.MAX_IMAGE_PIXELS = None
 
 OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True)
 MATCH = json.load(open(sys.argv[2])) if len(sys.argv) > 2 and os.path.exists(sys.argv[2]) else None
-W, H, FPS, DUR = 720, 1280, 30, 3.0
+W, H, FPS, DUR = 720, 1280, 30, 2.7
+HOLD = 1.0
 N = int(DUR * FPS) + 1
 A = (360.0, 470.0)                        # điểm neo màn hình (trong vùng an toàn đồ hoạ)
 def w0(lon, lat): x, y = vc._wm(lon, lat, 0); return np.array([x, y])
@@ -23,9 +24,9 @@ SE, THE, CE = END['s'], END['th'], np.array(END['c'])
 
 def ss(x): x = min(1, max(0, x)); return x * x * x * (x * (6 * x - 15) + 10)
 def cam(t):
-    if t <= .9:
-        s = S0 * (0.93 + .07 * ss(t / .9)); return C0.copy(), s, 0.0
-    k = ss((t - .9) / (DUR - .9))
+    if t <= HOLD:
+        s = S0 * (0.93 + .07 * ss(t / HOLD)); return C0.copy(), s, 0.0
+    k = ss((t - HOLD) / (DUR - HOLD))
     ls = math.log(S0) + (math.log(SE) - math.log(S0)) * k; s = math.exp(ls)
     # điểm Hòa Hiệp trượt dần từ vị trí ban đầu về đúng vị trí cuối, camera bám theo thang zoom
     p0 = S0 * (HH - C0)                    # toạ độ màn hình (so với neo) của Hòa Hiệp ở khung rộng
@@ -170,26 +171,26 @@ def render(t):
     base = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)).convert('RGBA')
     P = lambda lon, lat: to_scr(w0(lon, lat), c, s, th)
     # nhãn khung rộng
-    aW = E((t - .05) / .35) * (1 - E((t - 1.25) / .35))
+    aW = E((t + .05) / .3) * (1 - E((t - 1.0) / .3))
     plain_text(base, P(105.6, 17.4), 'VIỆT NAM', font(FB, 30), (255, 255, 255), aW * .95)
-    plain_text(base, P(114.6, 14.1), 'B I Ể N   Đ Ô N G', font(FM, 26), (205, 228, 255), E((t - .15) / .35) * (1 - E((t - 1.25) / .35)) * .9)
-    aH = E((t - .25) / .35) * (1 - E((t - 1.35) / .3)); aT = E((t - .4) / .35) * (1 - E((t - 1.35) / .3))
+    plain_text(base, P(114.6, 14.1), 'B I Ể N   Đ Ô N G', font(FM, 26), (205, 228, 255), E((t - .05) / .3) * (1 - E((t - 1.0) / .3)) * .9)
+    aH = E((t - .0) / .3) * (1 - E((t - 1.1) / .3)); aT = E((t - .12) / .3) * (1 - E((t - 1.1) / .3))
     for (lo, la) in HS: dot(base, P(lo, la), 4.5, (246, 214, 130), aH)
     for (lo, la) in TS: dot(base, P(lo, la), 4.5, (246, 214, 130), aT)
     ph = P(111.85, 16.45); pt_ = P(114.35, 9.85)
     dash_ellipse(base, ph, 60 * s / S0, 40 * s / S0, aH * .9, -.2); dash_ellipse(base, pt_, 70 * s / S0, 92 * s / S0, aT * .9, .3)
     pul = (t * 1.6) % 1
     ring(base, ph, 20 + 40 * pul, (246, 214, 130), aH * (1 - pul) * .8); ring(base, pt_, 20 + 40 * pul, (246, 214, 130), aT * (1 - pul) * .8)
-    gold_text(base, (ph[0], ph[1] - 70 * s / S0 - 34), 'QUẦN ĐẢO HOÀNG SA', font(FD, 34), aH, sheen=(t - .3) * 1.2)
-    gold_text(base, (pt_[0] - 10, pt_[1] - 92 * s / S0 - 30), 'QUẦN ĐẢO TRƯỜNG SA', font(FD, 34), aT, sheen=(t - .45) * 1.2)
+    gold_text(base, (ph[0], ph[1] - 70 * s / S0 - 34), 'QUẦN ĐẢO HOÀNG SA', font(FD, 34), aH, sheen=(t - .05) * 1.2)
+    gold_text(base, (pt_[0] - 10, pt_[1] - 92 * s / S0 - 30), 'QUẦN ĐẢO TRƯỜNG SA', font(FD, 34), aT, sheen=(t - .15) * 1.2)
     # ghim + tên phường
     hp = P(109.392, 12.958)
-    aP = E((t - .4) / .2) * (1 - E((t - 2.55) / .3)); drop = 1 - (1 - E((t - .4) / .3)) ** 2
+    aP = E((t + .1) / .2) * (1 - E((t - 2.25) / .3)); drop = 1 - (1 - E((t + .05) / .3)) ** 2
     pul2 = (t * 1.3) % 1
     ring(base, hp, 10 + 46 * pul2, (255, 230, 160), aP * (1 - pul2)); ring(base, hp, 10 + 46 * ((pul2 + .5) % 1), (255, 230, 160), aP * (1 - (pul2 + .5) % 1))
     pin(base, hp, aP, drop)
-    aL = E((t - .55) / .3) * (1 - E((t - 2.45) / .3))
-    gold_text(base, (hp[0] - 6, hp[1] - 86), 'PHƯỜNG HÒA HIỆP', font(FD, 42), aL, sheen=(t - .6) * 1.0)
+    aL = E((t - .1) / .3) * (1 - E((t - 2.15) / .3))
+    gold_text(base, (hp[0] - 6, hp[1] - 86), 'PHƯỜNG HÒA HIỆP', font(FD, 42), aL, sheen=(t - .15) * 1.0)
     plain_text(base, (hp[0] - 6, hp[1] - 48), 'ĐẮK LẮK', font(FB, 20), (255, 255, 255), aL * .9)
     plain_text(base, (40, 985), 'Ảnh vệ tinh: Google', font(FM, 14), (255, 255, 255), .55, 'lm', False)
     return base.convert('RGB')
