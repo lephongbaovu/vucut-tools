@@ -68,3 +68,4 @@ python3 -X utf8 ~/.vucut/tools/vc.py kiemtra ~/vucut/X  # + dựng lại dự á
 - 01/12/2026 (Hòa Hiệp v3): P.vung(key, tên, [ring]) khai báo vùng tự dựng (vd ranh KKT Nam Phú Yên) dùng như 1 xã trong P.sat; P.sat(..., orbit=độ/giây) flycam bay vòng chậm quanh vùng.
 - 01/12/2026 (Hòa Hiệp v4): chữ địa danh bản đồ mặc định VÀNG NẮNG CAO NGUYÊN + vệt sáng (P.nhan); ghim không bị kẹp lệch; fit=(rộng, cao, y tâm) né khung người nói; mặt nền ngoài ×8 hết mép đen; tên xã mở đầu có chữ PHƯỜNG/XÃ.
 - 01/12/2026 (Hòa Hiệp v5): ô ảnh vệ tinh thiếu (biển xa) lấy ô cha phóng lên — hết mép đen; mặt nền ngoài ×16; mo_biendong: chữ quần đảo trắng chữ thưa như BIỂN ĐÔNG.
+- 01/12/2026 (Hòa Hiệp v7): thẻ tuyến/ghim tự gỡ chồng (đẩy thẻ đè xuống dưới); khung cận trước khi bay lên (rise) tính cả ghim — ghim không bị kẹp lệch chỗ.
