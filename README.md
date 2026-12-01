@@ -70,3 +70,4 @@ python3 -X utf8 ~/.vucut/tools/vc.py kiemtra ~/vucut/X  # + dựng lại dự á
 - 01/12/2026 (Hòa Hiệp v5): ô ảnh vệ tinh thiếu (biển xa) lấy ô cha phóng lên — hết mép đen; mặt nền ngoài ×16; mo_biendong: chữ quần đảo trắng chữ thưa như BIỂN ĐÔNG.
 - 01/12/2026 (Hòa Hiệp v7): thẻ tuyến/ghim tự gỡ chồng (đẩy thẻ đè xuống dưới); khung cận trước khi bay lên (rise) tính cả ghim — ghim không bị kẹp lệch chỗ.
 - 01/12/2026 (Hòa Hiệp v8): P.sat(..., fade=giây) tuyến/ghim cũ mờ + tắt thẻ để tuyến mới nổi; vệt sáng chạy quanh ranh dài hơn, chạy vòng liên tục.
+- 01/12/2026 (Hòa Hiệp, bản xuất): vệt sáng ranh giới = ánh sáng LƯỚT QUA (1 lượt 1,6 s, lặp mỗi 4 s, mảnh như cũ), màu ranh giữ nguyên.
