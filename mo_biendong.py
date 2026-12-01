@@ -168,6 +168,7 @@ def render(t):
     arr = np.clip((arr / 255 - .5) * 1.08 + .5, 0, 1) * 255 * 1.02
     if VIG is None: VIG = vignette()
     arr = arr * VIG
+    gk = E((t - 1.4) / (DUR - 1.4)); arr = arr * (1 + gk * (np.array([1.165, 1.152, 1.195], np.float32) - 1))   # khớp độ sáng khung đầu bản đồ 3D
     base = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)).convert('RGBA')
     P = lambda lon, lat: to_scr(w0(lon, lat), c, s, th)
     # nhãn khung rộng
