@@ -181,8 +181,8 @@ def render(t):
     dash_ellipse(base, ph, 60 * s / S0, 40 * s / S0, aH * .9, -.2); dash_ellipse(base, pt_, 70 * s / S0, 92 * s / S0, aT * .9, .3)
     pul = (t * 1.6) % 1
     ring(base, ph, 20 + 40 * pul, (246, 214, 130), aH * (1 - pul) * .8); ring(base, pt_, 20 + 40 * pul, (246, 214, 130), aT * (1 - pul) * .8)
-    gold_text(base, (ph[0], ph[1] - 70 * s / S0 - 34), 'QUẦN ĐẢO HOÀNG SA', font(FD, 34), aH, sheen=(t - .05) * 1.2)
-    gold_text(base, (pt_[0] - 10, pt_[1] - 92 * s / S0 - 30), 'QUẦN ĐẢO TRƯỜNG SA', font(FD, 34), aT, sheen=(t - .15) * 1.2)
+    plain_text(base, (ph[0], ph[1] - 70 * s / S0 - 24), 'Q U Ầ N   Đ Ả O   H O À N G   S A', font(FM, 19), (205, 228, 255), aH * .95)
+    plain_text(base, (pt_[0] - 10, pt_[1] - 92 * s / S0 - 22), 'Q U Ầ N   Đ Ả O   T R Ư Ờ N G   S A', font(FM, 19), (205, 228, 255), aT * .95)
     # ghim + tên phường
     hp = P(109.392, 12.958)
     aP = E((t + .1) / .2) * (1 - E((t - 2.25) / .3)); drop = 1 - (1 - E((t + .05) / .3)) ** 2

@@ -560,10 +560,24 @@ def _tiles(z, x0, y0, x1, y1):   # ảnh vệ tinh GOOGLE MAPS (anh chốt 26/11
     with ThreadPoolExecutor(12) as ex: fs = list(ex.map(get, [(x, y) for x in tx for y in ty]))
     for xy, f in fs:   # tải lại ô hỏng (mép đen)
         if not os.path.exists(f) or os.path.getsize(f) < 1000: os.path.exists(f) and os.remove(f); get(xy)
+        if os.path.exists(f) and os.path.getsize(f) < 1000:
+            try: Image.open(f).verify()
+            except Exception: os.remove(f)
     im = Image.new('RGB', (len(tx) * 256, len(ty) * 256))
+    def parent(x, y):   # 01/12: ô thiếu (biển xa ở zoom cao) → lấy ô cha zoom thấp hơn cắt + phóng (trước để đen → mép đen trên bản đồ)
+        for d in range(1, 7):
+            zp = z - d; xp, yp = x >> d, y >> d; fp = os.path.join(cd, f'{zp}_{xp}_{yp}.jpg')
+            if not os.path.exists(fp) or os.path.getsize(fp) < 100:
+                subprocess.run(['curl', '-s', '--max-time', '20', '-A', 'Mozilla/5.0', '-o', fp, f'https://mt{(xp + yp) % 4}.google.com/vt/lyrs=s&hl=vi&x={xp}&y={yp}&z={zp}'])
+            try:
+                P_ = Image.open(fp).convert('RGB'); k = 256 >> d; ox, oy = (x - (xp << d)) * k, (y - (yp << d)) * k
+                return P_.crop((ox, oy, ox + k, oy + k)).resize((256, 256), Image.BICUBIC)
+            except Exception: continue
+        return None
     for (x, y), f in fs:
-        try: im.paste(Image.open(f).convert('RGB'), ((x - tx[0]) * 256, (y - ty[0]) * 256))
-        except Exception: pass
+        try: t_ = Image.open(f).convert('RGB')
+        except Exception: t_ = parent(x, y)
+        if t_ is not None: im.paste(t_, ((x - tx[0]) * 256, (y - ty[0]) * 256))
     return im.crop((int(x0 - tx[0] * 256), int(y0 - ty[0] * 256), int(x1 - tx[0] * 256), int(y1 - ty[0] * 256)))
 def _wm(lon, lat, z):   # Web Mercator → pixel
     n = 256 * 2 ** z; s = math.sin(math.radians(lat)); return (lon + 180) / 360 * n, (.5 - math.log((1 + s) / (1 - s)) / (4 * math.pi)) * n
@@ -831,7 +845,7 @@ def _sat3d(i, a, b, D, ks, t_draw, label, sub, RT=(), PN=(), center=None, km=6, 
     if ks: name = label or (('TỈNH ' if ks[0] == '__tinh' else '') + D[ks[0]]['ten'].upper() if one else ' · '.join(D[k]['ten'].upper() for k in ks))
     else: name, sub = (label or sub or ''), ''
     dur = b - a; td = t_draw - a; N = int(math.ceil(dur * 30)) + 1
-    key = hashlib.md5(json.dumps([ks, round(dur, 2), round(td, 2), name, kick, sub, [(lb, ln, round(t - a, 2)) for lb, ln, t in RT], [(lb, p, round(t - a, 2)) for lb, p, t in PN], AR, BK, list(RTO), 'v15' + MAU['k'] + NHAN['k'] + json.dumps(PAL[MAU['k']], sort_keys=True), FK, TF and round(TF - a, 2), RISE and [round(x - a, 2) for x in RISE], FSUB] + ([list(FIT)] if FIT else []) + ([ORB] if ORB else [])).encode()).hexdigest()[:10]
+    key = hashlib.md5(json.dumps([ks, round(dur, 2), round(td, 2), name, kick, sub, [(lb, ln, round(t - a, 2)) for lb, ln, t in RT], [(lb, p, round(t - a, 2)) for lb, p, t in PN], AR, BK, list(RTO), 'v17' + MAU['k'] + NHAN['k'] + json.dumps(PAL[MAU['k']], sort_keys=True), FK, TF and round(TF - a, 2), RISE and [round(x - a, 2) for x in RISE], FSUB] + ([list(FIT)] if FIT else []) + ([ORB] if ORB else [])).encode()).hexdigest()[:10]
     root = DA_ or HOME; jd = os.path.join(root, 's3d', key)
     if not os.path.exists(os.path.join(jd, 'done')):
         os.makedirs(jd, exist_ok=True); print(f'  · dựng bản đồ 3D {name} ({N} khung, ~{N * .45:.0f} s)…')
@@ -848,8 +862,8 @@ def _sat3d(i, a, b, D, ks, t_draw, label, sub, RT=(), PN=(), center=None, km=6, 
             hs = np.clip(np.sin(al) * np.cos(sl) + np.cos(al) * np.sin(sl) * np.cos(az - asp), 0, 1)
             h = np.asarray(Image.fromarray((hs * 255).astype(np.uint8)).resize(s.shape[:2][::-1], Image.BILINEAR)).astype(float)[..., None] / 255
             return Image.fromarray((np.clip(((s * (.55 + .65 * h)) * 1.08 - .5) * 1.12 + .5, 0, 1) * 255).astype(np.uint8))
-        s1, E1 = layer(1, 8000, 6144) if FK else layer(1, 5000, 4096); s2, E2 = layer(8, 4096, 4096)   # 01/12: mặt nền ngoài ×8 (×4 lộ mép đen khi camera lùi xa / khung lệch lên)
-        shade(s1, E1, size).save(os.path.join(jd, 'sat.jpg'), quality=90); shade(s2, E2, size * 8).save(os.path.join(jd, 'satw.jpg'), quality=88)
+        s1, E1 = layer(1, 8000, 6144) if FK else layer(1, 5000, 4096); s2, E2 = layer(16, 4096, 4096)   # 01/12: mặt nền ngoài ×8 (×4 lộ mép đen khi camera lùi xa / khung lệch lên)
+        shade(s1, E1, size).save(os.path.join(jd, 'sat.jpg'), quality=90); shade(s2, E2, size * 16).save(os.path.join(jd, 'satw.jpg'), quality=88)
         def tp(lon, la): px, py = _wm(lon, la, 14); return ((px - cx + half) / (2 * half), (py - cy + half) / (2 * half))
         m = Image.new('L', (4096, 4096), 0); dr = ImageDraw.Draw(m)
         for r in R: dr.polygon([(u * 4096, v * 4096) for u, v in (tp(*p) for p in r)], fill=255)
@@ -880,7 +894,7 @@ def _sat3d(i, a, b, D, ks, t_draw, label, sub, RT=(), PN=(), center=None, km=6, 
         C = np.cov(np.array([[q[0] - u0, q[1] - v0] for q in uv]).T); w_, V_ = np.linalg.eigh(C); ax_ = V_[:, -1]
         yaw = math.atan2(ax_[0], ax_[1]); yaw = yaw if math.cos(yaw) >= 0 else yaw + math.pi   # nhìn dọc chiều dài vùng, camera phía nam
         emin = float(max(0, np.percentile(E1, 1)))
-        json.dump({'G': 256, 'size': size, 'elev': E1.round(1).flatten().tolist(), 'G2': 256, 'size2': size * 8, 'elev2': E2.round(1).flatten().tolist(),
+        json.dump({'G': 256, 'size': size, 'elev': E1.round(1).flatten().tolist(), 'G2': 256, 'size2': size * 16, 'elev2': E2.round(1).flatten().tolist(),
                    'rings': rings, 'routes': rts, 'pins': pns, 'areas': ars, 'borders': bds, 'dur': dur, 'ctr': [u0, v0], 'name': name, 'kicker': kick, 'sub': sub or '', 'emin': emin, 'yaw': yaw, 'td': td, 'frings': frings, 'fctr': fctr, 'fname': fname, 'fkick': fkick, 'fsub': FSUB or '', 'tf': (TF - a) if FK else 0, 'rise': [x - a for x in RISE] if (FK and RISE) else None, 'fit': list(FIT) if FIT else [640, 520], 'orbit': ORB}, open(os.path.join(jd, 'data.json'), 'w'))
         open(os.path.join(jd, 'index.html'), 'w', encoding='utf-8').write(_pal(S3D_HTML).replace('</head>', NHAN_CSS.get(NHAN['k'], '') + '</head>', 1)); open(os.path.join(T_DIR, 's3d.mjs'), 'w').write(S3D_MJS)
         nm = os.path.join(jd, 'node_modules'); os.path.exists(nm) or os.symlink(_three(), nm)
