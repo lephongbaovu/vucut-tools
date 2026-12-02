@@ -738,7 +738,7 @@ function setCam(t,m,ox,oy,c=ctr,tz=TZ){const a=io(t/tz);const dist=S*m*(1.75-.45
 function bb(t,m,c=ctr,PP=FP,tz=TZ){setCam(t,m,0,0,c,tz);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const v of PP){const p=v.clone().project(cam);const x=(p.x+1)/2*W,y=(1-p.y)/2*H;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}return[x0,y0,x1,y1]}
 if(FP.length){const ts=D.rise?[D.rise[1],(D.rise[1]+DUR)/2,DUR-.1]:[Math.max(TZ,DUR*.35),Math.max(TZ,DUR*.65),Math.max(TZ,DUR-.1)];const big=m=>{let w=0,h=0;for(const t of ts){const q=bb(t,m);w=Math.max(w,q[2]-q[0]);h=Math.max(h,q[3]-q[1])}return Math.max(w/D.fit[0],h/D.fit[1])};
  for(let it=0;it<40;it++){const k=big(FM);if(Math.abs(k-1)<.015)break;FM*=Math.pow(k,.85)}
- let cx=0,cy=0;for(const t of ts){const q=bb(t,FM);cx+=(q[0]+q[2])/6;cy+=(q[1]+q[3])/6}OX=cx-335;OY=cy-(D.fit[2]||405)}
+ let cx=0,cy=0;for(const t of ts){const q=bb(t,FM);cx+=(q[0]+q[2])/6;cy+=(q[1]+q[3])/6}OX=cx-(D.fit[3]||335);OY=cy-(D.fit[2]||405)}
 const TZf=Math.max(1.,Math.min(2.2,(D.tf||0)+.4));const ctrF=new THREE.Vector3((D.fctr[0]-.5)*S,hAt(D.fctr[0],D.fctr[1]),(D.fctr[1]-.5)*S);let FMf=1,OXf=0,OYf=0;
 if(D.rise&&FL.length){const FPf=[];for(const o of FL)for(let k=0;k<o.pts.length;k+=3)FPf.push(new THREE.Vector3(o.pts[k],o.pts[k+1],o.pts[k+2]));for(const o of PNS)FPf.push(o.v);const ts=[TZf,(TZf+D.rise[0])/2,D.rise[0]];
  const big=m=>{let w=0,h=0;for(const t of ts){const q=bb(t,m,ctrF,FPf,TZf);w=Math.max(w,q[2]-q[0]);h=Math.max(h,q[3]-q[1])}return Math.max(w/600,h/500)};
@@ -1121,8 +1121,14 @@ def tuyen(ref, lab_at=None):   # trong scenes.py: routes=[('QUỐC LỘ 14', P.t
     r = {'line': [tuple(p) for p in json.load(open(f))]}
     if lab_at: r['lab_at'] = lab_at
     return r
-def sat(a, b, names=(), **kw):   # bản đồ vệ tinh: xã/phường · routes · pins
+PIPMAP = [True]   # anh 02/12/2026: P.pipmap(False) → mọi bản đồ không hiện khung người nói nhỏ, bản đồ to nhất có thể
+def pipmap(on=True): PIPMAP[0] = bool(on)
+FIT_NOPIP = (700, 760, 520, 360)   # (rộng, cao, y tâm, x tâm) khi không có khung người nói: gần kín vùng an toàn (y ≈ 140–900), căn giữa ngang
+def sat(a, b, names=(), pip=None, **kw):   # bản đồ vệ tinh: xã/phường · routes · pins · pip=False: bỏ khung người nói, bản đồ to nhất
+    pip = PIPMAP[0] if pip is None else pip
+    if not pip: kw.setdefault('fit', FIT_NOPIP)
     V.full(map_ranh(_id('sat'), a, b, names, **kw)); V.L_full(a, b, 'SAT')
+    if not pip and (a, b) in V.PIPS: V.PIPS.remove((a, b))
 def R():
     import mg_real as m; return m
 

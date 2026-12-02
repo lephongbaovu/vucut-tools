@@ -16,6 +16,7 @@ BỔ SUNG 26/11 vuonsr(t0,value,unit) vườn sầu riêng · vonoda(t0,src,targ
 BỔ SUNG 28/11 quymo(items=[(kind,value,unit,label,t)]) màn hình quy mô · dansotang(steps=[(năm,số,t)×2]) dân số tăng · cautruc(t0,nodes,axes,t_link,focus,value,chips) sơ đồ 1 hạt nhân – các cực · vungloi(area,n,t_n,total) vùng lõi + n khu ĐTM · dachucnang(items=[(kind,NHÃN,t)],center) bệ trung tâm toả tới các khối chức năng
 BỔ SUNG 01/12 khachdulich(t0,value,unit,dest) bờ biển + đám đông du khách lượt khách · trucot(items=[(kind,NHÃN,t,[(dòng,t)])],n,unit,t_n,t_all) 3 trụ cột nhiệm vụ · logioi(rows=[(TÊN,t,số m,t)]) mặt cắt lộ giới 3D · giaithuong(t_hi,t_n,name,n,pill,t_cup,award,year,org) đề cử giải thưởng + cúp · dachucnang thêm kind cang thuyen luoi duong maybay resort
 BỔ SUNG 29/11 goiduan(t0,n,t_n,value,unit,t_v) n bệ dự án 3D + tổng vốn · nentang(items=[(kind 'dn'|'cn'|'htx'|'hkd', số, NHÃN, t_nói, hơn)]) nền tảng kinh tế cụm CN: mặt bằng + cột 4 số · danhmuc(t0,t_pen,t_dk,t_dn,n) danh mục kêu gọi đầu tư ≠ đã triển khai
+BỔ SUNG 02/12 congvan(img,views=[(t,box)],marks=[(box,t)],chips=[(CHỮ,t)],crop) văn bản thật / bản vẽ QH: lia-phóng tới dòng đang đọc + bút dạ vàng
 (đã bỏ chiso — màn hình tivi)
 Mọi số/chữ chỉ hiện khi truyền vào (lấy từ lời); value có → số lớn đếm + tiếng máy đếm tự gắn."""
 import math, random, re, json
@@ -3672,3 +3673,53 @@ def khachdulich(i, a, b, t0, value, unit='ngàn lượt khách', dest='', kicker
     if dest: j.append(_rv(f'#{i} .ds', a + .9, 10, .4))
     cues += [(a + .3, 'air'), (t0 + .2, 'pop')]
     return _out(i, a, b, 'r_khachdulich', s, j), j, cues
+
+
+# ---------------------------------------------------------------- BỔ SUNG 02/12/2026 (video KĐT Nam Tuy Hòa)
+def congvan(i, a, b, img, views=(), marks=(), chips=(), crop=None, rot=-0.8, kicker='VĂN BẢN', title='', source=''):
+    """VĂN BẢN THẬT (thông báo, quyết định, bản vẽ quy hoạch): ảnh văn bản thật trên tờ giấy nổi khối có ánh sáng lướt; camera lia/phóng tới
+    từng đoạn đúng lúc nói (views=[(t, (x0,y0,x1,y1))] toạ độ pixel ảnh gốc) · bút dạ vàng quét đúng dòng/chữ được đọc (marks=[((x0,y0,x1,y1), t)])
+    · chips=[(CHỮ, t)] thẻ vàng nổi góc trái dưới (chỉ chữ/số có trong lời) · crop=(x0,y0,x1,y1) chỉ nhúng phần ảnh này · source = 'Nguồn: …'"""
+    import base64, io
+    from PIL import Image
+    im = Image.open(img).convert('RGB'); ox, oy = 0, 0
+    if crop: im = im.crop(crop); ox, oy = crop[0], crop[1]
+    f = min(1.0, 1500 / max(im.size)); im = im.resize((int(im.width * f), int(im.height * f)), Image.LANCZOS)
+    bf = io.BytesIO(); im.save(bf, 'JPEG', quality=90); b64 = base64.b64encode(bf.getvalue()).decode()
+    P_ = lambda bx: ((bx[0] - ox) * f, (bx[1] - oy) * f, (bx[2] - ox) * f, (bx[3] - oy) * f)
+    WX, WY = 48, (262 if title else 196); WW, WH = 624, 604 - (262 if title else 196)
+    def tr(bx):
+        x0, y0, x1, y1 = P_(bx); s = min(WW / (x1 - x0), WH / (y1 - y0))
+        return f'translate({WX + WW / 2 - (x0 + x1) / 2 * s:.1f} {WY + WH / 2 - (y0 + y1) / 2 * s:.1f}) scale({s:.4f})'
+    views = list(views) or [(a, (ox, oy, ox + im.width / f, oy + im.height / f))]
+    s = _qhead(i, kicker, title, f'<clipPath id="{i}cw"><rect x="{WX}" y="{WY}" width="{WW}" height="{WH}" rx="6"/></clipPath>'
+               f'<linearGradient id="{i}sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+               f'<linearGradient id="{i}lt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></linearGradient>')
+    mk = ''.join(f'<g class="mk{k}"><rect x="{x0:.1f}" y="{y0:.1f}" width="{x1 - x0:.1f}" height="{y1 - y0:.1f}" fill="hsl(50,100%,55%)" opacity=".42" style="mix-blend-mode:multiply"/>'
+                 f'<rect x="{x0:.1f}" y="{y1 + 2:.1f}" width="{x1 - x0:.1f}" height="{max(3, (y1 - y0) * .09):.1f}" fill="hsl(38,95%,48%)"/></g>'
+                 for k, ((x0, y0, x1, y1), t) in enumerate((P_(bx), t) for bx, t in marks))
+    cx, cy = WX + WW / 2, WY + WH / 2
+    s += (f'<g class="pp" transform="rotate({rot} {cx} {cy})">'
+          f'<rect x="{WX - 14}" y="{WY - 14}" width="{WW + 28}" height="{WH + 28}" rx="8" fill="#f4efe4" filter="url(#{i}sh)"/>'
+          f'<rect x="{WX - 14}" y="{WY - 14}" width="{WW + 28}" height="{WH + 28}" rx="8" fill="#fff" filter="url(#{i}nz)" opacity=".25"/>'
+          f'<g clip-path="url(#{i}cw)"><rect x="{WX}" y="{WY}" width="{WW}" height="{WH}" fill="#fff"/>'
+          f'<g class="cam" transform="{tr(views[0][1])}"><image href="data:image/jpeg;base64,{b64}" x="0" y="0" width="{im.width}" height="{im.height}"/>{mk}</g>'
+          f'<rect x="{WX}" y="{WY}" width="{WW}" height="{WH}" fill="url(#{i}lt)"/>'
+          f'<rect class="sw" x="{WX - 260}" y="{WY}" width="220" height="{WH}" fill="url(#{i}sw)" transform="skewX(-18)"/></g>'
+          f'<rect x="{WX - 14}" y="{WY - 14}" width="{WW + 28}" height="{WH + 28}" rx="8" fill="none" stroke="hsl(44,70%,62%)" stroke-opacity=".55" stroke-width="1.5"/></g>')
+    if source: s += f'<g class="src">{_t(WX - 10, 646, "Nguồn: " + source, 14, MUT, w=600)}</g>'
+    for k, (txt, t) in enumerate(chips):
+        w_ = _w(txt, 26) + 40
+        s += (f'<g class="ch{k}"><rect x="{WX + 4}" y="{WY + WH - 70 - k * 64}" width="{w_:.0f}" height="52" rx="10" fill="rgba(14,10,8,.86)" stroke="{GOLD}" stroke-width="2"/>'
+              + _t(WX + 24, WY + WH - 34 - k * 64, txt, 26, GOLD, w=900, ls=1) + '</g>')
+    j = _vis(i, a, b) + _headj(i, a, title) + [_rv(f'#{i} .pp', a + .05, 46, .8), _qfade(i, 'src', a + .5)]
+    j += [S(f'#{i} .sw', 0, x=0), T(f'#{i} .sw', a + .35, x=WW + 560, duration=1.4, ease='power2.inOut')]
+    for t, bx in views[1:]:
+        j.append(T(f'#{i} .cam', t, attr={'transform': tr(bx)}, duration=.9, ease='power2.inOut'))
+        j += [S(f'#{i} .sw', t + .3, x=0), T(f'#{i} .sw', t + .35, x=WW + 560, duration=1.2, ease='power2.inOut')]
+    cues = [(a + .1, 'paper')]
+    for k, (bx, t) in enumerate(marks):
+        j += [S(f'#{i} .mk{k}', 0, scaleX=0, transformOrigin='0% 50%'), T(f'#{i} .mk{k}', t - .1, scaleX=1, duration=.45, ease='power2.out')]; cues.append((t - .1, 'pen'))
+    for k, (txt, t) in enumerate(chips):
+        j.append(_qpop(i, f'ch{k}', t - .15, .45, '0% 100%')); cues.append((t - .15, 'pop'))
+    return _out(i, a, b, 'r_congvan', s, j), j, cues
