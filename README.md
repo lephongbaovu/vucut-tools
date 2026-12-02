@@ -72,3 +72,4 @@ python3 -X utf8 ~/.vucut/tools/vc.py kiemtra ~/vucut/X  # + dựng lại dự á
 - 01/12/2026 (Hòa Hiệp v8): P.sat(..., fade=giây) tuyến/ghim cũ mờ + tắt thẻ để tuyến mới nổi; vệt sáng chạy quanh ranh dài hơn, chạy vòng liên tục.
 - 01/12/2026 (Hòa Hiệp, bản xuất): vệt sáng ranh giới = ánh sáng LƯỚT QUA (1 lượt 1,6 s, lặp mỗi 4 s, mảnh như cũ), màu ranh giữ nguyên.
 - 02/12/2026 (video KĐT Nam Tuy Hòa): P.pipmap(False) / P.sat(..., pip=False) — bản đồ không khung người nói, khung vừa FIT_NOPIP (700×760, y 520, x 360) to nhất; fit nhận thêm x tâm (fit[3]); hình mới congvan (văn bản thật: ảnh thông báo/quyết định/bản vẽ QH trên tờ giấy nổi, camera lia tới dòng đang đọc, bút dạ vàng quét chữ, thẻ vàng).
+- 02/12/2026 (2): 3 hình hoành tráng mới lodat · dinhhuong · dongbo (nhãn rộng đúng chữ, không chồng); bản đồ không khung người nói: chữ vùng (areas) và thẻ được xuống tới y 880, chữ vùng không bị cắt mép.
