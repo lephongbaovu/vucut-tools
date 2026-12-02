@@ -652,7 +652,7 @@ def _tam(rings):   # tâm THỊ GIÁC của vùng (điểm trong vùng xa mép n
     d = np.where(inside, d, -1) - np.where((px > 470) & (py > 540), 1e4, 0)   # né khung người nói
     k = int(d.argmax()); return float(px[k]), float(py[k]), float(max(d[k], 30))
 
-def map_ranh(i, a, b, names=(), t_draw=None, label='', sub='', km2=False, routes=(), pins=(), center=None, km=6, d3=True, areas=(), border=(), focus=None, t_focus=None, rise=None, focus_sub='', fit=None, orbit=None, fade=None, red=()):
+def map_ranh(i, a, b, names=(), t_draw=None, label='', sub='', km2=False, routes=(), pins=(), center=None, km=6, d3=True, areas=(), border=(), focus=None, t_focus=None, rise=None, focus_sub='', fit=None, orbit=None, fade=None, red=(), dash=()):
     """bản đồ vệ tinh: fit=(rộng, cao) khung vừa (mặc định 640×520; to nhất ≈ (700, 580)) · zoom từ xa vào · xã/phường (names) viền vàng tự vẽ + vệt trắng chạy · tuyến đường (routes) xanh sáng tự vẽ · ghim (pins)
     routes=[('QUỐC LỘ 14', ['buonmathuot', 'Ea Kao'], t)] · pins=[('SÂN BAY', 'sanbaybmt', t)] · center=(điểm) km= bán kính khi không có xã"""
     D = _dtinh(); names = [names] if isinstance(names, str) else list(names); ks = [_pick(D, s) for s in names]
@@ -661,8 +661,8 @@ def map_ranh(i, a, b, names=(), t_draw=None, label='', sub='', km2=False, routes
     PN = [(lb, _pt(p), (t_[0] if t_ else t_draw + .5 + .3 * n)) for n, (lb, p, *t_) in enumerate(pins)]
     if km2 and len(ks) == 1 and D[ks[0]].get('km2'): sub = sub or f"{D[ks[0]]['km2']:g} km²"
     RTO = [({'lp': list(_pt(w['lab_at'])) if w.get('lab_at') else None, 'gold': bool(w.get('gold')), 'nofit': bool(w.get('nofit'))} if isinstance(w, dict) else {'lp': None, 'gold': False, 'nofit': False}) for _, w, *_ in routes]   # nofit=True: tuyến kéo dài ra ngoài khung, không tính khi căn camera   # lab_at=(lon,lat) chỗ đặt thẻ · gold=nhánh nút giao vàng, không thẻ
-    return _sat3d(i, a, b, D, ks, t_draw, label, sub, RT, PN, center, km, [(lb, _pt(p)) for lb, p in areas], [_pick(D, x) for x in ([border] if isinstance(border, str) else border)], RTO=RTO,
-                          FK=_pick(D, focus) if focus else None, TF=t_focus, RISE=rise, FSUB=focus_sub, FIT=fit, ORB=orbit, FADE=fade, RED=[_pick(D, x) for x in ([red] if isinstance(red, str) else red)])
+    return _sat3d(i, a, b, D, ks, t_draw, label, sub, RT, PN, center, km, [((lb, (p if (isinstance(p, tuple) and p and p[0] == 'scr') else _pt(p)), _pt(q[0])) if q else (lb, (p if (isinstance(p, tuple) and p and p[0] == 'scr') else _pt(p)))) for lb, p, *q in areas], [_pick(D, x) for x in ([border] if isinstance(border, str) else border)], RTO=RTO,
+                          FK=_pick(D, focus) if focus else None, TF=t_focus, RISE=rise, FSUB=focus_sub, FIT=fit, ORB=orbit, FADE=fade, RED=[_pick(D, x) for x in ([red] if isinstance(red, str) else red)], DASH=[_pick(D, x) for x in ([dash] if isinstance(dash, str) else dash)])
 
 # ---------- BẢN ĐỒ VỆ TINH 3D (P.sat(..., d3=True)) — anh duyệt mẫu Liên Sơn Lắk 26/11/2026 · 28/11: vùng to hơn (khung vừa 640×520, trước 570×470) ----------
 # Ảnh Google + độ cao AWS Terrain (phóng ×1.8) dựng bằng three.js → chuỗi khung DA/s3d/<mã>/NNNN.jpg (đệm theo mã, build lại không dựng lại)
@@ -707,10 +707,11 @@ void main(){vec3 c=texture2D(tex,vUv).rgb;c*=mix(1.,.3,dim);c=mix(c,vec3(dot(c,v
 #include <colorspace_fragment>
 #include <fog_fragment>
 }`});const mw=new THREE.Mesh(plane(S2,D.G2,(u,v)=>h2(u,v),-S*.0037),matw);mw.renderOrder=1;sc.add(mw);
-const lines=[];let NS=0;for(const[ri,R]of D.rings.entries()){const RR=(D.rred||[])[ri];const pts=[];for(let n=0;n<=R.length;n++){const[a,b]=R[n%R.length];pts.push((a-.5)*S,hAt(a,b)+S*.0013,(b-.5)*S)}
+const lines=[];let NS=0;for(const[ri,R]of D.rings.entries()){const RR=(D.rred||[])[ri],RD=(D.rdash||[])[ri];const pts=[];for(let n=0;n<=R.length;n++){const[a,b]=R[n%R.length];pts.push((a-.5)*S,hAt(a,b)+S*.0013,(b-.5)*S)}
  const mk=(w,col,op)=>{const lg=new LineGeometry();lg.setPositions(pts);const lm=new LineMaterial({color:col,linewidth:w,transparent:true,opacity:op,depthTest:false});lm.resolution.set(W,H);const l=new Line2(lg,lm);l.renderOrder=5;sc.add(l);return l};
  const n=pts.length/3-1;const core=mk(5,0xffffff,1);{const cols=[];let acc=0;for(let k=0;k<pts.length/3;k++){if(k)acc+=Math.hypot(pts[3*k]-pts[3*k-3],pts[3*k+2]-pts[3*k-1]);const f=.5+.5*Math.sin(acc/(S*.025));const c0=RR?[.55,.04,.04]:[.50,.35,.13],c1=RR?[1,.45,.38]:[1,.93,.70];cols.push(c0[0]+(c1[0]-c0[0])*f,c0[1]+(c1[1]-c0[1])*f,c0[2]+(c1[2]-c0[2])*f)}core.geometry.setColors(cols);core.material.vertexColors=true;core.material.needsUpdate=true}
- lines.push({pts,n,glow:RR?mk(18,0xFF1A1A,.55):mk(16,0xC9A25A,.35),core,hot:RR?mk(8,0xFFB0A6,.85):mk(8,0xFFF1C2,.85)});NS+=n}
+ if(RD){core.material.dashed=true;core.material.dashSize=S*.0007;core.material.gapSize=S*.0005;core.computeLineDistances();core.material.linewidth=3.2;core.renderOrder=8;core.material.needsUpdate=true}
+ lines.push(RR?{pts,n,glow:mk(18,0xFF1A1A,.55),core,hot:mk(8,0xFFB0A6,.85)}:RD?{pts,n,glow:mk(5,0x2A1C08,.35),core,hot:mk(3,0xFFF1C2,.6)}:{pts,n,glow:mk(16,0xC9A25A,.35),core,hot:mk(8,0xFFF1C2,.85)});NS+=n}   // RD: vàng xước nét đứt (anh 02/12)
 const FL=[];for(const R of (D.frings||[])){const pts=[];for(let n=0;n<=R.length;n++){const[a,b]=R[n%R.length];pts.push((a-.5)*S,hAt(a,b)+S*.0013,(b-.5)*S)}
  const mk=(w,col,op)=>{const lg=new LineGeometry();lg.setPositions(pts);const lm=new LineMaterial({color:col,linewidth:w,transparent:true,opacity:op,depthTest:false});lm.resolution.set(W,H);const l=new Line2(lg,lm);l.renderOrder=5;sc.add(l);return l};
  FL.push({pts,n:pts.length/3-1,glow:mk(14,0xC9A25A,.35),core:mk(4.5,0xF6E2A2,1),hot:mk(7,0xFFF1C2,.85)})}
@@ -719,8 +720,8 @@ const RTS=[];for(const Q of (D.routes||[])){const pts=[];for(const[a,b]of Q.pts)
  const n=pts.length/3-1,NR=(D.routes||[]).length,fr=NR>1?.58-.16*RTS.length/(NR-1):.5,m=Q.lp||Q.pts[Math.min(Q.pts.length-1,Math.floor(Q.pts.length*fr))];RTS.push({n,td:Q.td,glow:Q.gold?mk(14,0xC9A25A,.55):mk(18,0xFF1A1A,.6),core:Q.gold?mk(4,0xFFE7A0,1):mk(5.5,0xFF5A4A,1),hot:Q.gold?mk(1.4,0xFFFFFF,.9):mk(1.6,0xFFE0D8,.95),mid:new THREE.Vector3((m[0]-.5)*S,hAt(m[0],m[1]),(m[1]-.5)*S),el:Q.lab?chip(Q.lab,'#FF7A6B'):null})}
 for(const B of (D.borders||[])){const pts=[];for(const[u,v]of B)pts.push((u-.5)*S,hAt(u,v)+S*.0012,(v-.5)*S);const lg=new LineGeometry();lg.setPositions(pts);
  const lm=new LineMaterial({color:0xffffff,linewidth:2.2,transparent:true,opacity:.75,depthTest:false,dashed:true,dashSize:S*.006,gapSize:S*.004});lm.resolution.set(W,H);const l=new Line2(lg,lm);l.computeLineDistances();l.renderOrder=4;sc.add(l)}
-const ARS=[];for(const Q of (D.areas||[])){const[u,v]=Q.p;const e=document.createElement('div');e.className='foil';e.style.cssText='position:absolute;left:0;top:0;opacity:0;white-space:nowrap;font-size:30px;letter-spacing:2px';
- e.textContent=Q.lab;document.body.appendChild(e);ARS.push({el:e,v:new THREE.Vector3((u-.5)*S,hAt(u,v),(v-.5)*S)})}
+const ARS=[];for(const Q of (D.areas||[])){const[u,v]=Q.p||[.5,.5];const e=document.createElement('div');e.className='foil';e.style.cssText='position:absolute;left:0;top:0;opacity:0;white-space:nowrap;font-size:30px;letter-spacing:2px';
+ e.textContent=Q.lab;document.body.appendChild(e);let to=null,ln=null,dt=null;if(Q.to){const[a2,b2]=Q.to;to=new THREE.Vector3((a2-.5)*S,hAt(a2,b2),(b2-.5)*S);if(!window.OV){const o=document.createElementNS('http://www.w3.org/2000/svg','svg');o.setAttribute('width',W);o.setAttribute('height',H);o.style.cssText='position:absolute;left:0;top:0;pointer-events:none;overflow:visible';document.body.appendChild(o);window.OV=o}ln=document.createElementNS('http://www.w3.org/2000/svg','path');ln.setAttribute('fill','none');ln.setAttribute('stroke','#FFE08A');ln.setAttribute('stroke-width','2.4');ln.setAttribute('stroke-linecap','round');ln.style.filter='drop-shadow(0 0 2px rgba(0,0,0,.9)) drop-shadow(0 0 6px rgba(255,200,90,.6))';OV.appendChild(ln);dt=document.createElementNS('http://www.w3.org/2000/svg','g');dt.innerHTML='<circle r="26" fill="rgba(255,224,138,.08)" stroke="#FFE08A" stroke-width="2.2"/><circle r="31" fill="none" stroke="#FFE08A" stroke-width="1" stroke-dasharray="3 4" opacity=".8"/>';OV.appendChild(dt)}ARS.push({el:e,v:new THREE.Vector3((u-.5)*S,hAt(u,v),(v-.5)*S),scr:Q.scr,to,ln,dt})}
 const PNS=[];for(const Q of (D.pins||[])){const[a,b]=Q.p;PNS.push({td:Q.td,v:new THREE.Vector3((a-.5)*S,hAt(a,b),(b-.5)*S),el:chip(Q.lab||'','#F2CC74',true)})}
 function chip(t,col,dot){const e=document.createElement('div');e.style.cssText='position:absolute;left:0;top:0;opacity:0;white-space:nowrap;text-align:center';
  e.innerHTML=dot?`<div style="display:flex;align-items:center;gap:8px"><div style="flex:none;width:18px;height:18px;border-radius:50%;background:#F2CC74;border:3px solid #fff;box-shadow:0 0 14px #F2CC74"></div>${t?`<div style="padding:6px 14px;border-radius:8px;background:rgba(8,20,14,.72);border:2px solid ${col};color:${col};font:800 19px LPV,sans-serif;letter-spacing:.5px" class="pc">${t}</div>`:''}</div>`:(t?`<div style="display:inline-block;padding:6px 14px;border-radius:8px;background:rgba(8,20,14,.72);border:2px solid ${col};color:${col};font:800 19px LPV,sans-serif;letter-spacing:.5px">${t}</div>`:'');document.body.appendChild(e);return e}
@@ -777,7 +778,7 @@ window.renderAt=t=>{const a=camAt(t);const dist=S*FM*(1.75-.45*a);
   if(seg.length>=6){o.hot.visible=true;o.hot.geometry.dispose();o.hot.geometry=new LineGeometry();o.hot.geometry.setPositions(seg)}else o.hot.visible=false;o.glow.material.opacity=.28+.12*Math.sin(t*5)}
  {const df=io((t-D.tf)/1.0);for(const o of FL){const ns=Math.floor(df*o.n);o.core.geometry.instanceCount=ns;o.glow.geometry.instanceCount=ns;let hs,he;if(df<1){he=ns;hs=Math.max(0,ns-6)}else{{const ph=(t-D.tf-1)%4;if(ph<1.6){hs=Math.floor(ph/1.6*o.n);he=hs+Math.max(10,Math.round(o.n*.05))}else{hs=0;he=-1}}}
   const seg=[];for(let k=hs;k<=he;k++){const q=df<1?Math.min(k,o.n):k%o.n;seg.push(o.pts[3*q],o.pts[3*q+1],o.pts[3*q+2])}if(seg.length>=6){o.hot.visible=true;o.hot.geometry.dispose();o.hot.geometry=new LineGeometry();o.hot.geometry.setPositions(seg)}else o.hot.visible=false;o.glow.material.opacity=.28+.12*Math.sin(t*5)}}
- r.render(sc,cam);window.__dc=1;for(const o of RTS)if(o.el)place(o.el,o.mid,E((t-o.td-.6)/.3)*(1-FD(o)));for(const o of PNS)place(o.el,o.v,E((t-o.td)/.25)*(1-FD(o)),true);for(const o of ARS){const p=o.v.clone().project(cam);const hw=Math.max(60,o.el.offsetWidth/2+14),x=Math.min(706-hw,Math.max(hw+14,(p.x+1)/2*W)),y=Math.min((D.fit&&D.fit[3])?880:620,Math.max(230,(1-p.y)/2*H));o.el.style.opacity=E((t-TD+.2)/.5)*.92;o.el.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`}declutter();const sp=ctr.clone().add(new THREE.Vector3(0,S*.016,0)).project(cam);
+ r.render(sc,cam);window.__dc=1;for(const o of RTS)if(o.el)place(o.el,o.mid,E((t-o.td-.6)/.3)*(1-FD(o)));for(const o of PNS)place(o.el,o.v,E((t-o.td)/.25)*(1-FD(o)),true);for(const o of ARS){const p=o.v.clone().project(cam);const hw=Math.max(60,o.el.offsetWidth/2+14),x=o.scr?o.scr[0]:Math.min(706-hw,Math.max(hw+14,(p.x+1)/2*W)),y=o.scr?o.scr[1]:Math.min((D.fit&&D.fit[3])?880:620,Math.max(230,(1-p.y)/2*H));o.el.style.opacity=E((t-TD+.2)/.5)*.92;o.el.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`;if(o.to){const q=o.to.clone().project(cam);const tx=(q.x+1)/2*W,ty=(1-q.y)/2*H;const hh=o.el.offsetHeight/2-4,hw2=o.el.offsetWidth/2;const x1=Math.max(x-hw2+20,Math.min(x+hw2-20,tx)),y1=ty>y?y+hh:y-hh;const k=E((t-TD-.1)/.6);const dd=Math.hypot(tx-x1,ty-y1)||1,txe=tx-(tx-x1)/dd*27,tye=ty-(ty-y1)/dd*27;const ex=x1+(txe-x1)*k,ey=y1+(tye-y1)*k;const mx=x1,my=y1+(ey-y1)*.5;o.ln.setAttribute('d',`M${x1} ${y1} Q${mx} ${ey} ${ex} ${ey}`);o.ln.style.opacity=k>0?.95:0;o.dt.setAttribute('transform',`translate(${tx},${ty}) scale(${E((t-TD-.6)/.3)})`)}}declutter();const sp=ctr.clone().add(new THREE.Vector3(0,S*.016,0)).project(cam);
  if(LP){const q=LP.clone().project(cam);lab.style.left=((q.x+1)/2*W)+'px';lab.style.top=((1-q.y)/2*H)+'px'}else if(D.rings.length){lab.style.left=Math.min(560,Math.max(160,(sp.x+1)/2*W))+'px';lab.style.top=Math.min(560,Math.max(280,(1-sp.y)/2*H))+'px'}else{lab.style.left='360px';lab.style.top='168px'}
  const la=E((t-TD-.8)/.5);lab.style.opacity=la;{const bp=(100-100*E((t-TD-.6)/1.8))+'% 0';for(const el of [nm,KK,SS])el.style.backgroundPosition=bp;for(const o of ARS)o.el.style.backgroundPosition=bp}lab.style.transform=`translate(-50%,-50%) translateY(${(1-la)*20}px) scale(${.92+.08*la})`;
  if(D.fname){const q=ctrF.clone().project(cam);FLB.style.opacity=E((t-D.tf-.8)/.5)*(D.rise?1-E((t-D.rise[0])/.5):1);FLB.style.transform=`translate(${Math.min(560,Math.max(160,(q.x+1)/2*W))}px,${Math.min(600,Math.max(240,(1-q.y)/2*H))}px) translate(-50%,-50%)`;const bp=(100-100*E((t-D.tf-.6)/1.8))+'% 0';for(const el of FLB.children)el.style.backgroundPosition=bp}};
@@ -834,10 +835,10 @@ def _elev(z, x0, y0, x1, y1):   # độ cao AWS Terrain (terrarium) → mảng m
         try: a = np.asarray(Image.open(f).convert('RGB')).astype(float); A[(y - ty[0]) * 256:(y - ty[0] + 1) * 256, (x - tx[0]) * 256:(x - tx[0] + 1) * 256] = a[..., 0] * 256 + a[..., 1] + a[..., 2] / 256 - 32768
         except Exception: pass
     return A[int(y0 - ty[0] * 256):int(y1 - ty[0] * 256), int(x0 - tx[0] * 256):int(x1 - tx[0] * 256)]
-def _sat3d(i, a, b, D, ks, t_draw, label, sub, RT=(), PN=(), center=None, km=6, AR=(), BK=(), FK=None, TF=None, RISE=None, FSUB='', RTO=(), FIT=None, ORB=None, FADE=None, RED=()):   # FK: xã mở đầu cận cảnh, TF giây vẽ viền xã, RISE=(t0,t1) camera bay lên toàn cảnh rồi vẽ viền chính ở t_draw (anh 27/11)
+def _sat3d(i, a, b, D, ks, t_draw, label, sub, RT=(), PN=(), center=None, km=6, AR=(), BK=(), FK=None, TF=None, RISE=None, FSUB='', RTO=(), FIT=None, ORB=None, FADE=None, RED=(), DASH=()):   # FK: xã mở đầu cận cảnh, TF giây vẽ viền xã, RISE=(t0,t1) camera bay lên toàn cảnh rồi vẽ viền chính ở t_draw (anh 27/11)
     import numpy as np, hashlib; from PIL import Image, ImageDraw, ImageFilter
     Image.MAX_IMAGE_PIXELS = None
-    R = [r for k in ks for r in D[k]['r']]; RF = [k in RED for k in ks for r in D[k]['r']]
+    R = [r for k in ks for r in D[k]['r']]; RF = [k in RED for k in ks for r in D[k]['r']]; DF = [k in DASH for k in ks for r in D[k]['r']]
     P = [p for r in R for p in r] + [p for n_, (_, ln, _) in enumerate(RT) for p in ln if not (n_ < len(RTO) and RTO[n_].get('nofit'))] + [p for _, p, _ in PN]
     if center is not None or not P:
         cx_, cy_ = _pt(center) if center is not None else (108.038, 12.667); dl = km / 111; P = P + [(cx_ - dl, cy_ - dl), (cx_ + dl, cy_ + dl)]
@@ -847,7 +848,7 @@ def _sat3d(i, a, b, D, ks, t_draw, label, sub, RT=(), PN=(), center=None, km=6, 
     if ks: name = label or (('TỈNH ' if ks[0] == '__tinh' else '') + D[ks[0]]['ten'].upper() if one else ' · '.join(D[k]['ten'].upper() for k in ks))
     else: name, sub = (label or sub or ''), ''
     dur = b - a; td = t_draw - a; N = int(math.ceil(dur * 30)) + 1
-    key = hashlib.md5(json.dumps([ks, round(dur, 2), round(td, 2), name, kick, sub, [(lb, ln, round(t - a, 2)) for lb, ln, t in RT], [(lb, p, round(t - a, 2)) for lb, p, t in PN], AR, BK, list(RTO), list(RED), 'v22' + MAU['k'] + NHAN['k'] + json.dumps(PAL[MAU['k']], sort_keys=True), FK, TF and round(TF - a, 2), RISE and [round(x - a, 2) for x in RISE], FSUB] + ([list(FIT)] if FIT else []) + ([ORB] if ORB else []) + ([round(FADE - a, 2)] if FADE else [])).encode()).hexdigest()[:10]
+    key = hashlib.md5(json.dumps([ks, round(dur, 2), round(td, 2), name, kick, sub, [(lb, ln, round(t - a, 2)) for lb, ln, t in RT], [(lb, p, round(t - a, 2)) for lb, p, t in PN], AR, BK, list(RTO), list(RED), list(DASH), 'v27' + MAU['k'] + NHAN['k'] + json.dumps(PAL[MAU['k']], sort_keys=True), FK, TF and round(TF - a, 2), RISE and [round(x - a, 2) for x in RISE], FSUB] + ([list(FIT)] if FIT else []) + ([ORB] if ORB else []) + ([round(FADE - a, 2)] if FADE else [])).encode()).hexdigest()[:10]
     root = DA_ or HOME; jd = os.path.join(root, 's3d', key)
     if not os.path.exists(os.path.join(jd, 'done')):
         os.makedirs(jd, exist_ok=True); print(f'  · dựng bản đồ 3D {name} ({N} khung, ~{N * .45:.0f} s)…')
@@ -877,10 +878,10 @@ def _sat3d(i, a, b, D, ks, t_draw, label, sub, RT=(), PN=(), center=None, km=6, 
             m2 = Image.new('L', (4096, 4096), 0); dr2 = ImageDraw.Draw(m2)
             for r in D[FK]['r']: dr2.polygon([(u * 4096, v * 4096) for u, v in (tp(*p) for p in r)], fill=255)
             m2.filter(ImageFilter.GaussianBlur(4)).save(os.path.join(jd, 'mask2.png'))
-        rings = [[tp(*p) for p in r] for r in R if len(r) > 8]; rred = [f for r, f in zip(R, RF) if len(r) > 8]
+        rings = [[tp(*p) for p in r] for r in R if len(r) > 8]; rred = [f for r, f in zip(R, RF) if len(r) > 8]; rdash = [f for r, f in zip(R, DF) if len(r) > 8]
         RTO_ = list(RTO) + [{}] * (len(RT) - len(RTO))
         rts = [{'pts': [tp(*p) for p in ln], 'td': t - a, 'lab': lb, 'lp': (list(tp(*o['lp'])) if o.get('lp') else None), 'gold': o.get('gold', False), 'nofit': o.get('nofit', False)} for (lb, ln, t), o in zip(RT, RTO_)]
-        ars = [{'p': tp(*p), 'lab': lb} for lb, p in AR]
+        ars = [{'p': (None if q[0][0] == 'scr' else tp(*q[0])), 'scr': (list(q[0][1:]) if q[0][0] == 'scr' else None), 'lab': q_[0], 'to': (tp(*q[1]) if len(q) > 1 else None)} for q_ in AR for q in [q_[1:]]]
         bds = []   # ranh giới tỉnh mảnh (bối cảnh), chỉ phần nằm trong mặt bản đồ
         for k in BK:
             for r in D[k]['r']:
@@ -897,7 +898,7 @@ def _sat3d(i, a, b, D, ks, t_draw, label, sub, RT=(), PN=(), center=None, km=6, 
         yaw = math.atan2(ax_[0], ax_[1]); yaw = yaw if math.cos(yaw) >= 0 else yaw + math.pi   # nhìn dọc chiều dài vùng, camera phía nam
         emin = float(max(0, np.percentile(E1, 1)))
         json.dump({'G': 256, 'size': size, 'elev': E1.round(1).flatten().tolist(), 'G2': 256, 'size2': size * 16, 'elev2': E2.round(1).flatten().tolist(),
-                   'rings': rings, 'rred': rred, 'routes': rts, 'pins': pns, 'areas': ars, 'borders': bds, 'dur': dur, 'ctr': [u0, v0], 'name': name, 'kicker': kick, 'sub': sub or '', 'emin': emin, 'yaw': yaw, 'td': td, 'frings': frings, 'fctr': fctr, 'fname': fname, 'fkick': fkick, 'fsub': FSUB or '', 'tf': (TF - a) if FK else 0, 'rise': [x - a for x in RISE] if (FK and RISE) else None, 'fit': list(FIT) if FIT else [640, 520], 'orbit': ORB, 'fade': (FADE - a) if FADE else None}, open(os.path.join(jd, 'data.json'), 'w'))
+                   'rings': rings, 'rred': rred, 'rdash': rdash, 'routes': rts, 'pins': pns, 'areas': ars, 'borders': bds, 'dur': dur, 'ctr': [u0, v0], 'name': name, 'kicker': kick, 'sub': sub or '', 'emin': emin, 'yaw': yaw, 'td': td, 'frings': frings, 'fctr': fctr, 'fname': fname, 'fkick': fkick, 'fsub': FSUB or '', 'tf': (TF - a) if FK else 0, 'rise': [x - a for x in RISE] if (FK and RISE) else None, 'fit': list(FIT) if FIT else [640, 520], 'orbit': ORB, 'fade': (FADE - a) if FADE else None}, open(os.path.join(jd, 'data.json'), 'w'))
         open(os.path.join(jd, 'index.html'), 'w', encoding='utf-8').write(_pal(S3D_HTML).replace('</head>', NHAN_CSS.get(NHAN['k'], '') + SUB_SM + '</head>', 1)); open(os.path.join(T_DIR, 's3d.mjs'), 'w').write(S3D_MJS)
         nm = os.path.join(jd, 'node_modules'); os.path.exists(nm) or os.symlink(_three(), nm)
         fp = os.path.join(T_DIR, 'LPVDisplay-Black.ttf')
