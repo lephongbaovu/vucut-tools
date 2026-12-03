@@ -1107,8 +1107,16 @@ def luu(a, b):   # nhãn nhỏ LƯU LẠI góc trên
     V.J.append(f"tl.set('#{i}',{{opacity:0}},0);tl.to('#{i}',{{opacity:1,duration:.3}},{a:.2f});tl.set('#{i}',{{opacity:0}},{b:.2f});")
 def so(*a, **k):   # ĐÃ BỎ 29/11/2026 — anh bỏ đồ hoạ đơn giản
     raise AssertionError('P.so đã bỏ (anh 29/11/2026) — dùng P.hinh với hình 3D chi tiết khớp nội dung; chưa có thì TẠO MỚI trong mg_real.py')
+PRE = [.45]   # P.preroll(giây): hình đồ hoạ dựng sẵn trước mốc cắt
+def preroll(s=.45): PRE[0] = s
 def hinh(a, b, fn, *args, nen=None, **kw):   # bất kỳ hình nào: P.hinh(a, b, R.caotoc, t0, …) — hình bộ chân thực có nền riêng; tự chuyển cảnh + khung người nói
-    i = _id('h'); r = fn(i, a, b, *args, **kw)
+    i = _id('h'); pre = min(PRE[0], a)   # anh 03/12/2026 (nhịp liền mạch): hình dựng trước 0,45 s (ẩn) → lúc cắt vào đã có hình, không bị khoảng nền trống/khựng
+    r = fn(i, a - pre, b, *args, **kw)
+    if pre and isinstance(r, tuple):
+        import mg_real as _m
+        fx = lambda js: re.sub(r"(tl\.set\('#%s(?:bg)?',\{opacity:1\},)-?[\d.]+\)" % i, lambda m: m.group(1) + f'{a:.2f})', js)
+        r = (fx(r[0]), [fx(x) if isinstance(x, str) else x for x in r[1]], r[2])
+        if _m.NBD and _m.NBD[-1] == (a - pre, b): _m.NBD[-1] = (a, b)
     if isinstance(r, tuple) and len(r) == 3 and 'o={v:0' not in ''.join(map(str, r[1])):   # hình không có số chạy → bỏ tiếng máy đếm (anh 29/11: tiếng đếm lạc ở hình không số)
         r = (r[0], r[1], [c for c in r[2] if c[1] != 'count'])
     if isinstance(r, tuple) and len(r) == 3 and DA_ and any(c[1] == 'count' for c in r[2]):   # số đếm → tiếng máy đếm + chốt (như P.so)
@@ -1249,7 +1257,7 @@ MORPH_JS = ("VC.mcut=function(t){tl.to('#root',{scale:1.055,filter:'blur(2.5px)'
   "tl.to('#personWrap',{scale:s,x:px,y:py,duration:D,ease:'expo.inOut'},a+C1);"
   "tl.set('#personWrap',{autoAlpha:0,zIndex:1},a+C1+D);tl.set('#pip',{opacity:0,scale:1},a);tl.to('#pip',{opacity:1,duration:.12},a+C1+D-.06);tl.set('#pip',{opacity:0},e);"
   "tl.set('#personWrap',{transformOrigin:VC._fo||'50% 38%',scale:1,x:0,y:0,clipPath:'none',filter:'none',zIndex:1,autoAlpha:1},e);};"
-  "VC.ccut=function(t){tl.set('#root',{scale:1.04,transformOrigin:'50% 45%'},t);tl.to('#root',{scale:1,duration:.4,ease:'power2.out'},t);};"
+  "VC.ccut=function(t){tl.set('#root',{scale:1.018,transformOrigin:'50% 45%'},t);tl.to('#root',{scale:1,duration:1.1,ease:'sine.out'},t);};"   # anh 03/12/2026: bỏ nảy 1.04/0,4 s (gây khựng) → cắt liền, trôi rất nhẹ 1,1 s
   "VC.scut=function(t,d){tl.to('#root',{x:-90*d,filter:'blur(6px)',duration:.14,ease:'power2.in'},t-.14);tl.set('#root',{x:110*d},t);"
   "tl.to('#root',{x:0,filter:'blur(0px)',duration:.3,ease:'power3.out'},t);tl.set('#root',{filter:'none'},t+.32);};"
   "VC.fcut=function(t){tl.to('#root',{filter:'blur(12px) brightness(.8)',duration:.2,ease:'power2.in'},t-.2);tl.set('#root',{filter:'blur(12px) brightness(.8)'},t);"
