@@ -1250,8 +1250,8 @@ def tien500(i, a, b, t0, value, unit='tỷ đồng', kicker='', title='', source
     if not os.path.exists(img): img = os.path.expanduser('~/.vucut/repo/engine/assets/tien/500000.jpg')
     b64 = base64.b64encode(open(img, 'rb').read()).decode()   # anh 03/12/2026: mặt tờ 500.000 thật (ảnh anh gửi) phủ lên mặt cọc tiền
     s = s.replace('</defs>', f'<image id="{i}im" href="data:image/jpeg;base64,{b64}" width="260" height="110" preserveAspectRatio="none"/></defs>', 1)
-    s += _head(kicker, title) + _numblk(value, unit, 360 if title else 300, 130, 36)
-    OY = 530 if title else 490; I = _iso(350, OY, 50); W, H = 260, 110
+    s += '<g transform="translate(0 -70)">' + _head(kicker, title).replace('<!--H-->', '') + _numblk(value, unit, 360 if title else 300, 130, 36) + '</g><!--H-->'   # anh 03/12/2026: chữ nhích lên, nhường chỗ núi tiền
+    OY = 488 if title else 448; I = _iso(338, OY, 46); W, H = 260, 110
 
     def M(O, X, Y, w=W, h=H):   # ma trận ánh xạ (u,v) cục bộ tờ tiền → mặt phẳng iso
         return f'matrix({(X[0] - O[0]) / w:.4f} {(X[1] - O[1]) / w:.4f} {(Y[0] - O[0]) / h:.4f} {(Y[1] - O[1]) / h:.4f} {O[0]:.1f} {O[1]:.1f})'
@@ -1262,8 +1262,8 @@ def tien500(i, a, b, t0, value, unit='tỷ đồng', kicker='', title='', source
         if band: g += f'<rect x="128" y="-1" width="30" height="{H + 2}" fill="url(#{i}bd)"/>' + f'<text transform="translate(147 {H / 2}) rotate(-90)" text-anchor="middle" font-family="VCB" font-weight="800" font-size="10" fill="hsl(356,70%,40%)">500.000 x 100</text>'
         return g
 
-    bricks = [(0, -2.7, -1.9), (0, 0, -1.9), (0, -2.7, -.65), (0, 0, -.65), (0, -2.7, .6), (0, 0, .6),
-              (1, -2.7, -1.3), (1, 0, -1.3), (1, -2.7, -.05), (1, 0, -.05), (2, -1.35, -1.3), (2, -1.35, -.05), (3, -1.35, -.65)]
+    bricks = [(0, x, y) for x in (-4.0, -1.35, 1.3) for y in (-3.15, -1.9, -.65, .6)] + [(1, x, y) for x in (-2.7, 0) for y in (-2.55, -1.3, -.05)] \
+             + [(2, x, y) for x in (-2.7, 0) for y in (-1.9, -.65)] + [(3, -1.35, -1.3), (3, -1.35, -.05), (4, -1.35, -.65)]
     w, d, h = 2.6, 1.1, .62
     bricks.sort(key=lambda r: (r[0], r[1] + r[2]))
     for k, (lv, x0, y0) in enumerate(bricks):
@@ -1279,7 +1279,7 @@ def tien500(i, a, b, t0, value, unit='tỷ đồng', kicker='', title='', source
               f'<g transform="{M(O, X, Y)}">{note()}</g>'
               f'<path d="M{_pt([L_[3], L_[2], R_[3]])}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.3"/></g>')
     # tờ lẻ xoè trên nền (trước núi tiền)
-    loose = ((-2.2, 2.0, 10), (-.2, 2.25, -14))
+    loose = ((-3.4, 2.4, 14), (-1.0, 2.5, -12), (1.6, 2.3, 20), (3.6, .2, -24))
     for k, (cx, cy, ang) in enumerate(loose):
         c_, s_ = math.cos(math.radians(ang)), math.sin(math.radians(ang)); ww, dd = 2.3, .97
         p = lambda u, v: I(cx + u * c_ - v * s_, cy + u * s_ + v * c_, .02 + k * .01)
@@ -3774,10 +3774,13 @@ def congvan(i, a, b, img, views=(), marks=(), chips=(), crop=None, rot=-0.8, kic
           f'<rect class="sw" x="{WX - 260}" y="{WY}" width="220" height="{WH}" fill="url(#{i}sw)" transform="skewX(-18)"/></g>'
           f'<rect x="{WX - 14}" y="{WY - 14}" width="{WW + 28}" height="{WH + 28}" rx="8" fill="none" stroke="hsl(44,70%,62%)" stroke-opacity=".55" stroke-width="1.5"/></g>')
     if source: s += f'<g class="src">{_t(WX - 10, 646, "Nguồn: " + source, 14, MUT, w=600)}</g>'
+    cx_ = WX - 10   # anh 03/12/2026: thẻ đặt NGOÀI tờ giấy (dưới dòng nguồn), rộng đủ chữ — không đè ảnh, không tràn chữ
     for k, (txt, t) in enumerate(chips):
-        w_ = _w(txt, 26) + 40
-        s += (f'<g class="ch{k}"><rect x="{WX + 4}" y="{WY + WH - 70 - k * 64}" width="{w_:.0f}" height="52" rx="10" fill="rgba(14,10,8,.86)" stroke="{GOLD}" stroke-width="2"/>'
-              + _t(WX + 24, WY + WH - 34 - k * 64, txt, 26, GOLD, w=900, ls=1) + '</g>')
+        w_ = _w(txt, 22) * 1.16 + len(txt) * 1.2 + 40
+        if cx_ + w_ > 680 and cx_ > WX: cx_ = WX - 10
+        s += (f'<g class="ch{k}"><rect x="{cx_:.0f}" y="662" width="{w_:.0f}" height="44" rx="10" fill="rgba(14,10,8,.9)" stroke="{GOLD}" stroke-width="2"/>'
+              + _t(cx_ + w_ / 2, 692, txt, 22, GOLD, 'middle', w=900, ls=1) + '</g>')
+        cx_ += w_ + 12
     j = _vis(i, a, b) + _headj(i, a, title) + [_rv(f'#{i} .pp', a + .05, 46, .8), _qfade(i, 'src', a + .5)]
     j += [S(f'#{i} .sw', 0, x=0), T(f'#{i} .sw', a + .35, x=WW + 560, duration=1.4, ease='power2.inOut')]
     for t, bx in views[1:]:
@@ -3794,7 +3797,7 @@ def congvan(i, a, b, img, views=(), marks=(), chips=(), crop=None, rot=-0.8, kic
 # ---------------------------------------------------------------- 02/12/2026 (2) — vẽ lại hoành tráng (anh Vũ duyệt nháp KĐT Nam Tuy Hòa)
 def _pillw(x, y, txt, bg, fg='#111', cls='pl', size=18):
     """thẻ chữ căn giữa, rộng đúng theo chữ (không cắt chữ)"""
-    w = _w(txt, size) * 1.08 + 34
+    w = _w(txt, size) * 1.16 + len(txt) * 1.2 + 38
     return (f'<g class="{cls}"><rect x="{x - w / 2:.0f}" y="{y - size - 6:.0f}" width="{w:.0f}" height="{size + 18:.0f}" rx="{(size + 18) / 2:.0f}" fill="{bg}" stroke="rgba(255,255,255,.35)" stroke-width="1.2"/>'
             + _t(x, y + 2, txt, size, fg, 'middle', w=900, ls=1) + '</g>')
 def _glassT(I, i, x, y, w, d, h, cls='', tint=205, crown=False):
