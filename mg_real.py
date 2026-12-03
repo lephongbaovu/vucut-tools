@@ -7,7 +7,7 @@ QUY HOẠCH   khudothi · tyle · matdo · sapnhap · mocqh · xoatreo · phankh
 HẠ TẦNG     caotoc · tiendo · duongsat · cau · thoigian · anhhuong · sanbay(t0,t_plane,tag) · nutgiao(t0,tag) · dien(t0,value,unit) · cangbien(t0,t_ship,tag)
 THỊ TRƯỜNG  chukytt · cungcau · laisuat · nhietke(chot='') · giathue · khanang(t0,t_gap,gap) · giaodich(t0,value,unit) · giadat(rows=[(KHU,giá,t)],unit) · tonkho(t0,value,unit) · kenhdautu(items=[(TÊN,'12%',t)])
 NHÀ Ở – DỰ ÁN noxh(t0,value,unit,tag) · mocnam(steps,value,unit) · canho(t0,area,rooms) · nhapho(t0,floors,n,tag) · bietthu(t0,tag) · datnen(t0,lots,tag,area) · bangiao(t0,t_key) · xaydung(t0,pct,floors) · vaymua(t0,ltv,years) · thanhtoan(steps=[(ĐỢT,'30%',t)])
-KINH TẾ     vang|vondt · tangtruong · dongvon · ngansach(t0,value,unit) · fdi(t0,value,unit,sources) · xuatkhau(t0,value,unit,item) · thunhap(t0,value,unit) · danso(t0,value,unit) · dautucong(t0,pct)
+KINH TẾ     ★tien500(t0,value,unit) cọc tiền 500.000 · vang|vondt · tangtruong · dongvon · ngansach(t0,value,unit) · fdi(t0,value,unit,sources) · xuatkhau(t0,value,unit,item) · thunhap(t0,value,unit) · danso(t0,value,unit) · dautucong(t0,pct)
 NÔNG NGHIỆP caphe|sanluong · giansan · vungtrong · saurieng(t0,value,unit) · hotieu · caosu · traibo · tuoinuoc(t0,tag) · chebien(t0,item,value,unit) · nhakinh(t0,value,unit)
 LOGISTICS   cangcan · mangluoi · chiphi · khobai(t0,value,unit) · vantai(t0,from_,to,dist) · thongquan(t0,t_ok,tag) · hangkhong(t0,value,unit) · giaohang(t0,value,unit) · chuoicu(steps=[(NÚT,t)]) · kholanh(t0,tag)
 CÔNG NGHIỆP nhamay · lapday · vieclam · khucn(t0,value,unit,tag) · tuabingio(t0,value,unit) · robot(t0,tag) · vatlieu(t0,items) · xuongthue(t0,value,unit) · datacenter(t0,tag) · xulynuoc(t0,tag)
@@ -1240,6 +1240,64 @@ def vondt(i, a, b, t0, value, unit='tỷ đồng', kicker='VỐN ĐẦU TƯ', ti
 
 # ================================================================ LOGISTICS ==
 CC = ['hsl(356,62%,48%)', 'hsl(205,58%,42%)', 'hsl(145,45%,36%)', 'hsl(36,85%,50%)', 'hsl(0,0%,82%)']
+
+def tien500(i, a, b, t0, value, unit='tỷ đồng', kicker='', title='', source='', img=None):
+    """TIỀN MẶT VNĐ (anh 03/12/2026): núi cọc tờ 500.000 đồng (mặt trước ảnh thật engine/assets/tien/500000.jpg) có đai giấy, tờ lẻ xoè trên nền + vài tờ bay rơi, số lớn đếm (COUNT_D)"""
+    s = _defs(i) + _lg(f'{i}nt', 'hsl(186,52%,64%)', 'hsl(206,55%,38%)', 1, 1) + _lg(f'{i}nl', 'hsl(158,42%,76%)', 'hsl(165,35%,52%)') \
+        + _lg(f'{i}nr', 'hsl(162,35%,58%)', 'hsl(170,35%,34%)') + _lg(f'{i}bd', 'hsl(42,40%,96%)', 'hsl(38,30%,78%)', 1, 0) + _lg(f'{i}gs', '#fff', '#fff', 1, 1, .9, 0) + '</defs>'
+    import os, base64
+    img = img or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'repo', 'engine', 'assets', 'tien', '500000.jpg')
+    if not os.path.exists(img): img = os.path.expanduser('~/.vucut/repo/engine/assets/tien/500000.jpg')
+    b64 = base64.b64encode(open(img, 'rb').read()).decode()   # anh 03/12/2026: mặt tờ 500.000 thật (ảnh anh gửi) phủ lên mặt cọc tiền
+    s = s.replace('</defs>', f'<image id="{i}im" href="data:image/jpeg;base64,{b64}" width="260" height="110" preserveAspectRatio="none"/></defs>', 1)
+    s += _head(kicker, title) + _numblk(value, unit, 360 if title else 300, 130, 36)
+    OY = 530 if title else 490; I = _iso(350, OY, 50); W, H = 260, 110
+
+    def M(O, X, Y, w=W, h=H):   # ma trận ánh xạ (u,v) cục bộ tờ tiền → mặt phẳng iso
+        return f'matrix({(X[0] - O[0]) / w:.4f} {(X[1] - O[1]) / w:.4f} {(Y[0] - O[0]) / h:.4f} {(Y[1] - O[1]) / h:.4f} {O[0]:.1f} {O[1]:.1f})'
+
+    def note(band=True):   # mặt tờ 500.000 (không chân dung — hoa văn khắc chìm)
+        g = (f'<use href="#{i}im"/><rect width="{W}" height="{H}" fill="none" stroke="hsl(160,40%,92%)" stroke-opacity=".7" stroke-width="1"/>'
+             f'<rect width="{W}" height="{H}" fill="url(#{i}gs)" opacity=".35"/>')
+        if band: g += f'<rect x="128" y="-1" width="30" height="{H + 2}" fill="url(#{i}bd)"/>' + f'<text transform="translate(147 {H / 2}) rotate(-90)" text-anchor="middle" font-family="VCB" font-weight="800" font-size="10" fill="hsl(356,70%,40%)">500.000 x 100</text>'
+        return g
+
+    bricks = [(0, -2.7, -1.9), (0, 0, -1.9), (0, -2.7, -.65), (0, 0, -.65), (0, -2.7, .6), (0, 0, .6),
+              (1, -2.7, -1.3), (1, 0, -1.3), (1, -2.7, -.05), (1, 0, -.05), (2, -1.35, -1.3), (2, -1.35, -.05), (3, -1.35, -.65)]
+    w, d, h = 2.6, 1.1, .62
+    bricks.sort(key=lambda r: (r[0], r[1] + r[2]))
+    for k, (lv, x0, y0) in enumerate(bricks):
+        z = lv * h
+        L_ = [I(x0, y0 + d, z), I(x0 + w, y0 + d, z), I(x0 + w, y0 + d, z + h), I(x0, y0 + d, z + h)]
+        R_ = [I(x0 + w, y0, z), I(x0 + w, y0 + d, z), I(x0 + w, y0 + d, z + h), I(x0 + w, y0, z + h)]
+        ed = ''.join(f'<path d="M{_pt([I(x0, y0 + d, z + h * q / 12), I(x0 + w, y0 + d, z + h * q / 12), I(x0 + w, y0, z + h * q / 12)])}" fill="none" stroke="hsl(150,45%,90%)" stroke-opacity=".6" stroke-width=".9"/>' for q in range(1, 12))
+        bx = 128 / W * w; bw = 30 / W * w
+        bandL = [I(x0 + bx, y0 + d, z), I(x0 + bx + bw, y0 + d, z), I(x0 + bx + bw, y0 + d, z + h), I(x0 + bx, y0 + d, z + h)]
+        O, X, Y = I(x0, y0, z + h), I(x0 + w, y0, z + h), I(x0, y0 + d, z + h)
+        s += (f'<g class="bk"><polygon points="{_pt(L_)}" fill="url(#{i}nl)"/><polygon points="{_pt(R_)}" fill="url(#{i}nr)"/>{ed}'
+              f'<polygon points="{_pt(bandL)}" fill="hsl(40,35%,86%)"/>'
+              f'<g transform="{M(O, X, Y)}">{note()}</g>'
+              f'<path d="M{_pt([L_[3], L_[2], R_[3]])}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.3"/></g>')
+    # tờ lẻ xoè trên nền (trước núi tiền)
+    loose = ((-2.2, 2.0, 10), (-.2, 2.25, -14))
+    for k, (cx, cy, ang) in enumerate(loose):
+        c_, s_ = math.cos(math.radians(ang)), math.sin(math.radians(ang)); ww, dd = 2.3, .97
+        p = lambda u, v: I(cx + u * c_ - v * s_, cy + u * s_ + v * c_, .02 + k * .01)
+        s += f'<g class="ln ln{k}"><g transform="{M(p(-ww / 2, -dd / 2), p(ww / 2, -dd / 2), p(-ww / 2, dd / 2))}">{note(False)}<rect width="{W}" height="{H}" rx="5" fill="#000" opacity=".08"/></g></g>'
+    # tờ bay rơi (mặt phẳng nghiêng)
+    for k, (fx, fy, ang) in enumerate(()):
+        s += f'<g class="fl fl{k}" transform="translate({fx} {fy}) rotate({ang}) scale(.5 .3) skewX(-20)"><g transform="translate({-W / 2} {-H / 2})">{note(False)}</g></g>'
+    for k, (px, py) in enumerate((I(-1.0, -1.0, 2.5), I(1.4, -.4, 1.3), I(-2.2, 1.4, .7))):
+        s += f'<path class="gn{k}" d="M{px:.0f} {py - 16:.0f} Q{px:.0f} {py:.0f} {px + 16:.0f} {py:.0f} Q{px:.0f} {py:.0f} {px:.0f} {py + 16:.0f} Q{px:.0f} {py:.0f} {px - 16:.0f} {py:.0f} Q{px:.0f} {py:.0f} {px:.0f} {py - 16:.0f} Z" fill="#fff" filter="url(#{i}gl)"/>'
+    s += _src(source)
+    j = _vis(i, a, b) + _headj(i, a, title) + _numj(i, t0 + .1, value)
+    j += [S(f'#{i} .bk', 0, y=-120, opacity=0), T(f'#{i} .bk', t0, opacity=1, duration=.08, stagger=.06), T(f'#{i} .bk', t0, y=0, duration=.45, ease='bounce.out', stagger=.06),
+          S(f'#{i} .ln', 0, opacity=0, y=-40, scale=.9, transformOrigin='50% 50%'), T(f'#{i} .ln', t0 + .5, opacity=1, y=0, scale=1, duration=.5, ease='power3.out', stagger=.08)]
+    j += [S(f'#{i} .fl{k}', 0, opacity=0) + T(f'#{i} .fl{k}', t0 + .3 + k * .25, opacity=.95, duration=.3)
+          + f"tl.to('#{i} .fl{k}',{{y:'+={150 + k * 40}',x:'+={(-1) ** k * 40}',rotation:{(-1) ** k * 25},duration:{max(.5, b - t0 - .3):.2f},ease:'sine.inOut'}},{t0 + .3 + k * .25:.2f});" for k in range(0)]
+    j += [S(f'#{i} .gn{k}', 0, scale=0, transformOrigin='50% 50%') + T(f'#{i} .gn{k}', t0 + 1.0 + k * .25, scale=1, duration=.25, yoyo=True, repeat=1, ease='power2.out') for k in range(3)]
+    return _out(i, a, b, 'r_tien500', s, j), j, [(t0, 'whoosh'), (t0 + .1, 'count'), (t0 + .6, 'thud')]
+
 def _cont(I, x, y, z, col, along_x=True, cls='bx'):
     w, d, h = (1.5, .6, .62) if along_x else (.6, 1.5, .62)
     rib = ''.join(f'<path d="M{_pt([I(x + (q * w / 8 if along_x else w), y + (d if along_x else q * d / 8), z), I(x + (q * w / 8 if along_x else w), y + (d if along_x else q * d / 8), z + h)])}" stroke="#000" stroke-opacity=".22" stroke-width="1.5"/>' for q in range(1, 8))
@@ -3683,8 +3741,7 @@ def congvan(i, a, b, img, views=(), marks=(), chips=(), crop=None, rot=-0.8, kic
     s = _qhead(i, kicker, title, f'<clipPath id="{i}cw"><rect x="{WX}" y="{WY}" width="{WW}" height="{WH}" rx="6"/></clipPath>'
                f'<linearGradient id="{i}sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
                f'<linearGradient id="{i}lt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></linearGradient>')
-    mk = ''.join(f'<g class="mk{k}"><rect x="{x0:.1f}" y="{y0:.1f}" width="{x1 - x0:.1f}" height="{y1 - y0:.1f}" fill="hsl(50,100%,55%)" opacity=".42" style="mix-blend-mode:multiply"/>'
-                 f'<rect x="{x0:.1f}" y="{y1 + 2:.1f}" width="{x1 - x0:.1f}" height="{max(3, (y1 - y0) * .09):.1f}" fill="hsl(38,95%,48%)"/></g>'
+    mk = ''.join(f'<g class="mk{k}"><rect x="{x0 - 3:.1f}" y="{y0 - 1:.1f}" width="{x1 - x0 + 6:.1f}" height="{y1 - y0 + 2:.1f}" rx="3" fill="hsl(54,100%,58%)" opacity=".5" style="mix-blend-mode:multiply"/></g>'   # anh 03/12/2026: chỉ tô dạ quang, bỏ vạch gạch dưới
                  for k, ((x0, y0, x1, y1), t) in enumerate((P_(bx), t) for bx, t in marks))
     cx, cy = WX + WW / 2, WY + WH / 2
     s += (f'<g class="pp" transform="rotate({rot} {cx} {cy})">'
