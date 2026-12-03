@@ -18,6 +18,7 @@ BỔ SUNG 01/12 khachdulich(t0,value,unit,dest) bờ biển + đám đông du kh
 BỔ SUNG 29/11 goiduan(t0,n,t_n,value,unit,t_v) n bệ dự án 3D + tổng vốn · nentang(items=[(kind 'dn'|'cn'|'htx'|'hkd', số, NHÃN, t_nói, hơn)]) nền tảng kinh tế cụm CN: mặt bằng + cột 4 số · danhmuc(t0,t_pen,t_dk,t_dn,n) danh mục kêu gọi đầu tư ≠ đã triển khai
 BỔ SUNG 02/12 (2) lodat(price,w,d,area,tc) lô đất 3D + thước đo + nhà + dấu THỔ CƯ · dinhhuong(items 4 khu,center) sa bàn 4 khu chức năng · dongbo(zones ≤5) sa bàn 5 khu đánh số + bảng nhãn
 BỔ SUNG 02/12 congvan(img,views=[(t,box)],marks=[(box,t)],chips=[(CHỮ,t)],crop) văn bản thật / bản vẽ QH: lia-phóng tới dòng đang đọc + bút dạ vàng
+★ = hình 3D thế hệ mới anh đã duyệt, ưu tiên dùng: lodat · dinhhuong · dongbo · congvan · goiduan · nentang · danhmuc · quymo · cautruc · vungloi · trucot · logioi · khachdulich · dachucnang
 (đã bỏ chiso — màn hình tivi)
 Mọi số/chữ chỉ hiện khi truyền vào (lấy từ lời); value có → số lớn đếm + tiếng máy đếm tự gắn."""
 import math, random, re, json
@@ -1172,22 +1173,8 @@ def dongvon(i, a, b, t0, sources, target='ĐẮK LẮK', kicker='KINH TẾ', tit
     return _out(i, a, b, 'r_dongvon', s, j), j, [(t, 'count') for _, t in sources[:5]]
 
 
-def chiso(i, a, b, kpis, kicker='KINH TẾ', title='Đắk Lắk', source=''):
-    raise SystemExit('✖ R.chiso (màn hình tivi/máy tính) đã bỏ theo yêu cầu anh Vũ 26/11/2026 — dùng hình khớp nội dung (vd R.saurieng, R.sanluong, R.vungtrong, P.so) hoặc tạo hình mới')
-    """màn hình máy tính để bàn hiện bảng chỉ số; kpis=[('GRDP', '7,2', t[, '%'])] ≤4"""
-    X, Y, W, H = 70, 290 if title else 230, 580, 330
-    base, glass = _device(i, X, Y, W, H, 'monitor')
-    scr = ''; n = min(4, len(kpis)); j = []
-    for k, (lab, v, t, *u) in enumerate(kpis[:n]):
-        u = u[0] if u else ''; x = X + 30 + (k % 2) * 266; y = Y + 30 + (k // 2) * 140
-        scr += (f'<g class="k{k}"><rect x="{x}" y="{y}" width="254" height="128" rx="12" fill="#1a1e26" stroke="{AC}" stroke-opacity=".35"/>'
-                + _t(x + 18, y + 34, lab, 16, AC, w=800, ls=1) + _t(x + 18, y + 98, v, 46 if len(v) < 7 else 34, FG, cls=f'v{k}', w=900)
-                + (_t(x + 236, y + 98, u, 18, MUT, 'end', w=800) if u else '') + f'<path d="M{x + 140} {y + 60} l20 -8 l20 10 l20 -16 l20 -6" stroke="#3ddc84" stroke-width="2.5" fill="none" opacity=".7"/></g>')
-        j += [_rv(f'#{i} .k{k}', t, 14, .5), _num(i, f'v{k}', t + .1, v, .8)]
-    s = _defs(i) + _kit(i) + '</defs>' + _head(kicker, title) + f'<g class="dv">{base}{scr}{glass}</g>'
-    j = _vis(i, a, b) + _headj(i, a, title) + [_rv(f'#{i} .dv', a + .05, 40, .8)] + j
-    s += _src(source)
-    return _out(i, a, b, 'r_chiso', s, j), j, [(k[2], 'pop') for k in kpis[:n]]
+def chiso(*a, **k):   # ĐÃ BỎ 26/11/2026 (màn hình tivi)
+    raise SystemExit('✖ R.chiso đã bỏ — dùng hình 3D khớp nội dung hoặc tạo hình mới')
 
 
 # ============================================================== NÔNG NGHIỆP ==

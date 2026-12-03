@@ -1,5 +1,6 @@
 # vucut-tools · mo_biendong.py (01/12/2026) — mở đầu kiểu Google Maps. Lần đầu dùng ở video Hòa Hiệp: bản đồ vệ tinh Google lớn (Biển Đông · Hoàng Sa · Trường Sa) → zoom vào phường Hòa Hiệp
-# python3 intro.py OUT_DIR [match.json]   → OUT_DIR/0000.jpg … + done
+# python3 -I mo_biendong.py OUT_DIR [match.json]   → OUT_DIR/0000.jpg … + done
+# biến môi trường (03/12/2026, dùng chung mọi video qua P.mo_biendong): MB_LON MB_LAT (đích) · MB_KM (bề rộng khung cuối, km) · MB_TEN (chữ vàng) · MB_SUB (chữ trắng nhỏ)
 import sys, os, math, json
 sys.path.insert(0, os.path.expanduser('~/.vucut/tools'))
 import vc
@@ -14,12 +15,14 @@ HOLD = 1.0
 N = int(DUR * FPS) + 1
 A = (360.0, 470.0)                        # điểm neo màn hình (trong vùng an toàn đồ hoạ)
 def w0(lon, lat): x, y = vc._wm(lon, lat, 0); return np.array([x, y])
-HH = w0(109.392, 12.958)                  # tâm phường Hòa Hiệp
+LON, LAT = float(os.environ.get('MB_LON', 109.392)), float(os.environ.get('MB_LAT', 12.958))
+TEN, SUB = os.environ.get('MB_TEN', 'PHƯỜNG HÒA HIỆP'), os.environ.get('MB_SUB', 'ĐẮK LẮK')
+HH = w0(LON, LAT)                         # điểm đích
 C0 = w0(111.4, 13.2)                    # tâm khung rộng
 KM0 = 40075 * math.cos(math.radians(13)) / 256   # km / đơn vị world0
 S0 = 720 / (1700 / KM0)                   # khung rộng ≈ 1.300 km
 # điểm kết thúc (khớp khung đầu bản đồ 3D) — mặc định ước lượng, match.json ghi đè
-END = MATCH or {'s': 720 / (14 / KM0), 'th': 0.0, 'c': list(HH)}
+END = MATCH or {'s': 720 / (float(os.environ.get('MB_KM', 14)) / KM0), 'th': 0.0, 'c': list(HH)}
 SE, THE, CE = END['s'], END['th'], np.array(END['c'])
 
 def ss(x): x = min(1, max(0, x)); return x * x * x * (x * (6 * x - 15) + 10)
@@ -60,7 +63,7 @@ for z, (x0, y0, x1, y1) in sorted(need.items()):
     MOS[z] = (im, X0, Y0)
 
 # ---- chữ ----
-FD = os.path.expanduser('~/.vucut/tools/LPVDisplay-Black.ttf')
+FD = next((f for f in (os.path.expanduser('~/.vucut/tools/LPVDisplay-Black.ttf'), os.path.join(os.path.dirname(os.path.abspath(__file__)), 'engine', 'assets', 'fonts', 'LPVDisplay-Black.ttf'), os.path.expanduser('~/.vucut/repo/engine/assets/fonts/LPVDisplay-Black.ttf')) if os.path.exists(f)), '')
 FB = '/root/.claude/skills/synced/5a20551a-4195-4c9c-bbec-3664fae11c1c_c3ab65a9-f6ad-4f3d-a66d-9f04ff7675a9/realcut/assets/fonts/BeVietnamPro-ExtraBold.ttf'
 FM = '/root/.claude/skills/synced/5a20551a-4195-4c9c-bbec-3664fae11c1c_c3ab65a9-f6ad-4f3d-a66d-9f04ff7675a9/realcut/assets/fonts/BeVietnamPro-Medium.ttf'
 _fc = {}
@@ -185,14 +188,14 @@ def render(t):
     plain_text(base, (ph[0], ph[1] - 70 * s / S0 - 24), 'Q U Ầ N   Đ Ả O   H O À N G   S A', font(FM, 19), (205, 228, 255), aH * .95)
     plain_text(base, (pt_[0] - 10, pt_[1] - 92 * s / S0 - 22), 'Q U Ầ N   Đ Ả O   T R Ư Ờ N G   S A', font(FM, 19), (205, 228, 255), aT * .95)
     # ghim + tên phường
-    hp = P(109.392, 12.958)
+    hp = P(LON, LAT)
     aP = E((t + .1) / .2) * (1 - E((t - 2.25) / .3)); drop = 1 - (1 - E((t + .05) / .3)) ** 2
     pul2 = (t * 1.3) % 1
     ring(base, hp, 10 + 46 * pul2, (255, 230, 160), aP * (1 - pul2)); ring(base, hp, 10 + 46 * ((pul2 + .5) % 1), (255, 230, 160), aP * (1 - (pul2 + .5) % 1))
     pin(base, hp, aP, drop)
     aL = E((t - .1) / .3) * (1 - E((t - 2.15) / .3))
-    gold_text(base, (hp[0] - 6, hp[1] - 86), 'PHƯỜNG HÒA HIỆP', font(FD, 42), aL, sheen=(t - .15) * 1.0)
-    plain_text(base, (hp[0] - 6, hp[1] - 48), 'ĐẮK LẮK', font(FB, 20), (255, 255, 255), aL * .9)
+    gold_text(base, (hp[0] - 6, hp[1] - 86), TEN, font(FD, 42 if len(TEN) <= 16 else 34), aL, sheen=(t - .15) * 1.0)
+    plain_text(base, (hp[0] - 6, hp[1] - 48), SUB, font(FB, 20), (255, 255, 255), aL * .9)
     plain_text(base, (40, 985), 'Ảnh vệ tinh: Google', font(FM, 14), (255, 255, 255), .55, 'lm', False)
     return base.convert('RGB')
 

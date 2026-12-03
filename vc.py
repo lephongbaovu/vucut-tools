@@ -543,6 +543,39 @@ def ranh(*q):   # vc.py ranh [tên…] → tải dữ liệu (lần đầu ~1–
         print(f'{s} → ' + (' | '.join(m) if m else 'KHÔNG CÓ (xem: vc.py ranh)'))
 TINH_ALIAS = ('dak lak', 'tinh dak lak', 'tinh', 'ca tinh', 'toan tinh')
 VUNG = {}   # vùng tự khai báo (khu kinh tế, khu quy hoạch…) dùng như 1 xã trong P.sat — P.vung(...)
+S3D_PAR = max(1, min(3, os.cpu_count() or 1)); S3D_Q = []
+def _tpl_v():   # khoá bộ đệm bản đồ tự đổi khi mẫu dựng 3D đổi — không cần tăng số phiên bản tay (03/12/2026)
+    import hashlib; return 't' + hashlib.md5((S3D_HTML + S3D_MJS + SUB_SM).encode()).hexdigest()[:8]
+def _s3d_run(jd, N):
+    while len([p for p, _ in S3D_Q if p.poll() is None]) >= S3D_PAR: time.sleep(.5)
+    S3D_Q.append((subprocess.Popen(['node', os.path.join(T_DIR, 's3d.mjs'), jd, str(N)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True), jd))
+def _s3d_wait():
+    for p, jd in S3D_Q:
+        o = p.communicate()[0] or ''
+        if not os.path.exists(os.path.join(jd, 'done')): sys.exit('✖ dựng bản đồ 3D lỗi: ' + o[-600:])
+    S3D_Q.clear()
+def mo_biendong(where, ten, sub='ĐẮK LẮK', km=None, dur=2.78):   # P.mo_biendong('Hòa Hiệp'|'kdtnth'|(lon,lat), 'KĐT NAM TUY HÒA') — mở đầu bản đồ lớn Biển Đông (Hoàng Sa, Trường Sa) zoom vào đích, 0 → dur (anh 01–03/12/2026)
+    if isinstance(where, (tuple, list)): lon, lat = where; ext = 3
+    else:
+        D = _dtinh(); r = max(D[_pick(D, where)]['r'], key=len); xs = [p[0] for p in r]; ys = [p[1] for p in r]
+        lon, lat = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2; ext = max((max(xs) - min(xs)) * 108, (max(ys) - min(ys)) * 111)
+    km = km or max(6, min(40, ext * 2.4)); out = os.path.join(DA_, 'intro')
+    prm = dict(MB_LON=f'{lon:.5f}', MB_LAT=f'{lat:.5f}', MB_KM=f'{km:.2f}', MB_TEN=ten, MB_SUB=sub)
+    pf = os.path.join(out, 'params.json')
+    if not (os.path.exists(os.path.join(out, 'done')) and os.path.exists(pf) and json.load(open(pf)) == prm):
+        shutil.rmtree(out, ignore_errors=True); print(f'  … dựng mở đầu Biển Đông → {ten}')
+        subprocess.run([sys.executable, '-I', os.path.join(T_DIR, 'mo_biendong.py'), out], env={**os.environ, **prm}, check=True)
+        json.dump(prm, open(pf, 'w'))
+    n = int(open(os.path.join(out, 'done')).read())
+    h = ('<div class="vc" id="intro0" style="left:0;top:0;width:720px;height:1280px;z-index:9;overflow:hidden;background:#0b1016">'
+         '<img class="s3" data-seq="../intro/%04d.jpg" data-f="0" src="../intro/0000.jpg" style="position:absolute;left:0;top:0;width:720px;height:1280px"/></div>')
+    j = ["tl.set('#intro0',{autoAlpha:1},0);",
+         "(function(){var o={f:0},el=document.querySelector('#intro0 .s3');tl.fromTo(o,{f:0},{f:%d,duration:%.3f,ease:'none',onUpdate:function(){el.dataset.f=Math.round(o.f)}},0);})();" % (n - 1, (n - 1) / 30),
+         "tl.to('#intro0',{autoAlpha:0,duration:.08},%.2f);" % (dur - .08)]
+    V.full((h, j, [])); V.L_full(0, dur, 'SAT')
+    if (0, dur) in V.PIPS: V.PIPS.remove((0, dur))
+    import cine
+    for t, k in ((.05, 'heart'), (.2, 'riser'), (dur - .23, 'whoosh'), (dur + .02, 'sub')): cine.sfx(t, k)
 def vung(key, ten, rings, full=None, km2=None):   # P.vung('kktnpy', 'KKT Nam Phú Yên', [ring (lon,lat)…]) rồi P.sat(a, b, 'kktnpy', …)
     VUNG[key] = {'ten': ten, 'full': full or ten, 'km2': km2, 'r': rings}
 def _dtinh():   # các xã/phường + ranh giới CẢ TỈNH Đắk Lắk (sau sáp nhập 2025, gồm Phú Yên cũ) dưới khoá '__tinh'
@@ -658,7 +691,7 @@ def _tam(rings):   # tâm THỊ GIÁC của vùng (điểm trong vùng xa mép n
     d = np.where(inside, d, -1) - np.where((px > 470) & (py > 540), 1e4, 0)   # né khung người nói
     k = int(d.argmax()); return float(px[k]), float(py[k]), float(max(d[k], 30))
 
-def map_ranh(i, a, b, names=(), t_draw=None, label='', sub='', km2=False, routes=(), pins=(), center=None, km=6, d3=True, areas=(), border=(), focus=None, t_focus=None, rise=None, focus_sub='', fit=None, orbit=None, fade=None, red=(), dash=()):
+def map_ranh(i, a, b, names=(), t_draw=None, label='', sub='', km2=False, routes=(), pins=(), center=None, km=6, d3=True, areas=(), border=(), focus=None, t_focus=None, rise=None, focus_sub='', fit=None, orbit=None, fade=None, dash=()):
     """bản đồ vệ tinh: fit=(rộng, cao) khung vừa (mặc định 640×520; to nhất ≈ (700, 580)) · zoom từ xa vào · xã/phường (names) viền vàng tự vẽ + vệt trắng chạy · tuyến đường (routes) xanh sáng tự vẽ · ghim (pins)
     routes=[('QUỐC LỘ 14', ['buonmathuot', 'Ea Kao'], t)] · pins=[('SÂN BAY', 'sanbaybmt', t)] · center=(điểm) km= bán kính khi không có xã"""
     D = _dtinh(); names = [names] if isinstance(names, str) else list(names); ks = [_pick(D, s) for s in names]
@@ -668,7 +701,7 @@ def map_ranh(i, a, b, names=(), t_draw=None, label='', sub='', km2=False, routes
     if km2 and len(ks) == 1 and D[ks[0]].get('km2'): sub = sub or f"{D[ks[0]]['km2']:g} km²"
     RTO = [({'lp': list(_pt(w['lab_at'])) if w.get('lab_at') else None, 'gold': bool(w.get('gold')), 'nofit': bool(w.get('nofit'))} if isinstance(w, dict) else {'lp': None, 'gold': False, 'nofit': False}) for _, w, *_ in routes]   # nofit=True: tuyến kéo dài ra ngoài khung, không tính khi căn camera   # lab_at=(lon,lat) chỗ đặt thẻ · gold=nhánh nút giao vàng, không thẻ
     return _sat3d(i, a, b, D, ks, t_draw, label, sub, RT, PN, center, km, [((lb, (p if (isinstance(p, tuple) and p and p[0] == 'scr') else _pt(p)), _pt(q[0])) if q else (lb, (p if (isinstance(p, tuple) and p and p[0] == 'scr') else _pt(p)))) for lb, p, *q in areas], [_pick(D, x) for x in ([border] if isinstance(border, str) else border)], RTO=RTO,
-                          FK=_pick(D, focus) if focus else None, TF=t_focus, RISE=rise, FSUB=focus_sub, FIT=fit, ORB=orbit, FADE=fade, RED=[_pick(D, x) for x in ([red] if isinstance(red, str) else red)], DASH=[_pick(D, x) for x in ([dash] if isinstance(dash, str) else dash)])
+                          FK=_pick(D, focus) if focus else None, TF=t_focus, RISE=rise, FSUB=focus_sub, FIT=fit, ORB=orbit, FADE=fade, DASH=[_pick(D, x) for x in ([dash] if isinstance(dash, str) else dash)])
 
 # ---------- BẢN ĐỒ VỆ TINH 3D (P.sat(..., d3=True)) — anh duyệt mẫu Liên Sơn Lắk 26/11/2026 · 28/11: vùng to hơn (khung vừa 640×520, trước 570×470) ----------
 # Ảnh Google + độ cao AWS Terrain (phóng ×1.8) dựng bằng three.js → chuỗi khung DA/s3d/<mã>/NNNN.jpg (đệm theo mã, build lại không dựng lại)
@@ -713,11 +746,11 @@ void main(){vec3 c=texture2D(tex,vUv).rgb;gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 #include <fog_fragment>
 }`});const mw=new THREE.Mesh(plane(S2,D.G2,(u,v)=>h2(u,v),-S*.0037),matw);mw.renderOrder=1;sc.add(mw);
-const lines=[];let NS=0;for(const[ri,R]of D.rings.entries()){const RR=(D.rred||[])[ri],RD=(D.rdash||[])[ri];const pts=[];for(let n=0;n<=R.length;n++){const[a,b]=R[n%R.length];pts.push((a-.5)*S,hAt(a,b)+S*.0013,(b-.5)*S)}
+const lines=[];let NS=0;for(const[ri,R]of D.rings.entries()){const RD=(D.rdash||[])[ri];const pts=[];for(let n=0;n<=R.length;n++){const[a,b]=R[n%R.length];pts.push((a-.5)*S,hAt(a,b)+S*.0013,(b-.5)*S)}
  const mk=(w,col,op)=>{const lg=new LineGeometry();lg.setPositions(pts);const lm=new LineMaterial({color:col,linewidth:w,transparent:true,opacity:op,depthTest:false});lm.resolution.set(W,H);const l=new Line2(lg,lm);l.renderOrder=5;sc.add(l);return l};
- const n=pts.length/3-1;const core=mk(5,0xffffff,1);{const cols=[];let acc=0;for(let k=0;k<pts.length/3;k++){if(k)acc+=Math.hypot(pts[3*k]-pts[3*k-3],pts[3*k+2]-pts[3*k-1]);const f=.5+.5*Math.sin(acc/(S*.025));const c0=RR?[.55,.04,.04]:[.50,.35,.13],c1=RR?[1,.45,.38]:[1,.93,.70];cols.push(c0[0]+(c1[0]-c0[0])*f,c0[1]+(c1[1]-c0[1])*f,c0[2]+(c1[2]-c0[2])*f)}core.geometry.setColors(cols);core.material.vertexColors=true;core.material.needsUpdate=true}
+ const n=pts.length/3-1;const core=mk(5,0xffffff,1);{const cols=[];let acc=0;for(let k=0;k<pts.length/3;k++){if(k)acc+=Math.hypot(pts[3*k]-pts[3*k-3],pts[3*k+2]-pts[3*k-1]);const f=.5+.5*Math.sin(acc/(S*.025));const c0=[.50,.35,.13],c1=[1,.93,.70];cols.push(c0[0]+(c1[0]-c0[0])*f,c0[1]+(c1[1]-c0[1])*f,c0[2]+(c1[2]-c0[2])*f)}core.geometry.setColors(cols);core.material.vertexColors=true;core.material.needsUpdate=true}
  if(RD){core.material.dashed=true;core.material.dashSize=S*.0007;core.material.gapSize=S*.0005;core.computeLineDistances();core.material.linewidth=3.2;core.renderOrder=8;core.material.needsUpdate=true}
- lines.push(RR?{pts,n,glow:mk(18,0xFF1A1A,.55),core,hot:mk(8,0xFFB0A6,.85)}:RD?{pts,n,glow:mk(5,0x2A1C08,.35),core,hot:mk(3,0xFFF1C2,.6)}:{pts,n,glow:mk(16,0xC9A25A,.35),core,hot:mk(8,0xFFF1C2,.85)});NS+=n}   // RD: vàng xước nét đứt (anh 02/12)
+ lines.push(RD?{pts,n,glow:mk(5,0x2A1C08,.35),core,hot:mk(3,0xFFF1C2,.6)}:{pts,n,glow:mk(16,0xC9A25A,.35),core,hot:mk(8,0xFFF1C2,.85)});NS+=n}   // RD: vàng xước nét đứt (anh 02/12)
 const FL=[];for(const R of (D.frings||[])){const pts=[];for(let n=0;n<=R.length;n++){const[a,b]=R[n%R.length];pts.push((a-.5)*S,hAt(a,b)+S*.0013,(b-.5)*S)}
  const mk=(w,col,op)=>{const lg=new LineGeometry();lg.setPositions(pts);const lm=new LineMaterial({color:col,linewidth:w,transparent:true,opacity:op,depthTest:false});lm.resolution.set(W,H);const l=new Line2(lg,lm);l.renderOrder=5;sc.add(l);return l};
  FL.push({pts,n:pts.length/3-1,glow:mk(14,0xC9A25A,.35),core:mk(4.5,0xF6E2A2,1),hot:mk(7,0xFFF1C2,.85)})}
@@ -784,7 +817,7 @@ window.renderAt=t=>{const a=camAt(t);const dist=S*FM*(1.75-.45*a);
   if(seg.length>=6){o.hot.visible=true;o.hot.geometry.dispose();o.hot.geometry=new LineGeometry();o.hot.geometry.setPositions(seg)}else o.hot.visible=false;o.glow.material.opacity=.28+.12*Math.sin(t*5)}
  {const df=io((t-D.tf)/1.0);for(const o of FL){const ns=Math.floor(df*o.n);o.core.geometry.instanceCount=ns;o.glow.geometry.instanceCount=ns;let hs,he;if(df<1){he=ns;hs=Math.max(0,ns-6)}else{{const ph=(t-D.tf-1)%4;if(ph<1.6){hs=Math.floor(ph/1.6*o.n);he=hs+Math.max(10,Math.round(o.n*.05))}else{hs=0;he=-1}}}
   const seg=[];for(let k=hs;k<=he;k++){const q=df<1?Math.min(k,o.n):k%o.n;seg.push(o.pts[3*q],o.pts[3*q+1],o.pts[3*q+2])}if(seg.length>=6){o.hot.visible=true;o.hot.geometry.dispose();o.hot.geometry=new LineGeometry();o.hot.geometry.setPositions(seg)}else o.hot.visible=false;o.glow.material.opacity=.28+.12*Math.sin(t*5)}}
- r.render(sc,cam);window.__dc=1;for(const o of RTS)if(o.el)place(o.el,o.mid,E((t-o.td-.6)/.3)*(1-FD(o)));for(const o of PNS)place(o.el,o.v,E((t-o.td)/.25)*(1-FD(o)),true);for(const o of ARS){const p=o.v.clone().project(cam);const hw=Math.max(60,o.el.offsetWidth/2+14),x=o.scr?o.scr[0]:Math.min(706-hw,Math.max(hw+14,(p.x+1)/2*W)),y=o.scr?o.scr[1]:Math.min((D.fit&&D.fit[3])?880:620,Math.max(230,(1-p.y)/2*H));o.el.style.opacity=E((t-TD+.2)/.5)*.92;o.el.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`;if(o.to){const q=o.to.clone().project(cam);const tx=(q.x+1)/2*W,ty=(1-q.y)/2*H;const hh=o.el.offsetHeight/2-4,hw2=o.el.offsetWidth/2;const x1=Math.max(x-hw2+20,Math.min(x+hw2-20,tx)),y1=ty>y?y+hh:y-hh;const k=E((t-TD-.1)/.6);const dd=Math.hypot(tx-x1,ty-y1)||1,txe=tx-(tx-x1)/dd*27,tye=ty-(ty-y1)/dd*27;const ex=x1+(txe-x1)*k,ey=y1+(tye-y1)*k;const mx=x1,my=y1+(ey-y1)*.5;o.ln.setAttribute('d',`M${x1} ${y1} Q${mx} ${ey} ${ex} ${ey}`);o.ln.style.opacity=k>0?.95:0;o.dt.setAttribute('transform',`translate(${tx},${ty}) scale(${E((t-TD-.6)/.3)})`)}}declutter();const sp=ctr.clone().add(new THREE.Vector3(0,S*.016,0)).project(cam);
+ r.render(sc,cam);window.__dc=1;for(const o of RTS)if(o.el)place(o.el,o.mid,E((t-o.td-.6)/.3)*(1-FD(o)));for(const o of PNS)place(o.el,o.v,E((t-o.td)/.25)*(1-FD(o)),true);const OCC=[];for(const q of [...RTS,...PNS])if(q.el&&+q.el.style.opacity>.05){const r=q.el.getBoundingClientRect();OCC.push([r.left,r.top,r.right,r.bottom])}for(const o of ARS)if(o.to){const q=o.to.clone().project(cam);const tx=(q.x+1)/2*W,ty=(1-q.y)/2*H;OCC.push([tx-34,ty-34,tx+34,ty+34])}for(const o of ARS){const p=o.v.clone().project(cam);const hw=Math.max(60,o.el.offsetWidth/2+14),hh=o.el.offsetHeight/2+6,YM=(D.fit&&D.fit[3])?880:620;const cl=(x0,y0)=>[Math.min(706-hw,Math.max(hw+14,x0)),Math.min(YM,Math.max(230,y0))];let x,y;if(o.scr){x=o.scr[0];y=o.scr[1]}else{const px=(p.x+1)/2*W,py=(1-p.y)/2*H;if(!o.off&&t>TD-.2){const C=[[0,0],[0,-70],[0,70],[-150,0],[150,0],[-130,-70],[130,70],[-130,70],[130,-70],[0,-140],[0,140]];o.off=C[0];for(const c of C){const[q1,q2]=cl(px+c[0],py+c[1]);const R=[q1-hw,q2-hh,q1+hw,q2+hh];if(!OCC.some(z=>R[0]<z[2]&&R[2]>z[0]&&R[1]<z[3]&&R[3]>z[1])){o.off=c;break}}}const f_=o.off||[0,0];[x,y]=cl(px+f_[0],py+f_[1])}OCC.push([x-hw,y-hh,x+hw,y+hh]);o.el.style.opacity=E((t-TD+.2)/.5)*.92;o.el.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`;if(o.to){const q=o.to.clone().project(cam);const tx=(q.x+1)/2*W,ty=(1-q.y)/2*H;const hh=o.el.offsetHeight/2-4,hw2=o.el.offsetWidth/2;const x1=Math.max(x-hw2+20,Math.min(x+hw2-20,tx)),y1=ty>y?y+hh:y-hh;const k=E((t-TD-.1)/.6);const dd=Math.hypot(tx-x1,ty-y1)||1,txe=tx-(tx-x1)/dd*27,tye=ty-(ty-y1)/dd*27;const ex=x1+(txe-x1)*k,ey=y1+(tye-y1)*k;const mx=x1,my=y1+(ey-y1)*.5;o.ln.setAttribute('d',`M${x1} ${y1} Q${mx} ${ey} ${ex} ${ey}`);o.ln.style.opacity=k>0?.95:0;o.dt.setAttribute('transform',`translate(${tx},${ty}) scale(${E((t-TD-.6)/.3)})`)}}declutter();const sp=ctr.clone().add(new THREE.Vector3(0,S*.016,0)).project(cam);
  if(LP){const q=LP.clone().project(cam);lab.style.left=((q.x+1)/2*W)+'px';lab.style.top=((1-q.y)/2*H)+'px'}else if(D.rings.length){lab.style.left=Math.min(560,Math.max(160,(sp.x+1)/2*W))+'px';lab.style.top=Math.min(560,Math.max(280,(1-sp.y)/2*H))+'px'}else{lab.style.left='360px';lab.style.top='168px'}
  const la=E((t-TD-.8)/.5);lab.style.opacity=la;{const bp=(100-100*E((t-TD-.6)/1.8))+'% 0';for(const el of [nm,KK,SS])el.style.backgroundPosition=bp;for(const o of ARS)o.el.style.backgroundPosition=bp}lab.style.transform=`translate(-50%,-50%) translateY(${(1-la)*20}px) scale(${.92+.08*la})`;
  if(D.fname){const q=ctrF.clone().project(cam);FLB.style.opacity=E((t-D.tf-.8)/.5)*(D.rise?1-E((t-D.rise[0])/.5):1);FLB.style.transform=`translate(${Math.min(560,Math.max(160,(q.x+1)/2*W))}px,${Math.min(600,Math.max(240,(1-q.y)/2*H))}px) translate(-50%,-50%)`;const bp=(100-100*E((t-D.tf-.6)/1.8))+'% 0';for(const el of FLB.children)el.style.backgroundPosition=bp}};
@@ -841,10 +874,10 @@ def _elev(z, x0, y0, x1, y1):   # độ cao AWS Terrain (terrarium) → mảng m
         try: a = np.asarray(Image.open(f).convert('RGB')).astype(float); A[(y - ty[0]) * 256:(y - ty[0] + 1) * 256, (x - tx[0]) * 256:(x - tx[0] + 1) * 256] = a[..., 0] * 256 + a[..., 1] + a[..., 2] / 256 - 32768
         except Exception: pass
     return A[int(y0 - ty[0] * 256):int(y1 - ty[0] * 256), int(x0 - tx[0] * 256):int(x1 - tx[0] * 256)]
-def _sat3d(i, a, b, D, ks, t_draw, label, sub, RT=(), PN=(), center=None, km=6, AR=(), BK=(), FK=None, TF=None, RISE=None, FSUB='', RTO=(), FIT=None, ORB=None, FADE=None, RED=(), DASH=()):   # FK: xã mở đầu cận cảnh, TF giây vẽ viền xã, RISE=(t0,t1) camera bay lên toàn cảnh rồi vẽ viền chính ở t_draw (anh 27/11)
+def _sat3d(i, a, b, D, ks, t_draw, label, sub, RT=(), PN=(), center=None, km=6, AR=(), BK=(), FK=None, TF=None, RISE=None, FSUB='', RTO=(), FIT=None, ORB=None, FADE=None, DASH=()):   # FK: xã mở đầu cận cảnh, TF giây vẽ viền xã, RISE=(t0,t1) camera bay lên toàn cảnh rồi vẽ viền chính ở t_draw (anh 27/11)
     import numpy as np, hashlib; from PIL import Image, ImageDraw, ImageFilter
     Image.MAX_IMAGE_PIXELS = None
-    R = [r for k in ks for r in D[k]['r']]; RF = [k in RED for k in ks for r in D[k]['r']]; DF = [k in DASH for k in ks for r in D[k]['r']]
+    R = [r for k in ks for r in D[k]['r']]; DF = [k in DASH for k in ks for r in D[k]['r']]
     P = [p for r in R for p in r] + [p for n_, (_, ln, _) in enumerate(RT) for p in ln if not (n_ < len(RTO) and RTO[n_].get('nofit'))] + [p for _, p, _ in PN]
     if center is not None or not P:
         cx_, cy_ = _pt(center) if center is not None else (108.038, 12.667); dl = km / 111; P = P + [(cx_ - dl, cy_ - dl), (cx_ + dl, cy_ + dl)]
@@ -854,7 +887,7 @@ def _sat3d(i, a, b, D, ks, t_draw, label, sub, RT=(), PN=(), center=None, km=6, 
     if ks: name = label or (('TỈNH ' if ks[0] == '__tinh' else '') + D[ks[0]]['ten'].upper() if one else ' · '.join(D[k]['ten'].upper() for k in ks))
     else: name, sub = (label or sub or ''), ''
     dur = b - a; td = t_draw - a; N = int(math.ceil(dur * 30)) + 1
-    key = hashlib.md5(json.dumps([ks, round(dur, 2), round(td, 2), name, kick, sub, [(lb, ln, round(t - a, 2)) for lb, ln, t in RT], [(lb, p, round(t - a, 2)) for lb, p, t in PN], AR, BK, list(RTO), list(RED), list(DASH), 'v29' + MAU['k'] + NHAN['k'] + json.dumps(PAL[MAU['k']], sort_keys=True), FK, TF and round(TF - a, 2), RISE and [round(x - a, 2) for x in RISE], FSUB] + ([list(FIT)] if FIT else []) + ([ORB] if ORB else []) + ([round(FADE - a, 2)] if FADE else [])).encode()).hexdigest()[:10]
+    key = hashlib.md5(json.dumps([ks, round(dur, 2), round(td, 2), name, kick, sub, [(lb, ln, round(t - a, 2)) for lb, ln, t in RT], [(lb, p, round(t - a, 2)) for lb, p, t in PN], AR, BK, list(RTO), list(DASH), _tpl_v() + MAU['k'] + NHAN['k'] + json.dumps(PAL[MAU['k']], sort_keys=True), FK, TF and round(TF - a, 2), RISE and [round(x - a, 2) for x in RISE], FSUB] + ([list(FIT)] if FIT else []) + ([ORB] if ORB else []) + ([round(FADE - a, 2)] if FADE else [])).encode()).hexdigest()[:10]
     root = DA_ or HOME; jd = os.path.join(root, 's3d', key)
     if not os.path.exists(os.path.join(jd, 'done')):
         os.makedirs(jd, exist_ok=True); print(f'  · dựng bản đồ 3D {name} ({N} khung, ~{N * .45:.0f} s)…')
@@ -884,7 +917,7 @@ def _sat3d(i, a, b, D, ks, t_draw, label, sub, RT=(), PN=(), center=None, km=6, 
             m2 = Image.new('L', (4096, 4096), 0); dr2 = ImageDraw.Draw(m2)
             for r in D[FK]['r']: dr2.polygon([(u * 4096, v * 4096) for u, v in (tp(*p) for p in r)], fill=255)
             m2.filter(ImageFilter.GaussianBlur(4)).save(os.path.join(jd, 'mask2.png'))
-        rings = [[tp(*p) for p in r] for r in R if len(r) > 8]; rred = [f for r, f in zip(R, RF) if len(r) > 8]; rdash = [f for r, f in zip(R, DF) if len(r) > 8]
+        rings = [[tp(*p) for p in r] for r in R if len(r) > 8]; rdash = [f for r, f in zip(R, DF) if len(r) > 8]
         RTO_ = list(RTO) + [{}] * (len(RT) - len(RTO))
         rts = [{'pts': [tp(*p) for p in ln], 'td': t - a, 'lab': lb, 'lp': (list(tp(*o['lp'])) if o.get('lp') else None), 'gold': o.get('gold', False), 'nofit': o.get('nofit', False)} for (lb, ln, t), o in zip(RT, RTO_)]
         ars = [{'p': (None if q[0][0] == 'scr' else tp(*q[0])), 'scr': (list(q[0][1:]) if q[0][0] == 'scr' else None), 'lab': q_[0], 'to': (tp(*q[1]) if len(q) > 1 else None)} for q_ in AR for q in [q_[1:]]]
@@ -904,14 +937,13 @@ def _sat3d(i, a, b, D, ks, t_draw, label, sub, RT=(), PN=(), center=None, km=6, 
         yaw = math.atan2(ax_[0], ax_[1]); yaw = yaw if math.cos(yaw) >= 0 else yaw + math.pi   # nhìn dọc chiều dài vùng, camera phía nam
         emin = float(max(0, np.percentile(E1, 1)))
         json.dump({'G': 256, 'size': size, 'elev': E1.round(1).flatten().tolist(), 'G2': 256, 'size2': size * 16, 'elev2': E2.round(1).flatten().tolist(),
-                   'rings': rings, 'rred': rred, 'rdash': rdash, 'routes': rts, 'pins': pns, 'areas': ars, 'borders': bds, 'dur': dur, 'ctr': [u0, v0], 'name': name, 'kicker': kick, 'sub': sub or '', 'emin': emin, 'yaw': yaw, 'td': td, 'frings': frings, 'fctr': fctr, 'fname': fname, 'fkick': fkick, 'fsub': FSUB or '', 'tf': (TF - a) if FK else 0, 'rise': [x - a for x in RISE] if (FK and RISE) else None, 'fit': list(FIT) if FIT else [640, 520], 'orbit': ORB, 'fade': (FADE - a) if FADE else None}, open(os.path.join(jd, 'data.json'), 'w'))
+                   'rings': rings, 'rdash': rdash, 'routes': rts, 'pins': pns, 'areas': ars, 'borders': bds, 'dur': dur, 'ctr': [u0, v0], 'name': name, 'kicker': kick, 'sub': sub or '', 'emin': emin, 'yaw': yaw, 'td': td, 'frings': frings, 'fctr': fctr, 'fname': fname, 'fkick': fkick, 'fsub': FSUB or '', 'tf': (TF - a) if FK else 0, 'rise': [x - a for x in RISE] if (FK and RISE) else None, 'fit': list(FIT) if FIT else [640, 520], 'orbit': ORB, 'fade': (FADE - a) if FADE else None}, open(os.path.join(jd, 'data.json'), 'w'))
         open(os.path.join(jd, 'index.html'), 'w', encoding='utf-8').write(_pal(S3D_HTML).replace('</head>', NHAN_CSS.get(NHAN['k'], '') + SUB_SM + '</head>', 1)); open(os.path.join(T_DIR, 's3d.mjs'), 'w').write(S3D_MJS)
         nm = os.path.join(jd, 'node_modules'); os.path.exists(nm) or os.symlink(_three(), nm)
         fp = os.path.join(T_DIR, 'LPVDisplay-Black.ttf')
         if not os.path.exists(fp): lpv_css()
         if os.path.exists(fp): shutil.copy(fp, os.path.join(jd, 'LPV.ttf'))
-        r_ = subprocess.run(['node', os.path.join(T_DIR, 's3d.mjs'), jd, str(N)], capture_output=True, text=True)
-        if not os.path.exists(os.path.join(jd, 'done')): sys.exit('✖ dựng bản đồ 3D lỗi: ' + (r_.stderr or r_.stdout)[-600:])
+        _s3d_run(jd, N)   # 03/12/2026: dựng song song (tối đa S3D_PAR bản đồ một lúc), chờ xong trước bước phụ đề
     rel = os.path.relpath(jd, os.path.join(root, 'build')) if DA_ else jd
     html = (f'<div class="vc" data-mg="ranh3d" id="{i}" style="left:0;top:0;width:720px;height:1280px;z-index:7;overflow:hidden;background:#0b1016">'
             f'<img class="s3" data-seq="{rel}/%04d.jpg" data-f="0" src="{rel}/0000.jpg" style="position:absolute;left:0;top:0;width:720px;height:1280px"/>'
@@ -928,11 +960,6 @@ def _sat3d(i, a, b, D, ks, t_draw, label, sub, RT=(), PN=(), center=None, km=6, 
             if not o.get('gold'): cine.sfx(t - .05, 'ranh')
     return html, js, [(a, 'whoosh')] + [(t, 'pop') for _, _, t in PN]
 
-# ---------- STORYBOARD trước khi dựng (anh yêu cầu 26/11/2026, giống realcut) ----------
-#   vc.py duong DA "QL.14" "<xã>" [km] → DA/osm/QL.14.json: tuyến OSM thật quanh xã (bỏ tuyến tránh) · scenes.py: P.tuyen("QL.14")
-#   vc.py sb DA              → ĐÃ BỎ (29/11/2026): thay bằng vc.py nhap DA (bản nháp 540p gửi anh duyệt trước khi xuất)
-#   vc.py sb DA --read FILE  → so bản anh sửa với bản gốc, in ô đã đổi + cột ANH SỬA → sửa scenes.py/subs.py rồi mới build
-SB_COLS = ['CẢNH', 'GIÂY', 'LỜI ANH NÓI', 'LOẠI CẢNH', 'NỘI DUNG HÌNH', 'CHỮ NHẤN (PHỤ ĐỀ)', 'HIỆU ỨNG / ÂM', 'ẢNH', 'ANH SỬA']
 def sb(DA, *a):   # ĐÃ BỎ 29/11/2026 — anh thay storyboard bằng bản nháp 540p
     sys.exit('✖ storyboard đã bỏ (anh 29/11/2026) — dựng rồi gửi nháp: vc.py build DA → vc.py nhap DA')
 # ---------- MÀU NHŨ cho tên địa danh + viền bản đồ + chữ kêu gọi cuối (anh 27/11: so vàng nhũ / sâm panh / vàng hồng) ----------
@@ -941,13 +968,10 @@ GOLD_BASE = dict(grad="linear-gradient(100deg,#7a5a24 0%,#c9a25a 14%,#f6e2a2 24%
                  k3="glow:mk(14,0xC9A25A,.35),core:mk(4.5,0xF6E2A2,1),hot:mk(7,0xFFF1C2,.85)", k4="o.glow.material.opacity=.28+.12*Math.sin(t*5)")
 PAL = {
     'nhu': GOLD_BASE,
-    'sampanh': dict(f=GOLD_BASE['f'], grad="linear-gradient(100deg,#7b6a4c 0%,#c9b58c 14%,#f1e6cb 24%,#fffbf2 28%,#ddcca6 38%,#8e7a57 52%,#e8d9b7 64%,#fff7e6 70%,#bca77d 82%,#6c5b3d 100%)",
-                    sh="rgba(58,46,26,.95)", c0="c0=[.56,.48,.34],c1=[1,.97,.88]", glow="0xD8C8A0", hot="0xFFF8E6", fcore="0xF3EAD3"),
     'xuoc': dict(GOLD_BASE, c0="c0=[.50,.35,.13],c1=[.98,.85,.56]",   # chữ vàng nhũ + ranh giới VÀNG XƯỚC: dải kim loại mảnh, mép vàng sẫm, lõi sáng có vân xước mịn
                  f="const f=Math.min(1,Math.max(0,.55+.15*Math.sin(acc/(S*.02))+.3*Math.sin(acc/(S*.0009)+1.3)+.2*Math.sin(acc/(S*.00037)+.4)));",
                  k1="glow:(g=>(g.renderOrder=4,g))(mk(10.5,0x5E431A,.95)),core,hot:mk(4.6,0xFFE6B0,.9)", k2="const core=mk(5.2,0xffffff,1);",
                  k3="glow:(g=>(g.renderOrder=4,g))(mk(7,0x5E431A,.95)),core:mk(3.2,0xE2C27E,1),hot:mk(3.5,0xFFE6B0,.9)", k4="o.glow.material.opacity=.95"),
-    'hong': dict(f=GOLD_BASE['f'], grad="linear-gradient(100deg,#7a4034 0%,#c47f6c 14%,#f6cfc2 24%,#fff3ee 28%,#dda08c 38%,#8f4f40 52%,#eab4a2 64%,#ffe6dc 70%,#b8725f 82%,#683629 100%)", sh="rgba(78,34,26,.95)", c0="c0=[.55,.30,.24],c1=[1,.88,.82]", glow="0xC98A78", hot="0xFFE8E0", fcore="0xF3C9BC"),
 }
 MAU = {'k': 'xuoc'}   # anh chốt 27/11: chữ vàng nhũ + ranh giới VÀNG XƯỚC
 def _pal(txt):
@@ -966,7 +990,7 @@ NHAN_CSS = {'nang': '<style>#lab .n,#lab .k,#lab .s,.foil,.pc{background-image:l
                      'filter:drop-shadow(0 0 1.6px rgba(0,0,0,1)) drop-shadow(0 2px 0 rgba(0,0,0,.95)) drop-shadow(0 8px 16px rgba(0,0,0,.85))!important}#lab .k,#lab .s{background:#FFE08A!important;-webkit-background-clip:text!important;background-clip:text!important}</style>'}
 def nhan(k='trang'):   # P.nhan('trang'|'nhu') — màu chữ TÊN ĐỊA DANH trên bản đồ 3D (anh 01/12: vàng nhũ chìm trên ảnh vệ tinh → trắng sáng viền tối)
     NHAN['k'] = k
-def mau(k='nhu'):   # P.mau('nhu'|'sampanh'|'hong') đầu scenes.py — màu nhũ tên địa danh, viền bản đồ, chữ kêu gọi cuối
+def mau(k='xuoc'):   # P.mau('nhu'|'xuoc') đầu scenes.py (mặc định 'xuoc') — màu nhũ tên địa danh, viền bản đồ, chữ kêu gọi cuối
     global FOIL
     MAU['k'] = k; FOIL = _pal(FOIL0)
 # ---------- bộ phong cách (tự xoay theo video) + cảnh mẫu 1 dòng ----------
@@ -1132,7 +1156,7 @@ def tuyen(ref, lab_at=None):   # trong scenes.py: routes=[('QUỐC LỘ 14', P.t
     r = {'line': [tuple(p) for p in json.load(open(f))]}
     if lab_at: r['lab_at'] = lab_at
     return r
-PIPMAP = [True]   # anh 02/12/2026: P.pipmap(False) → mọi bản đồ không hiện khung người nói nhỏ, bản đồ to nhất có thể
+PIPMAP = [False]   # anh 03/12/2026: MẶC ĐỊNH bản đồ không khung người nói, to nhất có thể · P.pipmap(True) hoặc P.sat(..., pip=True) để hiện lại
 def pipmap(on=True): PIPMAP[0] = bool(on)
 FIT_NOPIP = (700, 760, 520, 360)   # (rộng, cao, y tâm, x tâm) khi không có khung người nói: gần kín vùng an toàn (y ≈ 140–900), căn giữa ngang
 def sat(a, b, names=(), pip=None, **kw):   # bản đồ vệ tinh: xã/phường · routes · pins · pip=False: bỏ khung người nói, bản đồ to nhất
@@ -1278,6 +1302,7 @@ def finish():
                 fx, fy = SP['faces'][who(t)]; L = max(0, min(220, fx * 720 - 250)) * .348; Tp = max(0, min(740, fy * 1280 - 250)) * .348
                 V.J.append(f"tl.set('#pipImg',{{left:{-L:.1f},top:{-Tp:.1f}}},{max(0, t - .02):.2f});")
     json.dump([[n, a, b] for n, a, b in V.LAYOUT], open(os.path.join(DA_, 'layout.json'), 'w'))
+    _s3d_wait()
     _nen_bd()
     _wm_html()
     V.H.append('<style id="phude">' + font_css() + lpv_css() + CSS + KW_CSS + ''.join(KCSS.replace('#K', '#' + k) for k in KIN) + ''.join(EXTRA) + '</style>')
