@@ -2310,16 +2310,37 @@ def xuatkhau(i, a, b, t0, value='', unit='triệu USD', item='', kicker='XUẤT 
     return _out(i, a, b, 'r_xuatkhau', s, j), j, [(t0, 'rumble'), (t0 + .6, 'riser')] + ([(t0 + .5, 'count')] if value else [])
 
 
+
+def _tiendefs(i):   # defs dùng chung cho cọc tiền 500.000 (ảnh mặt trước thật)
+    import os, base64
+    img = os.path.expanduser('~/.vucut/repo/engine/assets/tien/500000.jpg')
+    b64 = base64.b64encode(open(img, 'rb').read()).decode()
+    return (f'<image id="{i}im" href="data:image/jpeg;base64,{b64}" width="260" height="110" preserveAspectRatio="none"/>'
+            + _lg(f'{i}nl', 'hsl(158,42%,76%)', 'hsl(165,35%,52%)') + _lg(f'{i}nr', 'hsl(162,35%,58%)', 'hsl(170,35%,34%)') + _lg(f'{i}bd', 'hsl(42,40%,96%)', 'hsl(38,30%,78%)', 1, 0))
+def _coc(i, I, x0, y0, z, w=2.2, d=.93, h=.42, cls=''):   # 1 cọc tiền 500.000 iso: mặt trên ảnh thật + mép giấy xếp lớp + đai giấy
+    W, H = 260, 110
+    L_ = [I(x0, y0 + d, z), I(x0 + w, y0 + d, z), I(x0 + w, y0 + d, z + h), I(x0, y0 + d, z + h)]
+    R_ = [I(x0 + w, y0, z), I(x0 + w, y0 + d, z), I(x0 + w, y0 + d, z + h), I(x0 + w, y0, z + h)]
+    ed = ''.join(f'<path d="M{_pt([I(x0, y0 + d, z + h * q / 8), I(x0 + w, y0 + d, z + h * q / 8), I(x0 + w, y0, z + h * q / 8)])}" fill="none" stroke="hsl(150,45%,90%)" stroke-opacity=".6" stroke-width=".8"/>' for q in range(1, 8))
+    bx = 128 / W * w; bw = 30 / W * w
+    bandL = [I(x0 + bx, y0 + d, z), I(x0 + bx + bw, y0 + d, z), I(x0 + bx + bw, y0 + d, z + h), I(x0 + bx, y0 + d, z + h)]
+    O, X, Y = I(x0, y0, z + h), I(x0 + w, y0, z + h), I(x0, y0 + d, z + h)
+    m = f'matrix({(X[0] - O[0]) / W:.4f} {(X[1] - O[1]) / W:.4f} {(Y[0] - O[0]) / H:.4f} {(Y[1] - O[1]) / H:.4f} {O[0]:.1f} {O[1]:.1f})'
+    return (f'<g class="{cls}"><polygon points="{_pt(L_)}" fill="url(#{i}nl)"/><polygon points="{_pt(R_)}" fill="url(#{i}nr)"/>{ed}<polygon points="{_pt(bandL)}" fill="hsl(40,35%,86%)"/>'
+            f'<g transform="{m}"><use href="#{i}im"/><rect x="128" y="-1" width="30" height="{H + 2}" fill="url(#{i}bd)"/></g>'
+            f'<path d="M{_pt([L_[3], L_[2], R_[3]])}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.1"/></g>')
+
 def thunhap(i, a, b, t0, value='', unit='triệu đồng', kicker='THU NHẬP', title='', source=''):
-    """thu nhập bình quân: 3 người đứng cạnh các cột tiền giấy cao dần, ví vàng; value = mức thu nhập (chỉ khi lời có)"""
+    """thu nhập bình quân: 3 người đứng cạnh các xấp tiền 500.000 cao dần, ví vàng; value = mức thu nhập (chỉ khi lời có)"""
     Y = 610; sn, jn = _qnum(i, value, unit, 300 if not title else 360, t0 + .4)
-    s = _qhead(i, kicker, title, _lg(f'{i}bl', 'hsl(150,40%,55%)', 'hsl(150,45%,30%)', 1, 0)) + sn
+    s = _qhead(i, kicker, title, _tiendefs(i)) + sn   # anh 03/12/2026: cột = xấp tiền 500.000 thật thay khối xanh
     s += f'<ellipse cx="360" cy="{Y + 6}" rx="300" ry="20" fill="#000" opacity=".45" filter="url(#{i}sf)"/>'
     for k in range(3):
         x = 150 + k * 180; h = 70 + k * 60
         s += _person(x - 40, Y, 1.25, ('hsl(210,55%,45%)', 'hsl(28,80%,52%)', 'hsl(150,45%,40%)')[k], False, f'p{k}')
-        s += f'<g class="b{k}">' + ''.join(f'<rect x="{x}" y="{Y - (q + 1) * 10:.0f}" width="70" height="9" rx="2" fill="url(#{i}bl)" stroke="hsl(150,40%,24%)" stroke-width=".8"/>' for q in range(h // 10)) + '</g>'
-    s += _qarrow(110, Y - 140, 620, Y - 290, GOLD, 4, 'ar') + _note(source)
+        Ik = _iso(x + 30, Y - 22, 30)
+        s += f'<g class="b{k}">' + ''.join(_coc(i, Ik, -1.1, -.46, q * .42) for q in range((5, 10, 15)[k])) + '</g>'
+    s += _qarrow(110, Y - 130, 640, Y - 248, GOLD, 4, 'ar') + _note(source)
     j = _vis(i, a, b) + _headj(i, a, title) + [_qpop(i, f'p{k}', a + .1 + k * .1, .4) for k in range(3)] + [_qgrow(i, f'b{k}', t0 + k * .2, .7) for k in range(3)]
     j += [_qdraw(i, 'ar path', t0 + .7, 540, .7), _qfade(i, 'ar polygon', t0 + 1.3, .2)] + jn
     return _out(i, a, b, 'r_thunhap', s, j), j, [(t0, 'tick'), (t0 + .7, 'riser')] + ([(t0 + .4, 'count')] if value else [])
