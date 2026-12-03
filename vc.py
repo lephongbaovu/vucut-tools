@@ -68,6 +68,12 @@ def _wm_html():   # watermark chung với realcut: tên anh Vũ, Cinzel, trôi c
     V.J.append("tl.set('#wmk',{xPercent:-50,yPercent:-50,x:0,y:0},0);"
                f"tl.fromTo('#wmk',{{x:-194}},{{x:194,duration:13,ease:'sine.inOut',repeat:{rx},yoyo:true}},0);"
                f"tl.fromTo('#wmk',{{y:-218}},{{y:218,duration:18.5,ease:'sine.inOut',repeat:{ry},yoyo:true}},0);")
+    if WM.get('dohoa', False) is False:   # anh 03/12/2026: cảnh đồ hoạ (nền thương hiệu, R.NBD) KHÔNG hiện watermark
+        mg = []
+        for a, b in sorted(R().NBD):
+            if mg and a <= mg[-1][1] + .02: mg[-1][1] = max(mg[-1][1], b)
+            else: mg.append([a, b])
+        for a, b in mg: V.J.append(f"tl.set('#wmk',{{autoAlpha:0}},{a:.2f});tl.set('#wmk',{{autoAlpha:1}},{b:.2f});")
 
 # ---------- NỀN THƯƠNG HIỆU: bản đồ Đắk Lắk dập chìm (anh Vũ duyệt 28/11/2026 — mặc định mọi cảnh đồ hoạ) ----------
 NEN_BD = {'on': True}
@@ -695,15 +701,15 @@ void main(){vUv=uv;vec4 mvPosition=modelViewMatrix*vec4(position,1.);gl_Position
 const U={tex:{value:await ld('sat.jpg')},mask:{value:await L.loadAsync('mask.png')},mask2:{value:await L.loadAsync(D.frings&&D.frings.length?'mask2.png':'mask.png')},sw:{value:1},dim:{value:0},fogColor:{value:sc.fog.color},fogNear:{value:1},fogFar:{value:2}};
 const mat=new THREE.ShaderMaterial({uniforms:U,fog:true,transparent:true,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,vertexShader:VS,fragmentShader:`uniform sampler2D tex,mask,mask2;uniform float dim,sw;varying vec2 vUv;
 #include <fog_pars_fragment>
-void main(){vec3 c=texture2D(tex,vUv).rgb;float m=mix(texture2D(mask2,vUv).r,texture2D(mask,vUv).r,sw);c*=mix(1.,mix(.3,1.15,m),dim);c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.+.25*m*dim);
-c=mix(c,vec3(dot(c,vec3(.3,.59,.11))),dim*(1.-m)*.6);vec2 e=min(vUv,1.-vUv);gl_FragColor=vec4(c,smoothstep(0.,.12,min(e.x,e.y)));
+void main(){vec3 c=texture2D(tex,vUv).rgb;float m=mix(texture2D(mask2,vUv).r,texture2D(mask,vUv).r,sw);c=mix(c,c*vec3(1.,.48,.42)+vec3(.17,.0,.0),m*dim*.58);
+vec2 e=min(vUv,1.-vUv);gl_FragColor=vec4(c,smoothstep(0.,.12,min(e.x,e.y)));
 #include <colorspace_fragment>
 #include <fog_fragment>
 }`});const md=new THREE.Mesh(plane(S,G,hAt,0),mat);md.renderOrder=2;sc.add(md);
 const S2=D.size2/1000;const UW={tex:{value:await ld('satw.jpg')},dim:{value:0},fogColor:{value:sc.fog.color},fogNear:{value:1},fogFar:{value:2}};
 const matw=new THREE.ShaderMaterial({uniforms:UW,fog:true,vertexShader:VS,fragmentShader:`uniform sampler2D tex;uniform float dim;varying vec2 vUv;
 #include <fog_pars_fragment>
-void main(){vec3 c=texture2D(tex,vUv).rgb;c*=mix(1.,.3,dim);c=mix(c,vec3(dot(c,vec3(.3,.59,.11))),dim*.6);gl_FragColor=vec4(c,1.);
+void main(){vec3 c=texture2D(tex,vUv).rgb;gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 #include <fog_fragment>
 }`});const mw=new THREE.Mesh(plane(S2,D.G2,(u,v)=>h2(u,v),-S*.0037),matw);mw.renderOrder=1;sc.add(mw);
@@ -848,7 +854,7 @@ def _sat3d(i, a, b, D, ks, t_draw, label, sub, RT=(), PN=(), center=None, km=6, 
     if ks: name = label or (('TỈNH ' if ks[0] == '__tinh' else '') + D[ks[0]]['ten'].upper() if one else ' · '.join(D[k]['ten'].upper() for k in ks))
     else: name, sub = (label or sub or ''), ''
     dur = b - a; td = t_draw - a; N = int(math.ceil(dur * 30)) + 1
-    key = hashlib.md5(json.dumps([ks, round(dur, 2), round(td, 2), name, kick, sub, [(lb, ln, round(t - a, 2)) for lb, ln, t in RT], [(lb, p, round(t - a, 2)) for lb, p, t in PN], AR, BK, list(RTO), list(RED), list(DASH), 'v27' + MAU['k'] + NHAN['k'] + json.dumps(PAL[MAU['k']], sort_keys=True), FK, TF and round(TF - a, 2), RISE and [round(x - a, 2) for x in RISE], FSUB] + ([list(FIT)] if FIT else []) + ([ORB] if ORB else []) + ([round(FADE - a, 2)] if FADE else [])).encode()).hexdigest()[:10]
+    key = hashlib.md5(json.dumps([ks, round(dur, 2), round(td, 2), name, kick, sub, [(lb, ln, round(t - a, 2)) for lb, ln, t in RT], [(lb, p, round(t - a, 2)) for lb, p, t in PN], AR, BK, list(RTO), list(RED), list(DASH), 'v29' + MAU['k'] + NHAN['k'] + json.dumps(PAL[MAU['k']], sort_keys=True), FK, TF and round(TF - a, 2), RISE and [round(x - a, 2) for x in RISE], FSUB] + ([list(FIT)] if FIT else []) + ([ORB] if ORB else []) + ([round(FADE - a, 2)] if FADE else [])).encode()).hexdigest()[:10]
     root = DA_ or HOME; jd = os.path.join(root, 's3d', key)
     if not os.path.exists(os.path.join(jd, 'done')):
         os.makedirs(jd, exist_ok=True); print(f'  · dựng bản đồ 3D {name} ({N} khung, ~{N * .45:.0f} s)…')
@@ -939,7 +945,7 @@ PAL = {
                     sh="rgba(58,46,26,.95)", c0="c0=[.56,.48,.34],c1=[1,.97,.88]", glow="0xD8C8A0", hot="0xFFF8E6", fcore="0xF3EAD3"),
     'xuoc': dict(GOLD_BASE, c0="c0=[.50,.35,.13],c1=[.98,.85,.56]",   # chữ vàng nhũ + ranh giới VÀNG XƯỚC: dải kim loại mảnh, mép vàng sẫm, lõi sáng có vân xước mịn
                  f="const f=Math.min(1,Math.max(0,.55+.15*Math.sin(acc/(S*.02))+.3*Math.sin(acc/(S*.0009)+1.3)+.2*Math.sin(acc/(S*.00037)+.4)));",
-                 k1="glow:(g=>(g.renderOrder=4,g))(mk(7.5,0x5E431A,.95)),core,hot:mk(3.5,0xFFE6B0,.9)", k2="const core=mk(3.4,0xffffff,1);",
+                 k1="glow:(g=>(g.renderOrder=4,g))(mk(10.5,0x5E431A,.95)),core,hot:mk(4.6,0xFFE6B0,.9)", k2="const core=mk(5.2,0xffffff,1);",
                  k3="glow:(g=>(g.renderOrder=4,g))(mk(7,0x5E431A,.95)),core:mk(3.2,0xE2C27E,1),hot:mk(3.5,0xFFE6B0,.9)", k4="o.glow.material.opacity=.95"),
     'hong': dict(f=GOLD_BASE['f'], grad="linear-gradient(100deg,#7a4034 0%,#c47f6c 14%,#f6cfc2 24%,#fff3ee 28%,#dda08c 38%,#8f4f40 52%,#eab4a2 64%,#ffe6dc 70%,#b8725f 82%,#683629 100%)", sh="rgba(78,34,26,.95)", c0="c0=[.55,.30,.24],c1=[1,.88,.82]", glow="0xC98A78", hot="0xFFE8E0", fcore="0xF3C9BC"),
 }
