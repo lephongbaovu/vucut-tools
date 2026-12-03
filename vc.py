@@ -544,8 +544,13 @@ def ranh(*q):   # vc.py ranh [tên…] → tải dữ liệu (lần đầu ~1–
 TINH_ALIAS = ('dak lak', 'tinh dak lak', 'tinh', 'ca tinh', 'toan tinh')
 VUNG = {}   # vùng tự khai báo (khu kinh tế, khu quy hoạch…) dùng như 1 xã trong P.sat — P.vung(...)
 S3D_PAR = max(1, min(3, os.cpu_count() or 1)); S3D_Q = []
+DIAHINH = {'ex': 3.0, 'bong': .7, 'nghieng': 50}   # anh 03/12/2026: địa hình 3D rõ cao độ — ex = phóng đại độ cao, bong = bóng đổ sườn núi 0–1, nghieng = độ nghiêng camera cuối (89 - x độ)
+def diahinh(ex=None, bong=None, nghieng=None):   # P.diahinh(ex=, bong=, nghieng=) đổi cho 1 video
+    for k, v in (('ex', ex), ('bong', bong), ('nghieng', nghieng)):
+        if v is not None: DIAHINH[k] = v
+def _s3d_html(): return S3D_HTML.replace('__EX__', str(DIAHINH['ex'])).replace('__BONG__', str(DIAHINH['bong'])).replace('__NGHIENG__', str(DIAHINH['nghieng']))
 def _tpl_v():   # khoá bộ đệm bản đồ tự đổi khi mẫu dựng 3D đổi — không cần tăng số phiên bản tay (03/12/2026)
-    import hashlib; return 't' + hashlib.md5((S3D_HTML + S3D_MJS + SUB_SM).encode()).hexdigest()[:8]
+    import hashlib; return 't' + hashlib.md5((_s3d_html() + S3D_MJS + SUB_SM).encode()).hexdigest()[:8]
 def _s3d_run(jd, N):
     while len([p for p, _ in S3D_Q if p.poll() is None]) >= S3D_PAR: time.sleep(.5)
     S3D_Q.append((subprocess.Popen(['node', os.path.join(T_DIR, 's3d.mjs'), jd, str(N)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True), jd))
@@ -718,31 +723,31 @@ S3D_HTML = r"""<!doctype html><html><head><meta charset="utf-8"><style>
 import * as THREE from 'three';import {Line2} from 'three/addons/lines/Line2.js';import {LineGeometry} from 'three/addons/lines/LineGeometry.js';import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
 const D=await (await fetch('data.json')).json();const nm=document.getElementById('nm');nm.textContent=D.name;nm.style.fontSize=Math.min(58,600/(D.name.length*.62))+'px';
 document.getElementById('kk').textContent=D.kicker;{const ss=document.getElementById('ss');if(D.sub&&D.sub[0]==='*'){ss.classList.add('sm');ss.textContent=D.sub}else ss.textContent=D.sub}
-const W=720,H=1280,S=D.size/1000,G=D.G,EX=1.8,emin=D.emin;
+const W=720,H=1280,S=D.size/1000,G=D.G,EX=__EX__,BONG=__BONG__,emin=D.emin;
 const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);r.setPixelRatio(1);document.body.prepend(r.domElement);r.outputColorSpace=THREE.SRGBColorSpace;
 const sc=new THREE.Scene();sc.background=new THREE.Color(0x0b1016);sc.fog=new THREE.Fog(0x0b1016,60,140);const cam=new THREE.PerspectiveCamera(38,W/H,S*.001,S*10);
 function mkH(E,G){return (u,v)=>{const x=Math.min(G-1.001,Math.max(0,u*(G-1))),y=Math.min(G-1.001,Math.max(0,v*(G-1)));const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,e=(a,b)=>Math.max(emin,E[b*G+a]);
  return ((e(i,j)*(1-fx)+e(i+1,j)*fx)*(1-fy)+(e(i,j+1)*(1-fx)+e(i+1,j+1)*fx)*fy-emin)/1000*EX}}
 const hAt=mkH(D.elev,G),h2=mkH(D.elev2,D.G2);
-function plane(Sz,Gn,hf,dz){const g=new THREE.PlaneGeometry(Sz,Sz,Gn-1,Gn-1);g.rotateX(-Math.PI/2);const p=g.attributes.position;for(let k=0;k<p.count;k++){p.setY(k,hf(p.getX(k)/Sz+.5,p.getZ(k)/Sz+.5)+dz)}return g}
+function plane(Sz,Gn,hf,dz){const g=new THREE.PlaneGeometry(Sz,Sz,Gn-1,Gn-1);g.rotateX(-Math.PI/2);const p=g.attributes.position;const sh=new Float32Array(p.count);const du=1/(Gn-1),Lx=-.5,Ly=.62,Lz=-.6,Ln=Math.hypot(Lx,Ly,Lz);for(let k=0;k<p.count;k++){const u=p.getX(k)/Sz+.5,v=p.getZ(k)/Sz+.5;p.setY(k,hf(u,v)+dz);const dx=(hf(u+du,v)-hf(u-du,v))/(2*du*Sz),dz_=(hf(u,v+du)-hf(u,v-du))/(2*du*Sz);const nl=Math.hypot(dx,1,dz_);const l=(-dx*Lx+Ly-dz_*Lz)/(nl*Ln)/(Ly/Ln);sh[k]=Math.min(1.35,Math.max(.45,1+BONG*(l-1)))}g.setAttribute('sh',new THREE.BufferAttribute(sh,1));return g}   // bóng đổ địa hình (hillshade) — anh 03/12/2026
 const L=new THREE.TextureLoader();const ld=async f=>{const t=await L.loadAsync(f);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t};
-const VS=`varying vec2 vUv;
+const VS=`varying vec2 vUv;attribute float sh;varying float vSh;
 #include <fog_pars_vertex>
-void main(){vUv=uv;vec4 mvPosition=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;
+void main(){vUv=uv;vSh=sh;vec4 mvPosition=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;
 #include <fog_vertex>
 }`;
 const U={tex:{value:await ld('sat.jpg')},mask:{value:await L.loadAsync('mask.png')},mask2:{value:await L.loadAsync(D.frings&&D.frings.length?'mask2.png':'mask.png')},sw:{value:1},dim:{value:0},fogColor:{value:sc.fog.color},fogNear:{value:1},fogFar:{value:2}};
-const mat=new THREE.ShaderMaterial({uniforms:U,fog:true,transparent:true,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,vertexShader:VS,fragmentShader:`uniform sampler2D tex,mask,mask2;uniform float dim,sw;varying vec2 vUv;
+const mat=new THREE.ShaderMaterial({uniforms:U,fog:true,transparent:true,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,vertexShader:VS,fragmentShader:`uniform sampler2D tex,mask,mask2;uniform float dim,sw;varying vec2 vUv;varying float vSh;
 #include <fog_pars_fragment>
-void main(){vec3 c=texture2D(tex,vUv).rgb;float m=mix(texture2D(mask2,vUv).r,texture2D(mask,vUv).r,sw);c=mix(c,c*vec3(1.,.48,.42)+vec3(.17,.0,.0),m*dim*.58);
+void main(){vec3 c=texture2D(tex,vUv).rgb*vSh;float m=mix(texture2D(mask2,vUv).r,texture2D(mask,vUv).r,sw);c=mix(c,c*vec3(1.,.48,.42)+vec3(.17,.0,.0),m*dim*.58);
 vec2 e=min(vUv,1.-vUv);gl_FragColor=vec4(c,smoothstep(0.,.12,min(e.x,e.y)));
 #include <colorspace_fragment>
 #include <fog_fragment>
 }`});const md=new THREE.Mesh(plane(S,G,hAt,0),mat);md.renderOrder=2;sc.add(md);
 const S2=D.size2/1000;const UW={tex:{value:await ld('satw.jpg')},dim:{value:0},fogColor:{value:sc.fog.color},fogNear:{value:1},fogFar:{value:2}};
-const matw=new THREE.ShaderMaterial({uniforms:UW,fog:true,vertexShader:VS,fragmentShader:`uniform sampler2D tex;uniform float dim;varying vec2 vUv;
+const matw=new THREE.ShaderMaterial({uniforms:UW,fog:true,vertexShader:VS,fragmentShader:`uniform sampler2D tex;uniform float dim;varying vec2 vUv;varying float vSh;
 #include <fog_pars_fragment>
-void main(){vec3 c=texture2D(tex,vUv).rgb;gl_FragColor=vec4(c,1.);
+void main(){vec3 c=texture2D(tex,vUv).rgb*vSh;gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 #include <fog_fragment>
 }`});const mw=new THREE.Mesh(plane(S2,D.G2,(u,v)=>h2(u,v),-S*.0037),matw);mw.renderOrder=1;sc.add(mw);
@@ -772,13 +777,13 @@ const E=x=>x<0?0:x>1?1:x*x*(3-2*x),io=x=>x<0?0:x>1?1:1-Math.pow(1-x,3);const TD=
 const FP=[];for(const o of lines)for(let k=0;k<o.pts.length;k+=3)FP.push(new THREE.Vector3(o.pts[k],o.pts[k+1],o.pts[k+2]));
 for(const Q of (D.routes||[]))if(!Q.nofit)for(const[u,v]of Q.pts)FP.push(new THREE.Vector3((u-.5)*S,hAt(u,v),(v-.5)*S));for(const o of PNS)FP.push(o.v);
 let FM=1,OX=0,OY=0;const DUR=D.dur||6;
-function setCam(t,m,ox,oy,c=ctr,tz=TZ){const a=io(t/tz);const dist=S*m*(1.75-.45*a);const pitch=(89-43*a)*Math.PI/180;const yaw=D.yaw+(t-DUR/2)*(D.orbit||1.2)*Math.PI/180;
+function setCam(t,m,ox,oy,c=ctr,tz=TZ){const a=io(t/tz);const dist=S*m*(1.75-.45*a);const pitch=(89-__NGHIENG__*a)*Math.PI/180;const yaw=D.yaw+(t-DUR/2)*(D.orbit||1.2)*Math.PI/180;
  sc.fog.near=dist*1.15;sc.fog.far=dist*2.8;cam.far=dist*4;cam.clearViewOffset();if(ox||oy)cam.setViewOffset(W,H,ox*a,oy*a,W,H);cam.updateProjectionMatrix();
  cam.position.set(c.x+dist*Math.cos(pitch)*Math.sin(yaw),c.y+dist*Math.sin(pitch),c.z+dist*Math.cos(pitch)*Math.cos(yaw));cam.lookAt(c);cam.updateMatrixWorld();return a}
 function bb(t,m,c=ctr,PP=FP,tz=TZ){setCam(t,m,0,0,c,tz);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const v of PP){const p=v.clone().project(cam);const x=(p.x+1)/2*W,y=(1-p.y)/2*H;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}return[x0,y0,x1,y1]}
-if(FP.length){const ts=D.rise?[D.rise[1],(D.rise[1]+DUR)/2,DUR-.1]:[Math.max(TZ,DUR*.35),Math.max(TZ,DUR*.65),Math.max(TZ,DUR-.1)];const big=m=>{let w=0,h=0;for(const t of ts){const q=bb(t,m);w=Math.max(w,q[2]-q[0]);h=Math.max(h,q[3]-q[1])}return Math.max(w/D.fit[0],h/D.fit[1])};
+if(FP.length){const ts=D.rise?[D.rise[1],(D.rise[1]+DUR)/2,DUR-.1]:(D.fit&&D.fit[3]?[.2,.5,.8,1,1.3,1.6,1.9].map(f=>Math.min(DUR-.05,Math.max(TZ*.6,DUR*f/1.9))):[Math.max(TZ,DUR*.35),Math.max(TZ,DUR*.65),Math.max(TZ,DUR-.1)]);const U_=m=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const t of ts){const q=bb(t,m);x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[2]);y1=Math.max(y1,q[3])}return[x0,y0,x1,y1]};const big=m=>{const q=U_(m);return Math.max((q[2]-q[0])/D.fit[0],(q[3]-q[1])/D.fit[1])};
  for(let it=0;it<40;it++){const k=big(FM);if(Math.abs(k-1)<.015)break;FM*=Math.pow(k,.85)}
- let cx=0,cy=0;for(const t of ts){const q=bb(t,FM);cx+=(q[0]+q[2])/6;cy+=(q[1]+q[3])/6}OX=cx-(D.fit[3]||335);OY=cy-(D.fit[2]||405)}
+ const q_=U_(FM);OX=(q_[0]+q_[2])/2-(D.fit[3]||335);OY=(q_[1]+q_[3])/2-(D.fit[2]||405)}
 const TZf=Math.max(1.,Math.min(2.2,(D.tf||0)+.4));const ctrF=new THREE.Vector3((D.fctr[0]-.5)*S,hAt(D.fctr[0],D.fctr[1]),(D.fctr[1]-.5)*S);let FMf=1,OXf=0,OYf=0;
 if(D.rise&&FL.length){const FPf=[];for(const o of FL)for(let k=0;k<o.pts.length;k+=3)FPf.push(new THREE.Vector3(o.pts[k],o.pts[k+1],o.pts[k+2]));for(const o of PNS)FPf.push(o.v);const ts=[TZf,(TZf+D.rise[0])/2,D.rise[0]];
  const big=m=>{let w=0,h=0;for(const t of ts){const q=bb(t,m,ctrF,FPf,TZf);w=Math.max(w,q[2]-q[0]);h=Math.max(h,q[3]-q[1])}return Math.max(w/600,h/500)};
@@ -938,7 +943,7 @@ def _sat3d(i, a, b, D, ks, t_draw, label, sub, RT=(), PN=(), center=None, km=6, 
         emin = float(max(0, np.percentile(E1, 1)))
         json.dump({'G': 256, 'size': size, 'elev': E1.round(1).flatten().tolist(), 'G2': 256, 'size2': size * 16, 'elev2': E2.round(1).flatten().tolist(),
                    'rings': rings, 'rdash': rdash, 'routes': rts, 'pins': pns, 'areas': ars, 'borders': bds, 'dur': dur, 'ctr': [u0, v0], 'name': name, 'kicker': kick, 'sub': sub or '', 'emin': emin, 'yaw': yaw, 'td': td, 'frings': frings, 'fctr': fctr, 'fname': fname, 'fkick': fkick, 'fsub': FSUB or '', 'tf': (TF - a) if FK else 0, 'rise': [x - a for x in RISE] if (FK and RISE) else None, 'fit': list(FIT) if FIT else [640, 520], 'orbit': ORB, 'fade': (FADE - a) if FADE else None}, open(os.path.join(jd, 'data.json'), 'w'))
-        open(os.path.join(jd, 'index.html'), 'w', encoding='utf-8').write(_pal(S3D_HTML).replace('</head>', NHAN_CSS.get(NHAN['k'], '') + SUB_SM + '</head>', 1)); open(os.path.join(T_DIR, 's3d.mjs'), 'w').write(S3D_MJS)
+        open(os.path.join(jd, 'index.html'), 'w', encoding='utf-8').write(_pal(_s3d_html()).replace('</head>', NHAN_CSS.get(NHAN['k'], '') + SUB_SM + '</head>', 1)); open(os.path.join(T_DIR, 's3d.mjs'), 'w').write(S3D_MJS)
         nm = os.path.join(jd, 'node_modules'); os.path.exists(nm) or os.symlink(_three(), nm)
         fp = os.path.join(T_DIR, 'LPVDisplay-Black.ttf')
         if not os.path.exists(fp): lpv_css()
@@ -1158,7 +1163,7 @@ def tuyen(ref, lab_at=None):   # trong scenes.py: routes=[('QUỐC LỘ 14', P.t
     return r
 PIPMAP = [False]   # anh 03/12/2026: MẶC ĐỊNH bản đồ không khung người nói, to nhất có thể · P.pipmap(True) hoặc P.sat(..., pip=True) để hiện lại
 def pipmap(on=True): PIPMAP[0] = bool(on)
-FIT_NOPIP = (700, 760, 520, 360)   # (rộng, cao, y tâm, x tâm) khi không có khung người nói: gần kín vùng an toàn (y ≈ 140–900), căn giữa ngang
+FIT_NOPIP = (620, 680, 540, 360)   # (rộng, cao, y tâm, x tâm): ranh/tuyến/ghim nằm gọn vùng an toàn Reels/TikTok x 50–670, y 200–880 (anh 03/12/2026)
 def sat(a, b, names=(), pip=None, **kw):   # bản đồ vệ tinh: xã/phường · routes · pins · pip=False: bỏ khung người nói, bản đồ to nhất
     pip = PIPMAP[0] if pip is None else pip
     if not pip: kw.setdefault('fit', FIT_NOPIP)
