@@ -544,11 +544,16 @@ def ranh(*q):   # vc.py ranh [tên…] → tải dữ liệu (lần đầu ~1–
 TINH_ALIAS = ('dak lak', 'tinh dak lak', 'tinh', 'ca tinh', 'toan tinh')
 VUNG = {}   # vùng tự khai báo (khu kinh tế, khu quy hoạch…) dùng như 1 xã trong P.sat — P.vung(...)
 S3D_PAR = max(1, min(3, os.cpu_count() or 1)); S3D_Q = []
-DIAHINH = {'ex': 3.0, 'bong': .7, 'nghieng': 50}   # anh 03/12/2026: địa hình 3D rõ cao độ — ex = phóng đại độ cao, bong = bóng đổ sườn núi 0–1, nghieng = độ nghiêng camera cuối (89 - x độ)
+DIAHINH = {'ex': 3.0, 'bong': .7, 'nghieng': 50}
+VIEN = {'tuong': .1, 'bong': 8, 'sau': 1}   # anh chọn C 03/12/2026: tường sáng vàng 3D mọc dần theo nét vẽ + bóng đổ nổi khối   # kiểu viền ranh: tuong = bức tường sáng vàng dựng từ ranh (tỉ lệ cao/đường chéo vùng), bong = bóng đổ đen mềm dưới viền (độ rộng px)
+def ranh(tuong=None, bong=None, sau=None):
+    if sau is not None: VIEN['sau'] = sau
+    if tuong is not None: VIEN['tuong'] = tuong
+    if bong is not None: VIEN['bong'] = bong   # anh 03/12/2026: địa hình 3D rõ cao độ — ex = phóng đại độ cao, bong = bóng đổ sườn núi 0–1, nghieng = độ nghiêng camera cuối (89 - x độ)
 def diahinh(ex=None, bong=None, nghieng=None):   # P.diahinh(ex=, bong=, nghieng=) đổi cho 1 video
     for k, v in (('ex', ex), ('bong', bong), ('nghieng', nghieng)):
         if v is not None: DIAHINH[k] = v
-def _s3d_html(): return S3D_HTML.replace('__EX__', str(DIAHINH['ex'])).replace('__BONG__', str(DIAHINH['bong'])).replace('__NGHIENG__', str(DIAHINH['nghieng']))
+def _s3d_html(): return S3D_HTML.replace('__RANH__', json.dumps(VIEN)).replace('__EX__', str(DIAHINH['ex'])).replace('__BONG__', str(DIAHINH['bong'])).replace('__NGHIENG__', str(DIAHINH['nghieng']))
 def _tpl_v():   # khoá bộ đệm bản đồ tự đổi khi mẫu dựng 3D đổi — không cần tăng số phiên bản tay (03/12/2026)
     import hashlib; return 't' + hashlib.md5((_s3d_html() + S3D_MJS + SUB_SM).encode()).hexdigest()[:8]
 def _s3d_run(jd, N):
@@ -723,7 +728,7 @@ S3D_HTML = r"""<!doctype html><html><head><meta charset="utf-8"><style>
 import * as THREE from 'three';import {Line2} from 'three/addons/lines/Line2.js';import {LineGeometry} from 'three/addons/lines/LineGeometry.js';import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
 const D=await (await fetch('data.json')).json();const nm=document.getElementById('nm');nm.textContent=D.name;nm.style.fontSize=Math.min(58,600/(D.name.length*.62))+'px';
 document.getElementById('kk').textContent=D.kicker;{const ss=document.getElementById('ss');if(D.sub&&D.sub[0]==='*'){ss.classList.add('sm');ss.textContent=D.sub}else ss.textContent=D.sub}
-const W=720,H=1280,S=D.size/1000,G=D.G,EX=__EX__,BONG=__BONG__,emin=D.emin;
+const RANH=__RANH__;const W=720,H=1280,S=D.size/1000,G=D.G,EX=__EX__,BONG=__BONG__,emin=D.emin;
 const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);r.setPixelRatio(1);document.body.prepend(r.domElement);r.outputColorSpace=THREE.SRGBColorSpace;
 const sc=new THREE.Scene();sc.background=new THREE.Color(0x0b1016);sc.fog=new THREE.Fog(0x0b1016,60,140);const cam=new THREE.PerspectiveCamera(38,W/H,S*.001,S*10);
 function mkH(E,G){return (u,v)=>{const x=Math.min(G-1.001,Math.max(0,u*(G-1))),y=Math.min(G-1.001,Math.max(0,v*(G-1)));const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,e=(a,b)=>Math.max(emin,E[b*G+a]);
@@ -751,11 +756,13 @@ void main(){vec3 c=texture2D(tex,vUv).rgb*vSh;gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 #include <fog_fragment>
 }`});const mw=new THREE.Mesh(plane(S2,D.G2,(u,v)=>h2(u,v),-S*.0037),matw);mw.renderOrder=1;sc.add(mw);
-const lines=[];let NS=0;for(const[ri,R]of D.rings.entries()){const RD=(D.rdash||[])[ri];const pts=[];for(let n=0;n<=R.length;n++){const[a,b]=R[n%R.length];pts.push((a-.5)*S,hAt(a,b)+S*.0013,(b-.5)*S)}
+const lines=[];let NS=0;for(const[ri,R]of D.rings.entries()){const RD=(D.rdash||[])[ri];const pts=[];{const Q=[...R,R[0]];const cl=[0];for(let k=1;k<Q.length;k++)cl.push(cl[k-1]+Math.hypot(Q[k][0]-Q[k-1][0],Q[k][1]-Q[k-1][1]));const L=cl[cl.length-1],NN=Math.max(240,Math.min(900,Q.length*6));let j=0;for(let k=0;k<=NN;k++){const s_=L*k/NN;while(j<Q.length-2&&cl[j+1]<s_)j++;const f=(s_-cl[j])/Math.max(1e-12,cl[j+1]-cl[j]);const a=Q[j][0]+(Q[j+1][0]-Q[j][0])*f,b=Q[j][1]+(Q[j+1][1]-Q[j][1])*f;pts.push((a-.5)*S,hAt(a,b)+S*.0013,(b-.5)*S)}}
  const mk=(w,col,op)=>{const lg=new LineGeometry();lg.setPositions(pts);const lm=new LineMaterial({color:col,linewidth:w,transparent:true,opacity:op,depthTest:false});lm.resolution.set(W,H);const l=new Line2(lg,lm);l.renderOrder=5;sc.add(l);return l};
  const n=pts.length/3-1;const core=mk(5,0xffffff,1);{const cols=[];let acc=0;for(let k=0;k<pts.length/3;k++){if(k)acc+=Math.hypot(pts[3*k]-pts[3*k-3],pts[3*k+2]-pts[3*k-1]);const f=.5+.5*Math.sin(acc/(S*.025));const c0=[.50,.35,.13],c1=[1,.93,.70];cols.push(c0[0]+(c1[0]-c0[0])*f,c0[1]+(c1[1]-c0[1])*f,c0[2]+(c1[2]-c0[2])*f)}core.geometry.setColors(cols);core.material.vertexColors=true;core.material.needsUpdate=true}
  if(RD){core.material.dashed=true;core.material.dashSize=S*.0007;core.material.gapSize=S*.0005;core.computeLineDistances();core.material.linewidth=3.2;core.renderOrder=8;core.material.needsUpdate=true}
- lines.push(RD?{pts,n,glow:mk(5,0x2A1C08,.35),core,hot:mk(3,0xFFF1C2,.6)}:{pts,n,glow:mk(16,0xC9A25A,.35),core,hot:mk(8,0xFFF1C2,.85)});NS+=n}   // RD: vàng xước nét đứt (anh 02/12)
+ let shd=null;if(RANH.bong){shd=mk(RANH.bong,0x000000,.55);shd.renderOrder=3}
+ let wall=null;if(RANH.tuong&&!RD){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let k=0;k<pts.length;k+=3){x0=Math.min(x0,pts[k]);x1=Math.max(x1,pts[k]);z0=Math.min(z0,pts[k+2]);z1=Math.max(z1,pts[k+2])}const Hw=Math.hypot(x1-x0,z1-z0)*RANH.tuong;const P=[],A=[],SI=[];const nseg=pts.length/3-1;for(let k=0;k+3<pts.length;k+=3){const a=[pts[k],pts[k+1],pts[k+2]],b=[pts[k+3],pts[k+4],pts[k+5]];const sa=k/3/nseg,sb=(k/3+1)/nseg;P.push(...a,...b,...a,...b,...b,...a);A.push(0,0,1,0,1,1);SI.push(sa,sb,sa,sb,sb,sa)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('aa',new THREE.Float32BufferAttribute(A,1));g.setAttribute('si',new THREE.Float32BufferAttribute(SI,1));const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,side:THREE.DoubleSide,uniforms:{op:{value:1},head:{value:0},hw:{value:Hw},tm:{value:0},sw:{value:-1},nl:{value:Math.max(20,nseg/3)}},vertexShader:'attribute float aa,si;uniform float head,hw;varying float vA,vS;void main(){vA=aa;vS=si;float gr=clamp((head-si)/.12,0.,1.);gr=gr*gr*(3.-2.*gr);vec3 p=position;p.y+=hw*aa*gr;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',fragmentShader:'uniform float op,tm,sw,nl;varying float vA,vS;void main(){float f=pow(1.-vA,1.5);float rib=.85+.15*pow(abs(sin(vS*nl*3.1416)),8.);float band=smoothstep(.0,.08,fract(vA*2.2-tm*.55))*smoothstep(.22,.08,fract(vA*2.2-tm*.55));float top=smoothstep(.965,.99,vA)*smoothstep(1.,.99,vA);float d=abs(vS-sw);d=min(d,1.-d);float swp=exp(-d*d*900.)*step(0.,sw);vec3 c=mix(vec3(1.,.95,.74),vec3(1.,.74,.28),vA);float a=(.34*f*rib+.14*band*f+.45*top+.12*step(vA,.025)+.32*swp*(1.-vA*.7))*op;gl_FragColor=vec4(c*(1.+.35*swp),min(a,1.));}',blending:THREE.AdditiveBlending});wall=new THREE.Mesh(g,m);wall.renderOrder=4;wall.frustumCulled=false;g.setDrawRange(0,0);sc.add(wall)}
+ lines.push(RD?{pts,n,glow:mk(5,0x2A1C08,.35),core,hot:mk(3,0xFFF1C2,.6),wall,shd}:{pts,n,glow:mk(16,0xC9A25A,.35),core,hot:mk(8,0xFFF1C2,.85),wall,shd});NS+=n}   // RD: vàng xước nét đứt (anh 02/12)
 const FL=[];for(const R of (D.frings||[])){const pts=[];for(let n=0;n<=R.length;n++){const[a,b]=R[n%R.length];pts.push((a-.5)*S,hAt(a,b)+S*.0013,(b-.5)*S)}
  const mk=(w,col,op)=>{const lg=new LineGeometry();lg.setPositions(pts);const lm=new LineMaterial({color:col,linewidth:w,transparent:true,opacity:op,depthTest:false});lm.resolution.set(W,H);const l=new Line2(lg,lm);l.renderOrder=5;sc.add(l);return l};
  FL.push({pts,n:pts.length/3-1,glow:mk(14,0xC9A25A,.35),core:mk(4.5,0xF6E2A2,1),hot:mk(7,0xFFF1C2,.85)})}
@@ -816,8 +823,8 @@ if(D.rings.length){const tr=Math.min(DUR-.2,TD+1.4);setCam(tr,FM,OX,OY);
 window.renderAt=t=>{const a=camAt(t);const dist=S*FM*(1.75-.45*a);
  if(FL.length){U.dim.value=UW.dim.value=E((t-D.tf+.1)/.9);U.sw.value=E((t-TD+.1)/.9)}else U.dim.value=UW.dim.value=D.rings.length?E((t-TD+.1)/.9):E((t-TD+.1)/.9)*.25;
  const FD=o=>(D.fade!=null&&o.td<D.fade)?E((t-D.fade)/.7):0;for(const o of RTS){const d2=io((t-o.td)/1.1);const ns=Math.floor(d2*o.n);o.core.geometry.instanceCount=ns;o.glow.geometry.instanceCount=ns;o.hot.geometry.instanceCount=ns;const fd=FD(o);if(o.c0==null)o.c0=o.core.material.color.getHex();o.core.material.color.setHex(o.c0).multiplyScalar(1-.62*fd);o.core.material.linewidth=(o.lw0??=o.core.material.linewidth)*(1-.45*fd);o.glow.visible=o.hot.visible=fd<.5;o.glow.material.opacity=.5+.15*Math.sin(t*5)}const d=io((t-TD)/1.0);
- for(const o of lines){const ns=Math.floor(d*o.n);o.core.geometry.instanceCount=ns;o.glow.geometry.instanceCount=ns;let hs,he;
-  if(d<1){he=ns;hs=Math.max(0,ns-6)}else{{const ph=(t-TD-1)%4;if(ph<1.6){hs=Math.floor(ph/1.6*o.n);he=hs+Math.max(10,Math.round(o.n*.05))}else{hs=0;he=-1}}}
+ for(const o of lines){const ns=Math.floor(d*o.n);o.core.geometry.instanceCount=ns;o.glow.geometry.instanceCount=ns;if(o.wall){const U_=o.wall.material.uniforms;if(RANH.sau){const dw=io((t-TD-1.05)/1.1);o.wall.geometry.setDrawRange(0,Math.floor(dw*o.n)*6);U_.head.value=dw<1?dw:1+(t-TD)}else{o.wall.geometry.setDrawRange(0,ns*6);U_.head.value=d<1?d:1+(t-TD)}U_.tm.value=t;U_.sw.value=d<1?d:(((t-TD-1)%4)<1.6?((t-TD-1)%4)/1.6:-1)}if(o.shd)o.shd.geometry.instanceCount=ns;let hs,he;
+  if(d<1){he=ns;hs=Math.max(0,ns-Math.max(6,Math.round(o.n*.035)))}else{{const ph=(t-TD-1)%4;if(ph<1.6){hs=Math.floor(ph/1.6*o.n);he=hs+Math.max(10,Math.round(o.n*.05))}else{hs=0;he=-1}}}
   const seg=[];for(let k=hs;k<=he;k++){const q=d<1?Math.min(k,o.n):k%o.n;seg.push(o.pts[3*q],o.pts[3*q+1],o.pts[3*q+2])}
   if(seg.length>=6){o.hot.visible=true;o.hot.geometry.dispose();o.hot.geometry=new LineGeometry();o.hot.geometry.setPositions(seg)}else o.hot.visible=false;o.glow.material.opacity=.28+.12*Math.sin(t*5)}
  {const df=io((t-D.tf)/1.0);for(const o of FL){const ns=Math.floor(df*o.n);o.core.geometry.instanceCount=ns;o.glow.geometry.instanceCount=ns;let hs,he;if(df<1){he=ns;hs=Math.max(0,ns-6)}else{{const ph=(t-D.tf-1)%4;if(ph<1.6){hs=Math.floor(ph/1.6*o.n);he=hs+Math.max(10,Math.round(o.n*.05))}else{hs=0;he=-1}}}
@@ -975,7 +982,7 @@ PAL = {
     'nhu': GOLD_BASE,
     'xuoc': dict(GOLD_BASE, c0="c0=[.50,.35,.13],c1=[.98,.85,.56]",   # chữ vàng nhũ + ranh giới VÀNG XƯỚC: dải kim loại mảnh, mép vàng sẫm, lõi sáng có vân xước mịn
                  f="const f=Math.min(1,Math.max(0,.55+.15*Math.sin(acc/(S*.02))+.3*Math.sin(acc/(S*.0009)+1.3)+.2*Math.sin(acc/(S*.00037)+.4)));",
-                 k1="glow:(g=>(g.renderOrder=4,g))(mk(10.5,0x5E431A,.95)),core,hot:mk(4.6,0xFFE6B0,.9)", k2="const core=mk(5.2,0xffffff,1);",
+                 k1="glow:(g=>(g.renderOrder=4,g))(mk(6,0x5E431A,.9)),core,hot:mk(3,0xFFE6B0,.9)", k2="const core=mk(3,0xffffff,1);",
                  k3="glow:(g=>(g.renderOrder=4,g))(mk(7,0x5E431A,.95)),core:mk(3.2,0xE2C27E,1),hot:mk(3.5,0xFFE6B0,.9)", k4="o.glow.material.opacity=.95"),
 }
 MAU = {'k': 'xuoc'}   # anh chốt 27/11: chữ vàng nhũ + ranh giới VÀNG XƯỚC

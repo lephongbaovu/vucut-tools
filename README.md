@@ -33,6 +33,7 @@ mkdir -p ~/.vucut/tools && (git -C ~/.vucut/repo pull -q || git clone -q --depth
 | Đồ hoạ | Chỉ hình 3D chi tiết, khớp nội dung; nền thương hiệu đỏ trầm + bản đồ Đắk Lắk dập chìm; **không watermark** | `P.nenbd(False)` · `P.nen(...)` |
 | Watermark | LE PHONG VU trôi chìm ở cảnh mặt và bản đồ | `P.watermark(on=False)` |
 | Quy trình | Không storyboard: dựng → nháp 540p (`vc.py nhap`) → anh duyệt → `vc.py out` | — |
+| Viền ranh | Vàng xước mảnh + bóng đổ nổi khối; vẽ xong viền thì **tường kính vàng 3D** dâng lên chạy theo viền (mép trên chỉ vàng, vệt sáng nhẹ); viền lấy mẫu đều nên chạy mượt | `P.ranh(tuong=, bong=, sau=)` (`tuong=0` tắt tường) |
 | Bản đồ dựng | Song song tối đa 3 cảnh; bộ đệm tự đổi khi mẫu dựng đổi (không tăng số phiên bản tay) | — |
 
 ## Kiểm tra sau khi sửa công cụ
@@ -51,3 +52,4 @@ python3 -X utf8 ~/.vucut/tools/vc.py kiemtra ~/vucut/X  # + dựng lại dự á
 - **02/12/2026** — Video KĐT Nam Tuy Hòa: bản đồ không khung người nói; routes `nofit`; `dash=` nét đứt; chú thích có đường nối; `sub='* …'`; hình `congvan` (văn bản thật) `lodat` `dinhhuong` `dongbo`.
 - **03/12/2026** — Bản đồ sáng đều + phủ đỏ trong ranh, viền dày hơn; tắt watermark ở cảnh đồ hoạ. Tối ưu: `P.mo_biendong` dùng chung (font trong kho), bản đồ dựng song song + bộ đệm tự đổi, chữ vùng tự né chồng, mặc định không khung người nói trên bản đồ; dọn storyboard, ranh đỏ, màu sâm panh/vàng hồng, thân hàm `chiso`.
 - 03/12/2026 (2): địa hình 3D rõ cao độ — phóng đại ×3, bóng sườn núi (hillshade, nắng hướng tây bắc), camera cuối nghiêng 39° (`DIAHINH`, `P.diahinh(ex=, bong=, nghieng=)`); bản đồ không khung người nói căn theo hợp khung MỌI thời điểm → ranh/tuyến/ghim luôn trong vùng an toàn x 50–670, y 200–880.
+- **03/12/2026 (3)** — Địa hình 3D rõ cao độ (×3, bóng sườn núi, nghiêng 39°); ranh luôn trong vùng an toàn; viền mảnh + bóng đổ + tường kính vàng 3D chạy sau khi viền vẽ xong; đường ranh lấy mẫu đều → nét chạy mượt.
