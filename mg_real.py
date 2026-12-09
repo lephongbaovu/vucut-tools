@@ -4013,3 +4013,140 @@ def dongbo(i, a, b, zones, kicker='HÌNH THÀNH ĐỒNG BỘ', title='', source=
         j.append(_qpop(i, f'lb{k}', t, .35, '50% 50%'))
     s += _note(source)
     return _out(i, a, b, 'r_dongbo', s, j), j, cues
+
+
+# ---------------------------------------------------------------- 09/12/2026 — video Luật Đất đai 2026 (anh Vũ yêu cầu vẽ lại sát nội dung)
+def _cal(x, y, w, h, day, month, year, cls, i, hot=False):
+    """1 tờ lịch: dải đầu đỏ (tháng), ngày lớn, năm dưới"""
+    hd = 58 * h / 250
+    return (f'<g class="{cls}"><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="url(#{i}pg)"/>'
+            f'<path d="M{x} {y + 10} q0 -10 10 -10 h{w - 20} q10 0 10 10 v{hd - 10} h{-w} z" fill="url(#{i}rd)"/>'
+            + _t(x + w / 2, y + hd * .68, month, 22 * h / 250, '#fff', 'middle', w=800, ls=2)
+            + _t(x + w / 2, y + hd + (h - hd) * .62, day, 104 * h / 250, '#1d1a17', 'middle', w=900)
+            + _t(x + w / 2, y + h - 20 * h / 250, year, 30 * h / 250, 'hsl(356,70%,40%)' if hot else '#6b6158', 'middle', w=800, ls=2) + '</g>')
+
+def banggiamoi(i, a, b, t_board, t_flip, t_stamp, old=('31', 'THÁNG 12', '2027'), new=('01', 'THÁNG 1', '2028'), stamp='HIỆU LỰC', stamp_sub='01/01/2028',
+               kicker='BẢNG GIÁ ĐẤT MỚI', title='', source=''):
+    """BẢNG GIÁ ĐẤT MỚI CÓ HIỆU LỰC: lịch bloc 3D (tờ cũ lật đi → tờ ngày hiệu lực) + tờ bảng giá đất (loại đất · khu vực · vị trí) trượt vào, mộc đỏ đóng HIỆU LỰC"""
+    ex = (_lg(f'{i}pg', '#fffdf8', '#efe7da') + _lg(f'{i}rd', 'hsl(356,72%,48%)', 'hsl(352,70%,32%)') + _lg(f'{i}bd', '#fbf6ea', '#e9dfcc', 1, 1)
+          + _lg(f'{i}rg', 'hsl(46,80%,72%)', 'hsl(38,70%,40%)', 1, 0) + _lg(f'{i}sd', '#d8cfc0', '#a99d8b'))
+    s = _qhead(i, kicker, title, ex)
+    y0 = 300 if title else 250
+    # LỊCH: xấp giấy dày (cạnh trang) + 2 tờ
+    cx, cw, ch = 70, 230, 270
+    s += f'<g class="cal" filter="url(#{i}sh)">'
+    s += ''.join(f'<rect x="{cx + k * 2.2:.1f}" y="{y0 + 12 + k * 3.4:.1f}" width="{cw}" height="{ch}" rx="10" fill="url(#{i}sd)" opacity="{.55 + k * .08:.2f}"/>' for k in range(5, 0, -1))
+    s += _cal(cx, y0, cw, ch, *new, 'pnew', i, True) + _cal(cx, y0, cw, ch, *old, 'pold', i)
+    s += ''.join(f'<rect x="{cx + cw * q - 9:.0f}" y="{y0 - 16}" width="18" height="34" rx="9" fill="url(#{i}rg)" stroke="hsl(38,60%,30%)" stroke-width="1"/>' for q in (.28, .72))
+    s += f'<rect class="glw" x="{cx - 6}" y="{y0 - 6}" width="{cw + 12}" height="{ch + 12}" rx="14" fill="none" stroke="{GOLD}" stroke-width="3" filter="url(#{i}gl)"/></g>'
+    # BẢNG GIÁ: tờ giấy có bảng
+    bx, by, bw, bh = 330, y0 - 14, 330, 330
+    rows = ''.join(f'<g class="rw rw{k}"><rect x="{bx + 18}" y="{by + 112 + k * 38}" width="{bw - 36}" height="30" rx="4" fill="{"#efe6d4" if k % 2 == 0 else "#f7f1e5"}"/>'
+                   f'<rect x="{bx + 28}" y="{by + 123 + k * 38}" width="{70 + (k * 17) % 30}" height="8" rx="4" fill="#9b8f7e"/>'
+                   f'<rect x="{bx + 128}" y="{by + 123 + k * 38}" width="{60 + (k * 23) % 34}" height="8" rx="4" fill="#b6ab99"/>'
+                   f'<rect x="{bx + 230}" y="{by + 123 + k * 38}" width="{50 + (k * 13) % 26}" height="8" rx="4" fill="hsl(356,45%,58%)"/></g>' for k in range(5))
+    s += (f'<g class="brd" transform="rotate(2.2 {bx + bw / 2} {by + bh / 2})"><g filter="url(#{i}sh)"><rect x="{bx}" y="{by}" width="{bw}" height="{bh}" rx="8" fill="url(#{i}bd)"/></g>'
+          f'<rect x="{bx}" y="{by}" width="{bw}" height="10" rx="4" fill="hsl(356,65%,40%)"/>'
+          + _t(bx + bw / 2, by + 52, 'BẢNG GIÁ ĐẤT', 27, '#1d1a17', 'middle', w=900, ls=1)
+          + _t(bx + bw / 2, by + 82, 'LOẠI ĐẤT  ·  KHU VỰC  ·  VỊ TRÍ', 13, '#7a6e60', 'middle', w=700, ls=1.5)
+          + f'<path d="M{bx + 18} {by + 98} H{bx + bw - 18}" stroke="{GOLD}" stroke-width="2"/>' + rows + '</g>')
+    # MỘC ĐỎ
+    sx, sy = bx + bw - 100, by + bh - 42
+    s += (f'<g class="stp" transform="rotate(-12 {sx} {sy})"><rect x="{sx - 98}" y="{sy - 40}" width="196" height="80" rx="10" fill="hsl(356,70%,45%)" fill-opacity=".08" stroke="hsl(356,75%,46%)" stroke-width="5"/>'
+          f'<rect x="{sx - 90}" y="{sy - 32}" width="180" height="64" rx="6" fill="none" stroke="hsl(356,75%,46%)" stroke-width="1.6"/>'
+          + _t(sx, sy + 2, stamp, 31, 'hsl(356,78%,46%)', 'middle', w=900, ls=2) + _t(sx, sy + 24, stamp_sub, 15, 'hsl(356,78%,46%)', 'middle', w=800, ls=2) + '</g>')
+    s += _src(source)
+    j = _vis(i, a, b) + _headj(i, a, title) + [_rv(f'#{i} .cal', a + .05, 40, .7)]
+    j += [S(f'#{i} .brd', 0, x=80, opacity=0), T(f'#{i} .brd', t_board, x=0, opacity=1, duration=.7, ease='expo.out')]
+    j += [S(f'#{i} .rw', 0, scaleX=0, transformOrigin='0% 50%'), T(f'#{i} .rw', t_board + .3, scaleX=1, duration=.35, stagger=.09, ease='power2.out')]
+    j += [S(f'#{i} .pold', 0, transformOrigin='50% 0%'), T(f'#{i} .pold', t_flip, scaleY=-.15, skewX=-8, y=-30, opacity=0, duration=.7, ease='power2.in')]
+    j += [S(f'#{i} .glw', 0, opacity=0), T(f'#{i} .glw', t_flip + .5, opacity=1, duration=.4), T(f'#{i} .glw', t_flip + .9, opacity=.35, duration=.6)]
+    j += [S(f'#{i} .stp', 0, scale=2.4, opacity=0, transformOrigin='50% 50%'), T(f'#{i} .stp', t_stamp, scale=1, opacity=1, duration=.35, ease='power4.in')]
+    return _out(i, a, b, 'r_banggiamoi', s, j), j, [(t_board, 'whoosh'), (t_flip, 'whoosh'), (t_stamp + .33, 'thud')]
+
+
+def _ico_lich3(i, x, y):
+    g = ''
+    for k in range(3):
+        xx = x + k * 52
+        g += (f'<g class="c3 c3{k}"><rect x="{xx}" y="{y}" width="44" height="54" rx="5" fill="url(#{i}pg)"/><rect x="{xx}" y="{y}" width="44" height="14" rx="4" fill="url(#{i}rd)"/>'
+              + _t(xx + 22, y + 42, str(k + 1), 22, '#1d1a17', 'middle', w=900) + '</g>')
+    g += f'<path class="brk" d="M{x + 2} {y + 66} v8 h{150} v-8" fill="none" stroke="{GOLD}" stroke-width="3" stroke-linecap="round"/>'
+    g += f'<g class="brk">' + _t(x + 77, y + 96, '1 BẢNG GIÁ', 14, GOLD, 'middle', w=800, ls=1.5) + '</g>'
+    return g
+
+def _ico_so(i, x, y):
+    return (f'<g class="gt"><rect x="{x}" y="{y + 10}" width="56" height="70" rx="3" fill="#efe3c6" transform="rotate(-6 {x + 28} {y + 45})"/>'
+            + ''.join(f'<path d="M{x + 8} {y + 26 + k * 11} q8 -5 16 0 t16 0 t14 0" fill="none" stroke="#7c6a4a" stroke-width="1.6" transform="rotate(-6 {x + 28} {y + 45})"/>' for k in range(4))
+            + '</g>'
+            f'<path class="ar" d="M{x + 64} {y + 46} C{x + 82} {y + 20} {x + 92} {y + 70} {x + 104} {y + 44}" fill="none" stroke="{GOLD}" stroke-width="3" stroke-dasharray="5 6"/>'
+            f'<path class="ar" d="M{x + 100} {y + 36} l8 8 l-10 5" fill="none" stroke="{GOLD}" stroke-width="3" stroke-linejoin="round"/>'
+            f'<g class="so"><rect x="{x + 112}" y="{y}" width="66" height="86" rx="4" fill="hsl(345,60%,88%)" stroke="hsl(350,45%,62%)" stroke-width="2"/>'
+            f'<circle cx="{x + 145}" cy="{y + 24}" r="11" fill="hsl(356,72%,46%)"/><path d="M{x + 145} {y + 16} l2.4 5.4 5.8 .5 -4.4 3.8 1.4 5.7 -5.2 -3.1 -5.2 3.1 1.4 -5.7 -4.4 -3.8 5.8 -.5z" fill="hsl(50,100%,70%)"/>'
+            f'<rect x="{x + 122}" y="{y + 44}" width="46" height="5" rx="2" fill="hsl(350,40%,60%)"/><rect x="{x + 122}" y="{y + 56}" width="38" height="5" rx="2" fill="hsl(350,30%,70%)"/>'
+            f'<rect x="{x + 122}" y="{y + 68}" width="42" height="5" rx="2" fill="hsl(350,30%,70%)"/>'
+            f'<circle cx="{x + 170}" cy="{y + 82}" r="13" fill="#21c26b"/><path d="M{x + 164} {y + 82} l4 4 8 -9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>')
+
+def _ico_thang(i, x, y):
+    return (f'<path class="vv" d="M{x} {y + 70} C{x + 20} {y - 10} {x + 46} {y + 110} {x + 70} {y + 30} S{x + 120} {y + 100} {x + 150} {y + 20}" fill="none" stroke="#8d8378" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 10"/>'
+            f'<g class="xx"><path d="M{x + 60} {y + 32} l26 26 M{x + 86} {y + 32} l-26 26" stroke="hsl(356,75%,52%)" stroke-width="5" stroke-linecap="round"/></g>'
+            f'<rect class="st" x="{x}" y="{y + 88}" width="150" height="8" rx="4" fill="{GOLD}"/>'
+            f'<path class="st" d="M{x + 140} {y + 80} l16 12 -16 12" fill="none" stroke="{GOLD}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>')
+
+def lydo3(i, a, b, items, kicker='QUAN ĐIỂM CỦA VŨ', title='', source=''):
+    """3 LÝ DO (luật đất đai): 3 dải kính, mỗi dải 1 biểu tượng chi tiết + chữ lớn + dòng phụ, bật đúng lúc nói.
+    items=[(kind 'lich3'|'so'|'thang', CHỮ LỚN, dòng phụ, t)] ≤3 — lich3: 3 tờ lịch gộp 1 bảng giá · so: giấy tay → sổ đỏ có tick · thang: đường vòng vo bị gạch → mũi tên thẳng"""
+    ex = (_lg(f'{i}pg', '#fffdf8', '#efe7da') + _lg(f'{i}rd', 'hsl(356,72%,48%)', 'hsl(352,70%,32%)') + _lg(f'{i}gp', 'rgba(255,255,255,.10)', 'rgba(255,255,255,.02)', 1, 0))
+    s = _qhead(i, kicker, title, ex)
+    y0 = 300 if title else 250; RH = 128; j = _vis(i, a, b) + _headj(i, a, title); cues = []
+    icon = {'lich3': _ico_lich3, 'so': _ico_so, 'thang': _ico_thang}
+    for k, (kind, big, sub, t) in enumerate(items[:3]):
+        y = y0 + k * (RH + 14)
+        s += (f'<g class="row row{k}"><rect x="50" y="{y}" width="620" height="{RH}" rx="16" fill="url(#{i}gp)" stroke="rgba(232,194,122,.35)" stroke-width="1.2"/>'
+              f'<rect x="50" y="{y + 14}" width="5" height="{RH - 28}" rx="2.5" fill="{GOLD}"/>'
+              f'<g transform="translate(0 0)">{icon[kind](i, 74, y + 18)}</g>'
+              + _t(296, y + 60, big, 30, GOLD, w=900, ls=.5) + _t(296, y + 94, sub, 19, 'rgba(244,244,245,.82)', w=600) + '</g>')
+        j += [S(f'#{i} .row{k}', 0, x=-50, opacity=0), T(f'#{i} .row{k}', t, x=0, opacity=1, duration=.55, ease='expo.out')]
+        if kind == 'lich3':
+            j += [S(f'#{i} .row{k} .c3', 0, y=-20, opacity=0), T(f'#{i} .row{k} .c3', t + .2, y=0, opacity=1, duration=.3, stagger=.12, ease='back.out(2)'),
+                  S(f'#{i} .row{k} .brk', 0, opacity=0), T(f'#{i} .row{k} .brk', t + .7, opacity=1, duration=.3)]
+        if kind == 'so':
+            j += [S(f'#{i} .row{k} .ar', 0, opacity=0), T(f'#{i} .row{k} .ar', t + .3, opacity=1, duration=.3),
+                  _qpop(i, f'row{k} .so', t + .55, .45)]
+        if kind == 'thang':
+            j += [S(f'#{i} .row{k} .xx', 0, scale=0, transformOrigin='50% 50%'), T(f'#{i} .row{k} .xx', t + .3, scale=1, duration=.25, ease='back.out(3)'),
+                  S(f'#{i} .row{k} .st', 0, opacity=0, x=-30), T(f'#{i} .row{k} .st', t + .5, opacity=1, x=0, duration=.4, ease='power3.out')]
+        cues.append((t, 'pop'))
+    s += _src(source)
+    return _out(i, a, b, 'r_lydo3', s, j), j, cues
+
+
+def mocdoi(i, a, b, items, kicker='MỐC CẦN THEO DÕI', title='', source=''):
+    """MỐC CẦN THEO DÕI: trục dọc phát sáng nối 2 thẻ mốc lớn; mỗi thẻ có biểu tượng 3D (lịch năm · văn bản có quốc huy đỏ) + chữ lớn + dòng phụ.
+    items=[(kind 'lich'|'vanban', nhãn biểu tượng (vd '2028'), CHỮ LỚN, dòng phụ, t)] ≤3"""
+    ex = (_lg(f'{i}pg', '#fffdf8', '#efe7da') + _lg(f'{i}rd', 'hsl(356,72%,48%)', 'hsl(352,70%,32%)') + _lg(f'{i}gp', 'rgba(255,255,255,.11)', 'rgba(255,255,255,.02)', 1, 0)
+          + _lg(f'{i}ln', GOLD, 'rgba(232,194,122,.15)'))
+    s = _qhead(i, kicker, title, ex)
+    n = min(3, len(items)); y0 = 300 if title else 250; RH = 150; gap = 30
+    s += f'<path class="ax" d="M96 {y0 + 20} V{y0 + n * (RH + gap) - gap - 20}" stroke="url(#{i}ln)" stroke-width="4" stroke-linecap="round"/>'
+    j = _vis(i, a, b) + _headj(i, a, title) + [S(f'#{i} .ax', 0, scaleY=0, transformOrigin='50% 0%'), T(f'#{i} .ax', a + .1, scaleY=1, duration=max(.6, items[-1][4] - a), ease='none')]
+    cues = []
+    for k, (kind, lab, big, sub, t) in enumerate(items[:n]):
+        y = y0 + k * (RH + gap); cy = y + RH / 2
+        if kind == 'lich':
+            ic = (f'<g filter="url(#{i}sh)">' + ''.join(f'<rect x="{150 + q * 2}" y="{y + 26 + q * 3}" width="100" height="104" rx="8" fill="#cfc5b4"/>' for q in (3, 2, 1))
+                  + f'<rect x="150" y="{y + 22}" width="100" height="104" rx="8" fill="url(#{i}pg)"/><path d="M150 {y + 30} q0 -8 8 -8 h84 q8 0 8 8 v20 h-100z" fill="url(#{i}rd)"/></g>'
+                  + _t(200, y + 44, 'TỪ NĂM', 13, '#fff', 'middle', w=800, ls=2) + _t(200, y + 100, lab, 31, '#1d1a17', 'middle', w=900))
+        else:
+            ic = (f'<g filter="url(#{i}sh)"><rect x="160" y="{y + 14}" width="86" height="120" rx="4" fill="url(#{i}pg)" transform="rotate(-4 203 {y + 74})"/>'
+                  f'<rect x="156" y="{y + 18}" width="86" height="120" rx="4" fill="#fffdf7"/></g>'
+                  f'<circle cx="199" cy="{y + 44}" r="13" fill="url(#{i}rd)"/><path d="M199 {y + 35} l2.6 6 6.4 .5 -4.9 4.2 1.5 6.3 -5.6 -3.4 -5.6 3.4 1.5 -6.3 -4.9 -4.2 6.4 -.5z" fill="hsl(50,100%,70%)"/>'
+                  + _t(199, y + 74, lab, 11, '#1d1a17', 'middle', w=900, ls=1.5)
+                  + ''.join(f'<rect x="168" y="{y + 86 + q * 11}" width="{62 - (q % 2) * 16}" height="4" rx="2" fill="#bdb3a3"/>' for q in range(4)))
+        s += (f'<g class="cd cd{k}"><circle cx="96" cy="{cy}" r="20" fill="#1a0d0d" stroke="{GOLD}" stroke-width="3"/>' + _t(96, cy + 7, f'{k + 1:02d}', 17, GOLD, 'middle', w=900)
+              + f'<rect x="130" y="{y}" width="540" height="{RH}" rx="18" fill="url(#{i}gp)" stroke="rgba(232,194,122,.4)" stroke-width="1.2"/>{ic}'
+              + _t(276, cy - 8, big, 28, GOLD, w=900, ls=.3) + _t(276, cy + 28, sub, 20, 'rgba(244,244,245,.85)', w=600) + '</g>')
+        j += [S(f'#{i} .cd{k}', 0, x=40, opacity=0), T(f'#{i} .cd{k}', t, x=0, opacity=1, duration=.6, ease='expo.out')]
+        cues.append((t, 'pop'))
+    s += _src(source)
+    return _out(i, a, b, 'r_mocdoi', s, j), j, cues
