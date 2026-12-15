@@ -4205,15 +4205,15 @@ def t3d(i, a, b, mode, cues=None, nums=(), pills=(), sfx=(), ys=60, kicker='', t
     s = _defs(i) + '</defs>' + ('<g transform="translate(0 -70)">' + _head(kicker, title) + '</g>' if (kicker or title) else '<!--H-->'); j = _vis(i, a, b) + _headj(i, a, title)
     cu = [(a + .45, 'whoosh')]
     for k, (v, un, t, t_out, d) in enumerate(nums):
-        y = 250 if title else 215
-        wn = lambda z: sum(.3 if c in '.,' else .66 for c in v) * z; z = int(min(128, (590 - _w(un, 34) * 1.02) / wn(1)))
+        y = 266
+        wn = lambda z: sum(.3 if c in '.,' else .66 for c in v) * z; z = int(min(116, (590 - _w(un, 34) * 1.02) / wn(1)))
         s += f'<g class="nb{k}">' + _t(60, y, v, z, cls=f'nv{k}', w=800) + _t(60 + wn(z) + 14, y, un, 34, 'rgba(255,255,255,.9)', cls=f'nu{k}', w=700) + '</g>'
         j += [_num(i, f'nv{k}', t, v, d), _rv(f'#{i} .nu{k}', t + .2)] + ([T(f'#{i} .nb{k}', t_out, opacity=0, y=-24, duration=.22)] if t_out else []); cu.append((t, 'count'))
     for k, (tx, x, y, t, t_out, bg, fg) in enumerate(pills):
         s += f'<g class="pw{k}">' + _pill3(x, y, tx, bg, fg, f'pl{k}') + '</g>'; j += [_qpop(i, f'pl{k}', t, .42)] + ([T(f'#{i} .pw{k}', t_out, opacity=0, duration=.2)] if t_out else []); cu.append((t, 'pop'))
     s += _src(source); cu += list(sfx)
     h = _out(i, a, b, 'r_t3d', s, j); rel = os.path.relpath(jd, os.path.join(root, 'build')) if P.DA_ else jd
-    mk = 'linear-gradient(180deg,transparent 60px,rgba(0,0,0,.28) 190px,rgba(0,0,0,.5) 250px,#000 330px,#000 745px,transparent 800px)' if nums else 'linear-gradient(180deg,transparent 60px,#000 200px,#000 745px,transparent 800px)'
+    mk = 'linear-gradient(180deg,transparent 90px,rgba(0,0,0,.25) 200px,rgba(0,0,0,.45) 262px,#000 335px,#000 872px,transparent 950px)' if nums else 'linear-gradient(180deg,transparent 60px,#000 200px,#000 872px,transparent 950px)'
     img = f'<img class="t3" data-seq="{rel}/%04d.webp" data-f="0" src="{rel}/0000.webp" style="position:absolute;left:0;top:0;width:720px;height:1280px;-webkit-mask-image:{mk};mask-image:{mk}"/>'
     h = h.replace('<svg viewBox="0 0 720 1280"', img + '<svg viewBox="0 0 720 1280"', 1)
     j.append(f"(function(){{var o={{f:0}},el=document.querySelector('#{i} .t3');tl.fromTo(o,{{f:0}},{{f:{N - 1},duration:{(N - 1) / 30:.3f},ease:'none',onUpdate:function(){{el.dataset.f=Math.round(o.f)}}}},{a:.3f});}})();")

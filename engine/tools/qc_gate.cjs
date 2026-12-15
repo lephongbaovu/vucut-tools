@@ -5,10 +5,10 @@
 const fs = require('fs'), path = require('path'), os = require('os'), { pathToFileURL } = require('url');
 let pw; try { pw = require(path.join(os.homedir(), '.vucut', 'node', 'node_modules', 'playwright')); } catch { pw = require('playwright'); }
 const { chromium } = pw;
-const S = { top: 120, bottom: 1000, left: 40, right: 680, rx: 630, ry: 560 };
 const P = { l: 446, t: 700, r: 626, b: 895 };   // khung người nói nhỏ (#pip) — chữ không được nằm dưới khung
 const DA = process.argv[2], HTML = path.join(DA, 'build', 'master.html');
 const src = fs.readFileSync(path.join(DA, 'build.py'), 'utf8');
+const S = /P\.reels\(/.test(src) ? { top: 141, bottom: 1032, left: 33, right: 686, rx: 614, ry: 746 } : { top: 120, bottom: 1000, left: 40, right: 680, rx: 630, ry: 560 };   // P.reels(): ảnh vùng an toàn anh gửi 15/12/2026
 const cuts = new Set();
 for (const m of src.matchAll(/V\.L_(?:person|full|split|card)\(\s*([\d.]+)\s*,\s*([\d.]+)/g)) { cuts.add(+m[1]); cuts.add(+m[2]); }
 let T = +(src.match(/V\.init\(T=([\d.]+)/) || [0, 0])[1];

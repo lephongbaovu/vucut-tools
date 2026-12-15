@@ -84,14 +84,14 @@ def _nen_bd():   # 1 lớp SVG chung (z 7, sau mọi nền cảnh, trước wate
         else: mg.append([a, b])
     if not NEN_BD['on'] or not mg: V.H.append('<div id="nenbd" style="display:none"></div>'); return
     D = json.load(open(os.path.join(VC(), 'assets', 'daklak', 'daklak.json'), encoding='utf-8'))
-    CX, CY, GOLD = 345, 830, '#E8C27A'
-    x0, y0, x1, y1 = D['bbox']['tinh']; k = 700 / (x1 - x0)
+    CX, CY, GOLD = (215, 1154, '#E8C27A') if REELS[0] else (345, 830, '#E8C27A')
+    x0, y0, x1, y1 = D['bbox']['tinh']; k = 216 / (y1 - y0) if REELS[0] else 700 / (x1 - x0)
     tx, ty = CX - (x0 + x1) / 2 * k, CY - (y0 + y1) / 2 * k
     P = D['paths']; xf = f'translate({tx:.1f} {ty:.1f}) scale({k:.4f})'; sw = lambda w: f'{w / k:.2f}'
     pt = lambda key: (D['pts'][key]['xy'][0] * k + tx, D['pts'][key]['xy'][1] * k + ty)
     core = (f'<g transform="{xf}">'
             f'<g transform="translate({sw(2)} {sw(2.4)})" fill="none" stroke="#000" stroke-opacity=".7" stroke-width="{sw(3.6)}"><path d="{P["tinh"]}"/></g>'
-            f'<g transform="translate({sw(-1)} {sw(-1.2)})" fill="none" stroke="#ff9a8a" stroke-opacity=".28" stroke-width="{sw(1.6)}"><path d="{P["tinh"]}"/></g>'
+            f'<g transform="translate({sw(-1)} {sw(-1.2)})" fill="none" stroke="#ff9a8a" stroke-opacity="{.55 if REELS[0] else .28}" stroke-width="{sw(1.6)}"><path d="{P["tinh"]}"/></g>'
             f'<path d="{P["tinh"]}" fill="#000" fill-opacity=".22" stroke="#3a0508" stroke-width="{sw(2.4)}"/>'
             f'<g fill="none" stroke="#ff9a8a" stroke-opacity=".12" stroke-width="{sw(1.2)}" stroke-dasharray="{sw(3)} {sw(5)}"><path d="{P["dl_cu"]}"/></g>'
             f'<g fill="none" stroke="#000" stroke-opacity=".4" stroke-width="{sw(1.1)}"><path d="{P["song"]}"/></g>'
@@ -101,13 +101,14 @@ def _nen_bd():   # 1 lớp SVG chung (z 7, sau mọi nền cảnh, trước wate
     dots = ''.join(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5" fill="{GOLD}" fill-opacity=".85"/><circle cx="{x:.1f}" cy="{y:.1f}" r="12" fill="{GOLD}" fill-opacity=".12"/>'
                    f'<circle class="nbp{n}" cx="{x:.1f}" cy="{y:.1f}" r="10" fill="none" stroke="{GOLD}" stroke-width="1.3"/>'
                    for n, (x, y) in enumerate([pt('buonmathuot'), pt('tuyhoa')]))
-    nx, ny = 528, 916   # tên khắc chìm ngay dưới khung người nói (x 434–618, đáy y 888), phải cột phụ đề — vùng không bị che
+    nx, ny = (520, 1158) if REELS[0] else (528, 916)   # tên khắc chìm ngay dưới khung người nói (x 434–618, đáy y 888), phải cột phụ đề — vùng không bị che
     nt = f'<text x="{nx}" y="{ny}" font-family="VWM,serif" font-weight="600" font-size="21" letter-spacing="6" text-anchor="middle">{WM["text"]}</text>'
-    name = (f'<g transform="translate(1.2 1.5)" fill="#000" fill-opacity=".75">{nt}</g><g transform="translate(-.6 -.7)" fill="#ffb3a6" fill-opacity=".4">{nt}</g>'
+    name = (f'<g transform="translate(1.2 1.5)" fill="#000" fill-opacity=".75">{nt}</g><g transform="translate(-.6 -.7)" fill="#ffb3a6" fill-opacity="{.7 if REELS[0] else .4}">{nt}</g>'
             f'<g fill="#3a0508">{nt}</g><path d="M{nx-96} {ny+13} H{nx+96}" stroke="#000" stroke-opacity=".5" stroke-width="1.2"/>'
             f'<path d="M{nx-96} {ny+12} H{nx+96}" stroke="#ff9a8a" stroke-opacity=".18" stroke-width=".8"/>')
     fade = ('<radialGradient id="nbfd" cx=".78" cy=".46" r=".85"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fff" stop-opacity=".6"/>'
             '<stop offset="1" stop-color="#fff" stop-opacity=".22"/></radialGradient><mask id="nbm"><rect width="720" height="1280" fill="url(#nbfd)"/></mask>')
+    if REELS[0]: fade = '<mask id="nbm"><rect y="1036" width="400" height="244" fill="#fff"/></mask>'; name = name.replace('font-size="21"', 'font-size="27"')
     fp = os.path.join(T_DIR, 'Cinzel-SemiBold.ttf')   # font watermark: _wm_html nhúng VWM; tắt watermark thì tự nhúng
     if not WM['on'] and (not os.path.exists(fp) or os.path.getsize(fp) < 30000):
         os.makedirs(T_DIR, exist_ok=True); subprocess.run(['curl', '-sL', '-m', '120', '-o', fp, WM_URL])
@@ -119,7 +120,7 @@ def _nen_bd():   # 1 lớp SVG chung (z 7, sau mọi nền cảnh, trước wate
     J = [f"tl.set('#nenbd',{{opacity:1}},{a:.2f});tl.set('#nenbd',{{opacity:0}},{b:.2f});" for a, b in mg]
     J += [f"tl.fromTo('#nbmp',{{scale:1,svgOrigin:'{CX} {CY}'}},{{scale:1.06,svgOrigin:'{CX} {CY}',duration:16,ease:'sine.inOut',repeat:{int(T / 16) + 1},yoyo:true}},0);",
           f"tl.fromTo('#nbtr',{{attr:{{'stroke-dashoffset':0}}}},{{attr:{{'stroke-dashoffset':{-2000 * (T + 2) / 12:.0f}}},duration:{T + 2:.1f},ease:'none'}},0);"]
-    J += [f"tl.fromTo('.nbp{n}',{{attr:{{r:8}},opacity:.9}},{{attr:{{r:40}},opacity:0,duration:1.8,ease:'sine.out',repeat:{int(T / 2.1) + 1},repeatDelay:.3}},{.2 + n * .9});" for n in range(2)]
+    J += [f"tl.fromTo('.nbp{n}',{{attr:{{r:8}},opacity:.9}},{{attr:{{r:{22 if REELS[0] else 40}}},opacity:0,duration:1.8,ease:'sine.out',repeat:{int(T / 2.1) + 1},repeatDelay:.3}},{.2 + n * .9});" for n in range(2)]
     V.J.append(''.join(J))
 
 # ---------- lời ----------
@@ -961,7 +962,7 @@ def _sat3d(i, a, b, D, ks, t_draw, label, sub, RT=(), PN=(), center=None, km=6, 
     rel = os.path.relpath(jd, os.path.join(root, 'build')) if DA_ else jd
     html = (f'<div class="vc" data-mg="ranh3d" id="{i}" style="left:0;top:0;width:720px;height:1280px;z-index:7;overflow:hidden;background:#0b1016">'
             f'<img class="s3" data-seq="{rel}/%04d.jpg" data-f="0" src="{rel}/0000.jpg" style="position:absolute;left:0;top:0;width:720px;height:1280px"/>'
-            f'<svg viewBox="0 0 720 1280" width="720" height="1280" style="position:absolute;left:0;top:0"><text x="40" y="985" font-family="VCB6,sans-serif" font-weight="600" font-size="14" fill="rgba(255,255,255,.55)">'
+            f'<svg viewBox="0 0 720 1280" width="720" height="1280" style="position:absolute;left:0;top:0"><text x="40" y="{162 if REELS[0] else 985}" font-family="VCB6,sans-serif" font-weight="600" font-size="14" fill="rgba(255,255,255,.55)">'
             + (f'Google · AWS Terrain' + (' · Bộ NN&amp;MT' if ks else '') + ' · OSM' if RT else f'Ảnh vệ tinh: Google · Độ cao: AWS Terrain' + (' · Ranh giới 2025: Bộ NN&amp;MT' if ks else '')) + '</text></svg></div>')
     js = [f"tl.set('#{i}',{{autoAlpha:0}},0);", f"tl.set('#{i}',{{autoAlpha:1}},{a});",
           f"(function(){{var o={{f:0}},el=document.querySelector('#{i} .s3');tl.fromTo(o,{{f:0}},{{f:{N - 1},duration:{(N - 1) / 30:.3f},ease:'none',onUpdate:function(){{el.dataset.f=Math.round(o.f)}}}},{a});}})();",
@@ -1181,6 +1182,9 @@ def tuyen(ref, lab_at=None):   # trong scenes.py: routes=[('QUỐC LỘ 14', P.t
 SUBFW = [712]   # y phụ đề trong cảnh đồ hoạ
 def khungnho(k=.66, phude=785):   # P.khungnho() — khung người nói thu nhỏ còn k lần (đáy giữ nguyên y 900), phụ đề hạ theo → đồ hoạ R.t3d cao tới y ~740 (anh 15/12/2026)
     SUBFW[0] = phude; EXTRA.append('#pip{scale:%s!important}' % k)
+REELS = [False]
+def reels(phude=888):   # P.reels() đầu scenes.py — CHUẨN VÙNG AN TOÀN REELS theo ảnh anh gửi 15/12/2026: x 33–686, y 141–1032, từ y 746 trở xuống x ≤ 614. Bỏ khung người nói; đồ hoạ y 290–880; phụ đề giữa khung; nền bản đồ Đắk Lắk + tên nằm dưới vùng an toàn (y > 1036)
+    REELS[0] = True; SUBFW[0] = phude; EXTRA.append("[id^=cta]:not([id$=bg]):not(svg *){translate:0 120px;scale:1.07;transform-origin:360px 150px}.mix{width:532px!important;max-width:532px!important;box-sizing:border-box!important}")
 PIPMAP = [False]   # anh 03/12/2026: MẶC ĐỊNH bản đồ không khung người nói, to nhất có thể · P.pipmap(True) hoặc P.sat(..., pip=True) để hiện lại
 def pipmap(on=True): PIPMAP[0] = bool(on)
 FIT_NOPIP = (620, 680, 540, 360)   # (rộng, cao, y tâm, x tâm): ranh/tuyến/ghim nằm gọn vùng an toàn Reels/TikTok x 50–670, y 200–880 (anh 03/12/2026)
@@ -1304,6 +1308,7 @@ def _morph():   # anh 27/11 (bản 6): CHUYỂN CẢNH TỰ NHIÊN, LIỀN MẠC
         if round(a_, 2) in fe: V.J.append(f"tl.set('#personWrap',{{autoAlpha:0}},{a_ + .01:.2f});")
         if round(b_, 2) in fs: V.J.append(f"tl.set('#personWrap',{{autoAlpha:1}},{b_:.2f});")
 def finish():
+    if REELS[0]: V.PIPS.clear()
     _morph()
     assert K == len(WD), f"còn {len(WD) - K} từ chưa lên phụ đề, từ '{WD[K]['word']}' ({WD[K]['start']}s)"
     T = V.T; cuts = sorted({0, T} | {x for _, a, b in V.LAYOUT for x in (a, b)})
@@ -1316,7 +1321,7 @@ def finish():
         nxt = next((next(p[2] for p in q if p != 'br') for q, _ in SUBS[n + 1:]), T)
         cut_ = next((c for c in cuts if c > t0 + .01), T)
         if top is None: top = 478 if inw(t0, SW) else SUBFW[0] if inw(t0, FW) else 780
-        V.mix(f'sb{n}', parts, top, out=round(min(nxt - .1, cut_ - .2, T - .2), 2))
+        V.mix(f'sb{n}', parts, top, **(dict(left=78, width=532) if REELS[0] else {}), out=round(min(nxt - .1, cut_ - .2, T - .2), 2))
     sp = os.path.join(DA_, 'speakers.json'); SP = json.load(open(sp)) if os.path.exists(sp) else {}
     if len(SP.get('faces', [])) >= 2:
         W = sorted((a, b) for n, a, b in V.LAYOUT if n not in ('P', 'SPLIT'))
