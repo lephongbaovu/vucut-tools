@@ -7,6 +7,7 @@ QUY HOẠCH   khudothi · tyle · matdo · sapnhap · mocqh · xoatreo · phankh
 HẠ TẦNG     caotoc · tiendo · duongsat · cau · thoigian · anhhuong · sanbay(t0,t_plane,tag) · nutgiao(t0,tag) · dien(t0,value,unit) · cangbien(t0,t_ship,tag)
 THỊ TRƯỜNG  chukytt · cungcau · laisuat · nhietke(chot='') · giathue · khanang(t0,t_gap,gap) · giaodich(t0,value,unit) · giadat(rows=[(KHU,giá,t)],unit) · tonkho(t0,value,unit) · kenhdautu(items=[(TÊN,'12%',t)])
 NHÀ Ở – DỰ ÁN noxh(t0,value,unit,tag) · mocnam(steps,value,unit) · canho(t0,area,rooms) · nhapho(t0,floors,n,tag) · bietthu(t0,tag) · datnen(t0,lots,tag,area) · bangiao(t0,t_key) · xaydung(t0,pct,floors) · vaymua(t0,ltv,years) · thanhtoan(steps=[(ĐỢT,'30%',t)])
+★ 15/12 t3d(mode,cues,nums,pills) CẢNH 3D THẬT: tiền 500.000đ 5 kiểu (nui · thap · dong · lx · bien), tt, kd, cn, nn, sp, cm — xem docstring t3d
 KINH TẾ     ★tien500(t0,value,unit) cọc tiền 500.000 · vang|vondt · tangtruong · dongvon · ngansach(t0,value,unit) · fdi(t0,value,unit,sources) · xuatkhau(t0,value,unit,item) · thunhap(t0,value,unit) · danso(t0,value,unit) · dautucong(t0,pct)
 NÔNG NGHIỆP caphe|sanluong · giansan · vungtrong · saurieng(t0,value,unit) · hotieu · caosu · traibo · tuoinuoc(t0,tag) · chebien(t0,item,value,unit) · nhakinh(t0,value,unit)
 LOGISTICS   cangcan · mangluoi · chiphi · khobai(t0,value,unit) · vantai(t0,from_,to,dist) · thongquan(t0,t_ok,tag) · hangkhong(t0,value,unit) · giaohang(t0,value,unit) · chuoicu(steps=[(NÚT,t)]) · kholanh(t0,tag)
@@ -4150,3 +4151,70 @@ def mocdoi(i, a, b, items, kicker='MỐC CẦN THEO DÕI', title='', source=''):
         cues.append((t, 'pop'))
     s += _src(source)
     return _out(i, a, b, 'r_mocdoi', s, j), j, cues
+
+
+# ================================================================ T3D — CẢNH 3D THẬT (three.js, nền trong suốt) — 15/12/2026
+T3D_MJS = r"""import { createRequire } from 'module'; import fs from 'fs'; import path from 'path'; import os from 'os'; import http from 'http';
+const { chromium } = createRequire(path.join(os.homedir(), '.vucut', 'node') + '/')('playwright'); const [dir, nS, only] = process.argv.slice(2);
+const MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.ttf': 'font/ttf', '.woff2': 'font/woff2' };
+const srv = http.createServer((q, s) => { const f = path.join(dir, decodeURIComponent(q.url.split('?')[0])); fs.readFile(f, (e, d) => { if (e) { s.writeHead(404); s.end(); } else { s.writeHead(200, { 'Content-Type': MT[path.extname(f)] || 'application/octet-stream' }); s.end(d); } }); });
+await new Promise(r => srv.listen(0, r)); const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-gl=angle'] });
+const pg = await b.newPage({ viewport: { width: 720, height: 1280 } }); let bad = 0; pg.on('pageerror', e => { console.error('✖ 3D:', String(e)); bad = 1; }); pg.on('console', m => { if (m.type() === 'error') console.error(m.text().slice(0, 600)); });
+await pg.goto(`http://localhost:${srv.address().port}/index.html`); for (let k = 0; k < 600 && !bad; k++) { if (await pg.evaluate(() => window.ready === true)) break; await pg.waitForTimeout(200); } if (bad) process.exit(1);
+const L = only ? only.split(',').map(Number) : Array.from({ length: +nS }, (_, k) => k), z = k => String(k).padStart(4, '0') + '.webp';
+for (const k of L) { const f = path.join(dir, (only ? 'thu_' : '') + z(k)); if (!only && fs.existsSync(f)) continue; const u = await pg.evaluate(t => renderAt(t), k / 30); fs.writeFileSync(f, Buffer.from(u.split(',')[1], 'base64')); }
+await b.close(); srv.close(); if (!only) fs.writeFileSync(path.join(dir, 'done'), nS); console.log('✓ t3d', L.length);"""
+T3D_THU = []   # vc build thử: danh sách (thư mục, a, số khung) để soát ảnh tĩnh trước khi dựng đủ khung
+
+def _t3d_map(jd):   # khối bản đồ Đắk Lắk (ranh tỉnh thật + ảnh vệ tinh) cho cảnh 'dong'
+    import vc as P
+    r = max(P._dtinh()['__tinh']['r'], key=len); r = P._rdp([tuple(p) for p in r], .006); Z = 9
+    px = [P._wm(x, y, Z) for x, y in r]; xs, ys = [p[0] for p in px], [p[1] for p in px]; x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys); k = 6.1 / (x1 - x0); cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    f = lambda q: [round((q[0] - cx) * k, 4), round(-(q[1] - cy) * k, 4)]
+    from PIL import Image, ImageEnhance
+    im = P._tiles(Z + 1, x0 * 2, y0 * 2, x1 * 2, y1 * 2); im = ImageEnhance.Color(ImageEnhance.Brightness(im.resize((1024, int(1024 * (y1 - y0) / (x1 - x0))))).enhance(1.35)).enhance(1.25); im.save(jd + '/map.jpg', quality=90)
+    road = [(108.04, 12.667), (108.25, 12.74), (108.45, 12.81), (108.72, 12.80), (108.93, 12.97), (109.12, 13.02), (109.29, 13.08)]
+    return {'ring': [f(p) for p in px], 'bb': [(x0 - cx) * k, -(y1 - cy) * k, (x1 - cx) * k, -(y0 - cy) * k], 'road': [f(P._wm(x, y, Z)) for x, y in road]}
+
+def _pill3(x, y, tx, bg, fg, cls, z=25):
+    w = sum(.36 if c in ' ,.–' else .8 for c in tx) * z + 40
+    return (f'<g class="{cls}"><rect x="{x - w / 2:.0f}" y="{y - 31}" width="{w:.0f}" height="46" rx="23" fill="{bg}" stroke="rgba(255,226,160,.75)" stroke-width="1.6"/>' + _t(x, y + 1, tx, z, fg, 'middle', w=800, ls=.6) + '</g>')
+def t3d(i, a, b, mode, cues=None, nums=(), pills=(), sfx=(), ys=60, kicker='', title='', source=''):
+    """CẢNH 3D THẬT. mode: TIỀN 500.000đ 5 kiểu chuyển động — 'nui'(t_no) tờ khổng lồ uốn lượn → nổ tung → mưa tiền → núi cọc · 'thap'(t26,tx) cọc bay xoáy ốc xếp tháp 2027 (21 tầng) so tháp 2026 (10 tầng)
+    · 'dong'(t_v) 5 dòng tiền chảy về khối bản đồ Đắk Lắk · 'lx'(t_ok,t_v) 66 dự án mọc lên → viền xanh chấp thuận → lốc xoáy tiền · 'bien'(t_v) sóng biển kết bằng tờ tiền quanh đảo nghỉ dưỡng.
+    Ngành: 'cn'(t_xd,t_cb,t_nl,t_hd) công trường–chế biến–năng lượng–vận hành · 'nn'(t_cn) ruộng truyền thống lật thành nhà kính · 'sp'(t_gt,t_cf,t_sr) chế biến sâu, cà phê, sầu riêng · 'tt'(t_v) cột vàng tăng trưởng + mũi tên · 'kd'(t_v) du khách đổ về bãi biển · 'cm'(t1..t7) hạ tầng–công nghiệp–du lịch–giao thương–đô thị–TMDV–giá trị.
+    cues={...giây tuyệt đối} · nums=[(số, đơn vị, t_đếm, t_tắt|None, giây chạy)] · pills=[(CHỮ, x, y, t, t_tắt|None, màu nền, màu chữ)] · sfx=[(t, tên)]"""
+    import os, hashlib, shutil, subprocess, sys
+    import vc as P
+    HOME = os.path.expanduser('~/.vucut'); SRC = os.path.join(HOME, 'repo', 'engine', 'assets', 't3d'); N = math.ceil((b - a) * 30) + 1; root = P.DA_ or HOME
+    D = {'mode': mode, 'a': round(a, 3), 'b': round(b, 3), 'ys': ys, **(cues or {})}; js_ = open(SRC + '/main.js', encoding='utf-8').read()
+    c0 = js_.index('const SC = {'); m = re.search(r'\n  (?:async )?%s\(\) \{.*' % mode, js_); scene = m.group(0)   # khoá đệm: phần chung + đúng cảnh này
+    key = f't3d_{mode}_' + hashlib.md5((re.sub(r'const \[ZM, YS, EM\] = .*?;', re.search(r'%s: \[[^\]]*\]' % mode, js_).group(0), js_[:c0]) + scene + json.dumps(D, sort_keys=True)).encode()).hexdigest()[:8]; jd = os.path.join(root, 's3d', key)
+    if not os.path.exists(jd + '/done'):
+        os.makedirs(jd, exist_ok=True)
+        for f in ('index.html', 'main.js'): shutil.copy(f'{SRC}/{f}', jd)
+        shutil.copy(os.path.join(HOME, 'repo/engine/assets/tien/500000.jpg'), jd + '/note.jpg'); shutil.copy(os.path.join(HOME, 'repo/engine/assets/fonts/montserrat-vietnamese-800-normal.woff2'), jd + '/font_vi.woff2'); shutil.copy(os.path.join(HOME, 'repo/engine/assets/fonts/montserrat-latin-800-normal.woff2'), jd + '/font.woff2')
+        if mode == 'dong': D.update(_t3d_map(jd))
+        json.dump(D, open(jd + '/data.json', 'w')); nm = jd + '/node_modules'; os.path.exists(nm) or os.symlink(P._three(), nm)
+        mj = os.path.join(HOME, 'tools', 't3d.mjs'); open(mj, 'w', encoding='utf-8').write(T3D_MJS)
+        import time
+        if os.environ.get('T3D_THU'): print('THU', mode, jd, round(a, 2), N)
+        else:
+            while len([p for p, _ in P.S3D_Q if p.poll() is None]) >= P.S3D_PAR: time.sleep(.5)
+            P.S3D_Q.append((subprocess.Popen(['node', mj, jd, str(N)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True), jd))
+    s = _defs(i) + '</defs>' + ('<g transform="translate(0 -70)">' + _head(kicker, title) + '</g>' if (kicker or title) else '<!--H-->'); j = _vis(i, a, b) + _headj(i, a, title)
+    cu = [(a + .45, 'whoosh')]
+    for k, (v, un, t, t_out, d) in enumerate(nums):
+        y = 250 if title else 215
+        wn = lambda z: sum(.3 if c in '.,' else .66 for c in v) * z; z = int(min(128, (590 - _w(un, 34) * 1.02) / wn(1)))
+        s += f'<g class="nb{k}">' + _t(60, y, v, z, cls=f'nv{k}', w=800) + _t(60 + wn(z) + 14, y, un, 34, 'rgba(255,255,255,.9)', cls=f'nu{k}', w=700) + '</g>'
+        j += [_num(i, f'nv{k}', t, v, d), _rv(f'#{i} .nu{k}', t + .2)] + ([T(f'#{i} .nb{k}', t_out, opacity=0, y=-24, duration=.22)] if t_out else []); cu.append((t, 'count'))
+    for k, (tx, x, y, t, t_out, bg, fg) in enumerate(pills):
+        s += f'<g class="pw{k}">' + _pill3(x, y, tx, bg, fg, f'pl{k}') + '</g>'; j += [_qpop(i, f'pl{k}', t, .42)] + ([T(f'#{i} .pw{k}', t_out, opacity=0, duration=.2)] if t_out else []); cu.append((t, 'pop'))
+    s += _src(source); cu += list(sfx)
+    h = _out(i, a, b, 'r_t3d', s, j); rel = os.path.relpath(jd, os.path.join(root, 'build')) if P.DA_ else jd
+    mk = 'linear-gradient(180deg,transparent 60px,rgba(0,0,0,.28) 190px,rgba(0,0,0,.5) 250px,#000 330px,#000 655px,transparent 740px)' if nums else 'linear-gradient(180deg,transparent 60px,#000 200px,#000 655px,transparent 740px)'
+    img = f'<img class="t3" data-seq="{rel}/%04d.webp" data-f="0" src="{rel}/0000.webp" style="position:absolute;left:0;top:0;width:720px;height:1280px;-webkit-mask-image:{mk};mask-image:{mk}"/>'
+    h = h.replace('<svg viewBox="0 0 720 1280"', img + '<svg viewBox="0 0 720 1280"', 1)
+    j.append(f"(function(){{var o={{f:0}},el=document.querySelector('#{i} .t3');tl.fromTo(o,{{f:0}},{{f:{N - 1},duration:{(N - 1) / 30:.3f},ease:'none',onUpdate:function(){{el.dataset.f=Math.round(o.f)}}}},{a:.3f});}})();")
+    return h, j, cu

@@ -64,8 +64,8 @@ for z, (x0, y0, x1, y1) in sorted(need.items()):
 
 # ---- chữ ----
 FD = next((f for f in (os.path.expanduser('~/.vucut/tools/LPVDisplay-Black.ttf'), os.path.join(os.path.dirname(os.path.abspath(__file__)), 'engine', 'assets', 'fonts', 'LPVDisplay-Black.ttf'), os.path.expanduser('~/.vucut/repo/engine/assets/fonts/LPVDisplay-Black.ttf')) if os.path.exists(f)), '')
-FB = '/root/.claude/skills/synced/5a20551a-4195-4c9c-bbec-3664fae11c1c_c3ab65a9-f6ad-4f3d-a66d-9f04ff7675a9/realcut/assets/fonts/BeVietnamPro-ExtraBold.ttf'
-FM = '/root/.claude/skills/synced/5a20551a-4195-4c9c-bbec-3664fae11c1c_c3ab65a9-f6ad-4f3d-a66d-9f04ff7675a9/realcut/assets/fonts/BeVietnamPro-Medium.ttf'
+FB = os.path.expanduser('~/.vucut/repo/engine/assets/fonts/BeVietnamPro-ExtraBold.ttf')
+FM = os.path.expanduser('~/.vucut/repo/engine/assets/fonts/BeVietnamPro-Medium.ttf')
 _fc = {}
 def font(p, z):
     if (p, z) not in _fc: _fc[(p, z)] = ImageFont.truetype(p, z)
