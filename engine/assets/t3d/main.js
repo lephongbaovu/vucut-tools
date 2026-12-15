@@ -5,7 +5,7 @@ const PI = Math.PI, V3 = THREE.Vector3, cl = x => Math.min(1, Math.max(0, x)), l
 const pr = (T, t, d) => cl((T - t) / d), o3 = u => 1 - (1 - u) ** 3, io = u => u * u * (3 - 2 * u), back = u => 1 + 2.4 * (u - 1) ** 3 + 1.4 * (u - 1) ** 2;
 const bnc = u => u < .72 ? (u / .72) ** 2 : 1 - .07 * Math.sin((u - .72) / .28 * PI);
 let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, R = (a, b) => a + (b - a) * rnd();
-const rd = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); rd.setSize(720, 1280); document.body.appendChild(rd.domElement);
+const rd = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); rd.setPixelRatio(D.pr ?? 1); rd.setSize(720, 1280); document.body.appendChild(rd.domElement);
 rd.setClearColor(0, 0); rd.toneMapping = THREE.ACESFilmicToneMapping; rd.toneMappingExposure = 1.12; rd.shadowMap.enabled = true; rd.shadowMap.type = THREE.PCFSoftShadowMap;
 const sc = new THREE.Scene(); const pm = new THREE.PMREMGenerator(rd); sc.environment = pm.fromScene(new RoomEnvironment(), .04).texture;
 const cam = new THREE.PerspectiveCamera(40, 720 / 1280, .1, 200); const [ZM, YS, EM] = { nui: [1.18, 78, .8], thap: [.92, 5, 1.1], dong: [.97, 62, 1.5], lx: [1, 33, 1.1], bien: [1.15, 99, 1.1], cn: [.97, 79, 1.5], nn: [1.02, 68, 1.5], sp: [1.2, 52, 1.2], cm: [1, 67, 1.2], tt: [.92, -44, 1], kd: [1.08, 96, 1.3] }[D.mode]; cam.zoom = ZM; cam.setViewOffset(720, 1280, 0, YS, 720, 1280);

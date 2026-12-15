@@ -4187,7 +4187,9 @@ def t3d(i, a, b, mode, cues=None, nums=(), pills=(), sfx=(), ys=60, kicker='', t
     import os, hashlib, shutil, subprocess, sys
     import vc as P
     HOME = os.path.expanduser('~/.vucut'); SRC = os.path.join(HOME, 'repo', 'engine', 'assets', 't3d'); N = math.ceil((b - a) * 30) + 1; root = P.DA_ or HOME
-    D = {'mode': mode, 'a': round(a, 3), 'b': round(b, 3), 'ys': ys, **(cues or {})}; js_ = open(SRC + '/main.js', encoding='utf-8').read()
+    D = {'mode': mode, 'a': round(a, 3), 'b': round(b, 3), 'ys': ys, **(cues or {})}
+    if os.environ.get('T3D_PR'): D['pr'] = float(os.environ['T3D_PR'])   # xuất 1080: T3D_PR=1.5 vc.py build → khung 3D nét 1080×1920
+    js_ = open(SRC + '/main.js', encoding='utf-8').read()
     c0 = js_.index('const SC = {'); m = re.search(r'\n  (?:async )?%s\(\) \{.*' % mode, js_); scene = m.group(0)   # khoá đệm: phần chung + đúng cảnh này
     key = f't3d_{mode}_' + hashlib.md5((re.sub(r'const \[ZM, YS, EM\] = .*?;', re.search(r'%s: \[[^\]]*\]' % mode, js_).group(0), js_[:c0]) + scene + json.dumps(D, sort_keys=True)).encode()).hexdigest()[:8]; jd = os.path.join(root, 's3d', key)
     if not os.path.exists(jd + '/done'):
