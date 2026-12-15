@@ -4213,7 +4213,7 @@ def t3d(i, a, b, mode, cues=None, nums=(), pills=(), sfx=(), ys=60, kicker='', t
         s += f'<g class="pw{k}">' + _pill3(x, y, tx, bg, fg, f'pl{k}') + '</g>'; j += [_qpop(i, f'pl{k}', t, .42)] + ([T(f'#{i} .pw{k}', t_out, opacity=0, duration=.2)] if t_out else []); cu.append((t, 'pop'))
     s += _src(source); cu += list(sfx)
     h = _out(i, a, b, 'r_t3d', s, j); rel = os.path.relpath(jd, os.path.join(root, 'build')) if P.DA_ else jd
-    mk = 'linear-gradient(180deg,transparent 60px,rgba(0,0,0,.28) 190px,rgba(0,0,0,.5) 250px,#000 330px,#000 655px,transparent 740px)' if nums else 'linear-gradient(180deg,transparent 60px,#000 200px,#000 655px,transparent 740px)'
+    mk = 'linear-gradient(180deg,transparent 60px,rgba(0,0,0,.28) 190px,rgba(0,0,0,.5) 250px,#000 330px,#000 745px,transparent 800px)' if nums else 'linear-gradient(180deg,transparent 60px,#000 200px,#000 745px,transparent 800px)'
     img = f'<img class="t3" data-seq="{rel}/%04d.webp" data-f="0" src="{rel}/0000.webp" style="position:absolute;left:0;top:0;width:720px;height:1280px;-webkit-mask-image:{mk};mask-image:{mk}"/>'
     h = h.replace('<svg viewBox="0 0 720 1280"', img + '<svg viewBox="0 0 720 1280"', 1)
     j.append(f"(function(){{var o={{f:0}},el=document.querySelector('#{i} .t3');tl.fromTo(o,{{f:0}},{{f:{N - 1},duration:{(N - 1) / 30:.3f},ease:'none',onUpdate:function(){{el.dataset.f=Math.round(o.f)}}}},{a:.3f});}})();")

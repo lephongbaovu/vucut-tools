@@ -705,7 +705,8 @@ def map_ranh(i, a, b, names=(), t_draw=None, label='', sub='', km2=False, routes
     """bản đồ vệ tinh: fit=(rộng, cao) khung vừa (mặc định 640×520; to nhất ≈ (700, 580)) · zoom từ xa vào · xã/phường (names) viền vàng tự vẽ + vệt trắng chạy · tuyến đường (routes) xanh sáng tự vẽ · ghim (pins)
     routes=[('QUỐC LỘ 14', ['buonmathuot', 'Ea Kao'], t)] · pins=[('SÂN BAY', 'sanbaybmt', t)] · center=(điểm) km= bán kính khi không có xã"""
     D = _dtinh(); names = [names] if isinstance(names, str) else list(names); ks = [_pick(D, s) for s in names]
-    t_draw = max(a + 1.2, a + .35 if t_draw is None else t_draw); DR = 1.0
+    t_draw = max(a + (.3 if a < .1 else 1.2), a + .35 if t_draw is None else t_draw)   # bản đồ mở đầu video: cho vẽ ranh sớm (15/12/2026)
+    DR = 1.0
     RT = [(lb, _road(w), (t if t is not None else t_draw + .3 + .4 * n)) for n, (lb, w, *t_) in enumerate(routes) for t in [t_[0] if t_ else None]]
     PN = [(lb, _pt(p), (t_[0] if t_ else t_draw + .5 + .3 * n)) for n, (lb, p, *t_) in enumerate(pins)]
     if km2 and len(ks) == 1 and D[ks[0]].get('km2'): sub = sub or f"{D[ks[0]]['km2']:g} km²"
@@ -1177,6 +1178,9 @@ def tuyen(ref, lab_at=None):   # trong scenes.py: routes=[('QUỐC LỘ 14', P.t
     r = {'line': [tuple(p) for p in json.load(open(f))]}
     if lab_at: r['lab_at'] = lab_at
     return r
+SUBFW = [712]   # y phụ đề trong cảnh đồ hoạ
+def khungnho(k=.66, phude=785):   # P.khungnho() — khung người nói thu nhỏ còn k lần (đáy giữ nguyên y 900), phụ đề hạ theo → đồ hoạ R.t3d cao tới y ~740 (anh 15/12/2026)
+    SUBFW[0] = phude; EXTRA.append('#pip{scale:%s!important}' % k)
 PIPMAP = [False]   # anh 03/12/2026: MẶC ĐỊNH bản đồ không khung người nói, to nhất có thể · P.pipmap(True) hoặc P.sat(..., pip=True) để hiện lại
 def pipmap(on=True): PIPMAP[0] = bool(on)
 FIT_NOPIP = (620, 680, 540, 360)   # (rộng, cao, y tâm, x tâm): ranh/tuyến/ghim nằm gọn vùng an toàn Reels/TikTok x 50–670, y 200–880 (anh 03/12/2026)
@@ -1311,7 +1315,7 @@ def finish():
             if t0 + .01 < c < min(ts[-1] - .01, T - .05): print(f'  ⚠ cụm sb{n} ({t0}s) vắt qua mốc {c} → tách cụm hoặc dời mốc')
         nxt = next((next(p[2] for p in q if p != 'br') for q, _ in SUBS[n + 1:]), T)
         cut_ = next((c for c in cuts if c > t0 + .01), T)
-        if top is None: top = 478 if inw(t0, SW) else 712 if inw(t0, FW) else 780
+        if top is None: top = 478 if inw(t0, SW) else SUBFW[0] if inw(t0, FW) else 780
         V.mix(f'sb{n}', parts, top, out=round(min(nxt - .1, cut_ - .2, T - .2), 2))
     sp = os.path.join(DA_, 'speakers.json'); SP = json.load(open(sp)) if os.path.exists(sp) else {}
     if len(SP.get('faces', [])) >= 2:
