@@ -4206,7 +4206,7 @@ def t3d(i, a, b, mode, cues=None, nums=(), pills=(), sfx=(), ys=60, kicker='', t
     key = f't3d_{mode}_' + hashlib.md5((re.sub(r'const \[ZM, YS, EM\] = .*?;', '' if ngoai else re.search(r'%s: \[[^\]]*\]' % mode, js_).group(0), js_[:c0]) + scene + json.dumps(D, sort_keys=True)).encode()).hexdigest()[:8]; jd = os.path.join(root, 's3d', key)
     if not os.path.exists(jd + '/done'):
         os.makedirs(jd, exist_ok=True)
-        for f in ('index.html', 'main.js', 'buondon.js', 'motsaban.js', 'so.json') + (('voi.json',) if mode in ('voi', 'dl', 'mot') else ()): shutil.copy(f'{SRC}/{f}', jd)
+        for f in ('index.html', 'main.js', 'buondon.js', 'motsaban.js', 'so.json') + (('voi.json',) if mode in ('voi', 'dl', 'mot') else ()) + (('nguoi.json',) if mode == 'mot' else ()): shutil.copy(f'{SRC}/{f}', jd)
         shutil.copy(os.path.join(HOME, 'repo/engine/assets/tien/500000.jpg'), jd + '/note.jpg'); shutil.copy(os.path.join(HOME, 'repo/engine/assets/fonts/montserrat-vietnamese-800-normal.woff2'), jd + '/font_vi.woff2'); shutil.copy(os.path.join(HOME, 'repo/engine/assets/fonts/montserrat-latin-800-normal.woff2'), jd + '/font.woff2')
         if mode == 'dong': D.update(_t3d_map(jd))
         if mode in ('ngay', 'qm', 'tam'): D.update(_t3d_saban(jd, (cues or {}).get('xa', 'Buôn Đôn'), (cues or {}).get('tt')))
@@ -4233,6 +4233,7 @@ def t3d(i, a, b, mode, cues=None, nums=(), pills=(), sfx=(), ys=60, kicker='', t
     h = _out(i, a, b, 'r_t3d', s, j); rel = os.path.relpath(jd, os.path.join(root, 'build')) if P.DA_ else jd
     mk = 'linear-gradient(180deg,transparent 90px,rgba(0,0,0,.25) 200px,rgba(0,0,0,.45) 262px,#000 335px,#000 872px,transparent 950px)' if nums else 'linear-gradient(180deg,transparent 60px,#000 200px,#000 872px,transparent 950px)'
     if ngoai: mk = mk.replace('#000 872px,transparent 950px', '#000 715px,rgba(0,0,0,.42) 790px,rgba(0,0,0,.3) 885px,transparent 955px')   # 16/12/2026: sân khấu chìm dần dưới phụ đề → chữ luôn rõ
+    if mode == 'mot': mk = 'none'   # 3D tràn toàn màn hình
     img = f'<img class="t3" data-seq="{rel}/%04d.webp" data-f="0" src="{rel}/0000.webp" style="position:absolute;left:0;top:0;width:720px;height:1280px;-webkit-mask-image:{mk};mask-image:{mk}"/>'
     h = h.replace('<svg viewBox="0 0 720 1280"', img + '<svg viewBox="0 0 720 1280"', 1)
     j.append(f"(function(){{var o={{f:0}},el=document.querySelector('#{i} .t3');tl.fromTo(o,{{f:0}},{{f:{N - 1},duration:{(N - 1) / 30:.3f},ease:'none',onUpdate:function(){{el.dataset.f=Math.round(o.f)}}}},{a:.3f});}})();")

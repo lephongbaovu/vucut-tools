@@ -147,4 +147,4 @@ const SC = {
 };
 const CTX = { THREE, rd, D, PI, V3, cl, lerp, pr, o3, io, back, rnd, R, sc, cam, look, key, rim, ld, cv, M, GOLD, LAC, STEEL, WHITE, DARK, CONC, GLASSW, mesh, box, cyl, grp, grow, pop, stage, dust, ring, tag3, tower, factory, truck, tree, greenhouse, skyline, dot };
 const up = await (SC[D.mode] || (await (await import(D.mode === 'mot' ? './motsaban.js' : './buondon.js')).default(CTX))[D.mode])();
-window.renderAt = t => { up(D.a + t); rd.render(sc, cam); return (window.POST ? window.POST(rd.domElement) : rd.domElement).toDataURL('image/webp', .9); }; rd.compile(sc, cam); window.ready = true;
+window.renderAt = t => { if (window.RENDER) return window.RENDER(D.a + t, up).toDataURL('image/webp', .93); up(D.a + t); rd.render(sc, cam); return (window.POST ? window.POST(rd.domElement) : rd.domElement).toDataURL('image/webp', .9); }; rd.compile(sc, cam); window.ready = true;
