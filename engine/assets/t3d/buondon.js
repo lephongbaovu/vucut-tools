@@ -93,4 +93,5 @@ async dl() { const { a, t1, t1b, t2, t2b, t2c, t3, t3b, t3c, t4, t5, t6 } = D; a
     const sh = (m, t, e, x, y, z) => m.at(x, y, z).pop(pr(T, t, .3) * (1 - pr(T, e, .18))); sh(G1, t1 + .1, t1b - .05, -1.72, 1.98, 1.35); sh(G1b, t1b + .05, t2 - .5, -1.72, 2.06, 1.35); sh(G2, t2 + .1, t2b - .05, 1.72, 1.72, 1.4); sh(G2b, t2b + .05, t3 - .55, 2.2, 1.38, .5); sh(G2c, t2c, t3 - .55, .85, .78, 2.5); sh(G3, t3 + .1, t3b - .05, 0, 1.5, -1.9); sh(G3b, t3b + .05, t4 - .35, 0, 1.5, -1.9); sh(G5, t5 - .1, 999, 0, 3.75, .3);
     let i = 0; while (i < KEY.length - 1 && T >= KEY[i + 1][0]) i++; const A0 = KEY[Math.max(0, i - 1)], A1 = KEY[i], w = i ? io(pr(T, A1[0], i === 3 ? 1.5 : .95)) : 1, L = k => lerp(A0[k], A1[k], w), dt = T - A1[0]; look(L(1) - .075 * dt * (i === 3 ? .5 : 1) + .0, L(2), L(3) - (i < 3 ? .12 * dt : 0) + Math.sin(w * PI) * (i === 1 || i === 2 ? 1.6 : 0), L(4), L(5), L(6)); }; }
 };
+SC.LIB = { voiLoad, voi, nhadai, VB: () => VB };
 return SC; }

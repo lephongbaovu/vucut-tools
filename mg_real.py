@@ -4176,16 +4176,16 @@ def _t3d_map(jd):   # khối bản đồ Đắk Lắk (ranh tỉnh thật + ản
     road = [(108.04, 12.667), (108.25, 12.74), (108.45, 12.81), (108.72, 12.80), (108.93, 12.97), (109.12, 13.02), (109.29, 13.08)]
     return {'ring': [f(p) for p in px], 'bb': [(x0 - cx) * k, -(y1 - cy) * k, (x1 - cx) * k, -(y0 - cy) * k], 'road': [f(P._wm(x, y, Z)) for x, y in road]}
 
-T3D_BD = ('voi', 'ngay', 'qm', 'gd', 'mh', 'tam', 'dl')
-def _t3d_saban(jd, xa, tt=None, rong=5.5, cao=9.0):   # sa bàn THẬT của 1 xã: ranh + ảnh vệ tinh + cao độ → sb.jpg, sbm.png (mặt nạ), sb = {ring, bb, e, nx, ny, tam}
+T3D_BD = ('mot', 'voi', 'ngay', 'qm', 'gd', 'mh', 'tam', 'dl')
+def _t3d_saban(jd, xa, tt=None, rong=5.5, cao=9.0, Z=13, W=2560, nx=180):   # sa bàn THẬT của 1 xã: ranh + ảnh vệ tinh + cao độ → sb.jpg, sbm.png (mặt nạ), sb = {ring, bb, e, nx, ny, tam}
     import vc as P, numpy as np
     from PIL import Image, ImageDraw, ImageEnhance
-    S_ = P._dtinh(); r = max(S_[P._pick(S_, xa)]['r'], key=len); Z = 13; px = [P._wm(x, y, Z) for x, y in r]; xs, ys = [p[0] for p in px], [p[1] for p in px]; m = (max(xs) - min(xs)) * .02
+    S_ = P._dtinh(); r = max(S_[P._pick(S_, xa)]['r'], key=len); px = [P._wm(x, y, Z) for x, y in r]; xs, ys = [p[0] for p in px], [p[1] for p in px]; m = (max(xs) - min(xs)) * .02
     x0, x1, y0, y1 = min(xs) - m, max(xs) + m, min(ys) - m, max(ys) + m; k = rong / (x1 - x0); cx, cy = (x0 + x1) / 2, (y0 + y1) / 2; f = lambda q: [round((q[0] - cx) * k, 4), round((q[1] - cy) * k, 4)]
-    W = 2560; H = int(W * (y1 - y0) / (x1 - x0)); im = P._tiles(Z, x0, y0, x1, y1).resize((W, H), Image.LANCZOS); im = ImageEnhance.Contrast(ImageEnhance.Color(ImageEnhance.Brightness(im).enhance(1.12)).enhance(1.55)).enhance(1.12); im.save(jd + '/sb.jpg', quality=92)
+    H = int(W * (y1 - y0) / (x1 - x0)); im = P._tiles(Z, x0, y0, x1, y1).resize((W, H), Image.LANCZOS); im = ImageEnhance.Contrast(ImageEnhance.Color(ImageEnhance.Brightness(im).enhance(1.12)).enhance(1.55)).enhance(1.12); im.save(jd + '/sb.jpg', quality=92)
     mk = Image.new('L', (W, H), 0); ImageDraw.Draw(mk).polygon([((x - x0) / (x1 - x0) * W, (y - y0) / (y1 - y0) * H) for x, y in px], fill=255); mk.convert('RGB').save(jd + '/sbm.png')
-    nx = 180; ny = int(nx * (y1 - y0) / (x1 - x0)); ze = 11; q = 2 ** (Z - ze); E = P._elev(ze, x0 / q, y0 / q, x1 / q, y1 / q); E = np.array(Image.fromarray(E.astype(np.float32)).resize((nx, ny), Image.BILINEAR)); mpp = 156543.03 * .9747 / 2 ** Z; E = np.clip(E - np.percentile(E, 2), 0, None) / mpp * k * cao
-    R_ = P._rdp([tuple(p) for p in px], 1.2); return {'sb': {'ring': [f(p) for p in R_], 'bb': f((x0, y0)) + f((x1, y1)), 'e': [round(float(v), 4) for v in E.flatten()], 'nx': nx, 'ny': ny, 'tam': f(P._wm(*tt, Z)) if tt else [0, 0]}}
+    ny = int(nx * (y1 - y0) / (x1 - x0)); ze = 11; q = 2 ** (Z - ze); E = P._elev(ze, x0 / q, y0 / q, x1 / q, y1 / q); E = np.array(Image.fromarray(E.astype(np.float32)).resize((nx, ny), Image.BILINEAR)); mpp = 156543.03 * .9747 / 2 ** Z; E = np.clip(E - np.percentile(E, 2), 0, None) / mpp * k * cao
+    R_ = P._rdp([tuple(p) for p in px], 1.2 * 2 ** (Z - 13)); return {'sb': {'ring': [f(p) for p in R_], 'bb': f((x0, y0)) + f((x1, y1)), 'e': [round(float(v), 4) for v in E.flatten()], 'nx': nx, 'ny': ny, 'tam': f(P._wm(*tt, Z)) if tt else [0, 0], 'f': f}}
 def _pill3(x, y, tx, bg, fg, cls, z=25):
     w = sum(.36 if c in ' ,.–' else .8 for c in tx) * z + 40
     return (f'<g class="{cls}"><rect x="{x - w / 2:.0f}" y="{y - 31}" width="{w:.0f}" height="46" rx="23" fill="{bg}" stroke="rgba(255,226,160,.75)" stroke-width="1.6"/>' + _t(x, y + 1, tx, z, fg, 'middle', w=800, ls=.6) + '</g>')
@@ -4202,14 +4202,17 @@ def t3d(i, a, b, mode, cues=None, nums=(), pills=(), sfx=(), ys=60, kicker='', t
     js_ = open(SRC + '/main.js', encoding='utf-8').read()
     ngoai = mode in T3D_BD   # cảnh trong buondon.js (16/12/2026): khung nhìn cam=[zoom, dời y, hệ số góc] truyền qua cues
     if ngoai: D.setdefault('cam', [1, 150, 1])
-    c0 = js_.index('const SC = {'); m = None if ngoai else re.search(r'\n  (?:async )?%s\(\) \{.*' % mode, js_); scene = open(SRC + '/buondon.js', encoding='utf-8').read().split('const SC = {')[0] + re.search(r'\n(?:async )?%s\(\) \{.*?(?=\n// \d|\n\};)' % mode, open(SRC + '/buondon.js', encoding='utf-8').read(), re.S).group(0) if ngoai else m.group(0)   # khoá đệm: phần chung + đúng cảnh này
+    c0 = js_.index('const SC = {'); m = None if ngoai else re.search(r'\n  (?:async )?%s\(\) \{.*' % mode, js_); scene = open(SRC + '/motsaban.js', encoding='utf-8').read() if mode == 'mot' else open(SRC + '/buondon.js', encoding='utf-8').read().split('const SC = {')[0] + re.search(r'\n(?:async )?%s\(\) \{.*?(?=\n// \d|\n\};)' % mode, open(SRC + '/buondon.js', encoding='utf-8').read(), re.S).group(0) if ngoai else m.group(0)   # khoá đệm: phần chung + đúng cảnh này
     key = f't3d_{mode}_' + hashlib.md5((re.sub(r'const \[ZM, YS, EM\] = .*?;', '' if ngoai else re.search(r'%s: \[[^\]]*\]' % mode, js_).group(0), js_[:c0]) + scene + json.dumps(D, sort_keys=True)).encode()).hexdigest()[:8]; jd = os.path.join(root, 's3d', key)
     if not os.path.exists(jd + '/done'):
         os.makedirs(jd, exist_ok=True)
-        for f in ('index.html', 'main.js', 'buondon.js') + (('voi.json',) if mode in ('voi', 'dl') else ()): shutil.copy(f'{SRC}/{f}', jd)
+        for f in ('index.html', 'main.js', 'buondon.js', 'motsaban.js', 'so.json') + (('voi.json',) if mode in ('voi', 'dl', 'mot') else ()): shutil.copy(f'{SRC}/{f}', jd)
         shutil.copy(os.path.join(HOME, 'repo/engine/assets/tien/500000.jpg'), jd + '/note.jpg'); shutil.copy(os.path.join(HOME, 'repo/engine/assets/fonts/montserrat-vietnamese-800-normal.woff2'), jd + '/font_vi.woff2'); shutil.copy(os.path.join(HOME, 'repo/engine/assets/fonts/montserrat-latin-800-normal.woff2'), jd + '/font.woff2')
         if mode == 'dong': D.update(_t3d_map(jd))
         if mode in ('ngay', 'qm', 'tam'): D.update(_t3d_saban(jd, (cues or {}).get('xa', 'Buôn Đôn'), (cues or {}).get('tt')))
+        if mode == 'mot':   # một sa bàn, một cú máy: khối đất rộng 16, ảnh nét hơn + sông thật
+            D.update(_t3d_saban(jd, 'Buôn Đôn', cues['tt'], rong=16, cao=5.5, Z=14, W=5120, nx=420)); f_ = D['sb'].pop('f'); D['song'] = [f_(P._wm(x, y, 14)) for x, y in json.load(open(SRC + '/buondon_song.json'))]
+        elif 'sb' in D: D['sb'].pop('f', None)
         json.dump(D, open(jd + '/data.json', 'w')); nm = jd + '/node_modules'; os.path.exists(nm) or os.symlink(P._three(), nm)
         mj = os.path.join(HOME, 'tools', 't3d.mjs'); open(mj, 'w', encoding='utf-8').write(T3D_MJS)
         import time
