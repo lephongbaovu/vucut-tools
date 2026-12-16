@@ -535,7 +535,7 @@ def _ranh_data():
         D['xa'][pr['codeName']] = {'ten': pr['name'], 'full': pr['fullName'], 'km2': pr.get('areaKm2'), 'r': _rings(ft['geometry'], .0005)}
     json.dump(D, open(RANH, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     return D
-def ranh(*q):   # vc.py ranh [tên…] → tải dữ liệu (lần đầu ~1–2 phút) + tra tên đúng
+def ranh_tra(*q):   # vc.py ranh [tên…] → tải dữ liệu (lần đầu ~1–2 phút) + tra tên đúng
     D = _ranh_data()['xa']
     if not q: print(' · '.join(f"{v['full']}" for v in D.values())); return
     for s in q:
@@ -546,8 +546,10 @@ TINH_ALIAS = ('dak lak', 'tinh dak lak', 'tinh', 'ca tinh', 'toan tinh')
 VUNG = {}   # vùng tự khai báo (khu kinh tế, khu quy hoạch…) dùng như 1 xã trong P.sat — P.vung(...)
 S3D_PAR = max(1, min(3, os.cpu_count() or 1)); S3D_Q = []
 DIAHINH = {'ex': 3.0, 'bong': .7, 'nghieng': 50}
-VIEN = {'tuong': .1, 'bong': 8, 'sau': 1}   # anh chọn C 03/12/2026: tường sáng vàng 3D mọc dần theo nét vẽ + bóng đổ nổi khối   # kiểu viền ranh: tuong = bức tường sáng vàng dựng từ ranh (tỉ lệ cao/đường chéo vùng), bong = bóng đổ đen mềm dưới viền (độ rộng px)
-def ranh(tuong=None, bong=None, sau=None):
+VIEN = {'tuong': .1, 'bong': 8, 'sau': 1, 'toi': 0, 'do': 1, 'chay': 0, 'huong': None}   # anh chọn C 03/12/2026: tường sáng vàng 3D mọc dần theo nét vẽ + bóng đổ nổi khối   # kiểu viền ranh: tuong = bức tường sáng vàng dựng từ ranh (tỉ lệ cao/đường chéo vùng), bong = bóng đổ đen mềm dưới viền (độ rộng px)
+def ranh(tuong=None, bong=None, sau=None, toi=None, do=None, chay=None, huong=None):   # 16/12/2026: toi=0–1 làm tối ngoài ranh · do=0–1 độ phủ đỏ trong ranh · chay=giây/vòng → vệt sáng vàng kim chạy liên tục quanh ranh (dùng kèm tuong=0) · huong=độ: hướng nhìn của camera (0 = Bắc ở trên, 90 = Đông ở trên)
+    for k_, v_ in (('toi', toi), ('do', do), ('chay', chay), ('huong', huong)):
+        if v_ is not None: VIEN[k_] = v_
     if sau is not None: VIEN['sau'] = sau
     if tuong is not None: VIEN['tuong'] = tuong
     if bong is not None: VIEN['bong'] = bong   # anh 03/12/2026: địa hình 3D rõ cao độ — ex = phóng đại độ cao, bong = bóng đổ sườn núi 0–1, nghieng = độ nghiêng camera cuối (89 - x độ)
@@ -706,7 +708,7 @@ def map_ranh(i, a, b, names=(), t_draw=None, label='', sub='', km2=False, routes
     """bản đồ vệ tinh: fit=(rộng, cao) khung vừa (mặc định 640×520; to nhất ≈ (700, 580)) · zoom từ xa vào · xã/phường (names) viền vàng tự vẽ + vệt trắng chạy · tuyến đường (routes) xanh sáng tự vẽ · ghim (pins)
     routes=[('QUỐC LỘ 14', ['buonmathuot', 'Ea Kao'], t)] · pins=[('SÂN BAY', 'sanbaybmt', t)] · center=(điểm) km= bán kính khi không có xã"""
     D = _dtinh(); names = [names] if isinstance(names, str) else list(names); ks = [_pick(D, s) for s in names]
-    t_draw = max(a + (.3 if a < .1 else 1.2), a + .35 if t_draw is None else t_draw)   # bản đồ mở đầu video: cho vẽ ranh sớm (15/12/2026)
+    t_draw = max(a + (.12 if VIEN['chay'] else .3 if a < .1 else 1.2), a + .35 if t_draw is None else t_draw)   # bản đồ mở đầu video: cho vẽ ranh sớm (15/12/2026)
     DR = 1.0
     RT = [(lb, _road(w), (t if t is not None else t_draw + .3 + .4 * n)) for n, (lb, w, *t_) in enumerate(routes) for t in [t_[0] if t_ else None]]
     PN = [(lb, _pt(p), (t_[0] if t_ else t_draw + .5 + .3 * n)) for n, (lb, p, *t_) in enumerate(pins)]
@@ -743,18 +745,18 @@ const VS=`varying vec2 vUv;attribute float sh;varying float vSh;
 void main(){vUv=uv;vSh=sh;vec4 mvPosition=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;
 #include <fog_vertex>
 }`;
-const U={tex:{value:await ld('sat.jpg')},mask:{value:await L.loadAsync('mask.png')},mask2:{value:await L.loadAsync(D.frings&&D.frings.length?'mask2.png':'mask.png')},sw:{value:1},dim:{value:0},fogColor:{value:sc.fog.color},fogNear:{value:1},fogFar:{value:2}};
-const mat=new THREE.ShaderMaterial({uniforms:U,fog:true,transparent:true,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,vertexShader:VS,fragmentShader:`uniform sampler2D tex,mask,mask2;uniform float dim,sw;varying vec2 vUv;varying float vSh;
+const U={toi:{value:RANH.toi||0},phu:{value:RANH.do??1},tex:{value:await ld('sat.jpg')},mask:{value:await L.loadAsync('mask.png')},mask2:{value:await L.loadAsync(D.frings&&D.frings.length?'mask2.png':'mask.png')},sw:{value:1},dim:{value:0},fogColor:{value:sc.fog.color},fogNear:{value:1},fogFar:{value:2}};
+const mat=new THREE.ShaderMaterial({uniforms:U,fog:true,transparent:true,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,vertexShader:VS,fragmentShader:`uniform sampler2D tex,mask,mask2;uniform float dim,sw,toi,phu;varying vec2 vUv;varying float vSh;
 #include <fog_pars_fragment>
-void main(){vec3 c=texture2D(tex,vUv).rgb*vSh;float m=mix(texture2D(mask2,vUv).r,texture2D(mask,vUv).r,sw);c=mix(c,c*vec3(1.,.48,.42)+vec3(.17,.0,.0),m*dim*.58);
+void main(){vec3 c=texture2D(tex,vUv).rgb*vSh;float m=mix(texture2D(mask2,vUv).r,texture2D(mask,vUv).r,sw);c=mix(c,c*vec3(1.,.48,.42)+vec3(.17,.0,.0),m*dim*.58*phu);{float o=(1.-m)*dim*toi;c=mix(c,vec3(dot(c,vec3(.3,.59,.11)))*vec3(.82,.92,1.08),o*.45)*(1.-o*.72);c*=1.+m*dim*toi*.7;}
 vec2 e=min(vUv,1.-vUv);gl_FragColor=vec4(c,smoothstep(0.,.12,min(e.x,e.y)));
 #include <colorspace_fragment>
 #include <fog_fragment>
 }`});const md=new THREE.Mesh(plane(S,G,hAt,0),mat);md.renderOrder=2;sc.add(md);
-const S2=D.size2/1000;const UW={tex:{value:await ld('satw.jpg')},dim:{value:0},fogColor:{value:sc.fog.color},fogNear:{value:1},fogFar:{value:2}};
-const matw=new THREE.ShaderMaterial({uniforms:UW,fog:true,vertexShader:VS,fragmentShader:`uniform sampler2D tex;uniform float dim;varying vec2 vUv;varying float vSh;
+const S2=D.size2/1000;const UW={toi:{value:RANH.toi||0},tex:{value:await ld('satw.jpg')},dim:{value:0},fogColor:{value:sc.fog.color},fogNear:{value:1},fogFar:{value:2}};
+const matw=new THREE.ShaderMaterial({uniforms:UW,fog:true,vertexShader:VS,fragmentShader:`uniform sampler2D tex;uniform float dim,toi;varying vec2 vUv;varying float vSh;
 #include <fog_pars_fragment>
-void main(){vec3 c=texture2D(tex,vUv).rgb*vSh;gl_FragColor=vec4(c,1.);
+void main(){vec3 c=texture2D(tex,vUv).rgb*vSh;float o=dim*toi;c=mix(c,vec3(dot(c,vec3(.3,.59,.11)))*vec3(.82,.92,1.08),o*.45)*(1.-o*.72);gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 #include <fog_fragment>
 }`});const mw=new THREE.Mesh(plane(S2,D.G2,(u,v)=>h2(u,v),-S*.0037),matw);mw.renderOrder=1;sc.add(mw);
@@ -764,7 +766,7 @@ const lines=[];let NS=0;for(const[ri,R]of D.rings.entries()){const RD=(D.rdash||
  if(RD){core.material.dashed=true;core.material.dashSize=S*.0007;core.material.gapSize=S*.0005;core.computeLineDistances();core.material.linewidth=3.2;core.renderOrder=8;core.material.needsUpdate=true}
  let shd=null;if(RANH.bong){shd=mk(RANH.bong,0x000000,.55);shd.renderOrder=3}
  let wall=null;if(RANH.tuong&&!RD){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let k=0;k<pts.length;k+=3){x0=Math.min(x0,pts[k]);x1=Math.max(x1,pts[k]);z0=Math.min(z0,pts[k+2]);z1=Math.max(z1,pts[k+2])}const Hw=Math.hypot(x1-x0,z1-z0)*RANH.tuong;const P=[],A=[],SI=[];const nseg=pts.length/3-1;for(let k=0;k+3<pts.length;k+=3){const a=[pts[k],pts[k+1],pts[k+2]],b=[pts[k+3],pts[k+4],pts[k+5]];const sa=k/3/nseg,sb=(k/3+1)/nseg;P.push(...a,...b,...a,...b,...b,...a);A.push(0,0,1,0,1,1);SI.push(sa,sb,sa,sb,sb,sa)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('aa',new THREE.Float32BufferAttribute(A,1));g.setAttribute('si',new THREE.Float32BufferAttribute(SI,1));const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,side:THREE.DoubleSide,uniforms:{op:{value:1},head:{value:0},hw:{value:Hw},tm:{value:0},sw:{value:-1},nl:{value:Math.max(20,nseg/3)}},vertexShader:'attribute float aa,si;uniform float head,hw;varying float vA,vS;void main(){vA=aa;vS=si;float gr=clamp((head-si)/.12,0.,1.);gr=gr*gr*(3.-2.*gr);vec3 p=position;p.y+=hw*aa*gr;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',fragmentShader:'uniform float op,tm,sw,nl;varying float vA,vS;void main(){float f=pow(1.-vA,1.5);float rib=.85+.15*pow(abs(sin(vS*nl*3.1416)),8.);float band=smoothstep(.0,.08,fract(vA*2.2-tm*.55))*smoothstep(.22,.08,fract(vA*2.2-tm*.55));float top=smoothstep(.965,.99,vA)*smoothstep(1.,.99,vA);float d=abs(vS-sw);d=min(d,1.-d);float swp=exp(-d*d*900.)*step(0.,sw);vec3 c=mix(vec3(1.,.95,.74),vec3(1.,.74,.28),vA);float a=(.34*f*rib+.14*band*f+.45*top+.12*step(vA,.025)+.32*swp*(1.-vA*.7))*op;gl_FragColor=vec4(c*(1.+.35*swp),min(a,1.));}',blending:THREE.AdditiveBlending});wall=new THREE.Mesh(g,m);wall.renderOrder=4;wall.frustumCulled=false;g.setDrawRange(0,0);sc.add(wall)}
- lines.push(RD?{pts,n,glow:mk(5,0x2A1C08,.35),core,hot:mk(3,0xFFF1C2,.6),wall,shd}:{pts,n,glow:mk(16,0xC9A25A,.35),core,hot:mk(8,0xFFF1C2,.85),wall,shd});NS+=n}   // RD: vàng xước nét đứt (anh 02/12)
+ lines.push(RD?{pts,n,glow:mk(5,0x2A1C08,.35),core,hot:mk(3,0xFFF1C2,.6),wall,shd}:{pts,n,glow:mk(16,0xC9A25A,.35),core,hot:mk(8,0xFFF1C2,.85),wall,shd});NS+=n;if(RANH.chay&&!RD){const o=lines[lines.length-1];const mc=(w,op,ro)=>{const lm=new LineMaterial({color:new THREE.Color(op,op,op),linewidth:w,transparent:true,depthTest:false,vertexColors:true,blending:THREE.CustomBlending,blendEquation:THREE.MaxEquation});lm.resolution.set(W,H);const l=new Line2(new LineGeometry(),lm);l.renderOrder=ro;sc.add(l);return l};o.cm=[mc(26,.07,6),mc(20,.13,6),mc(15,.22,6),mc(11,.36,6),mc(7.5,.6,6),mc(4.2,1,7)]}}   // RD: vàng xước nét đứt (anh 02/12)
 const FL=[];for(const R of (D.frings||[])){const pts=[];for(let n=0;n<=R.length;n++){const[a,b]=R[n%R.length];pts.push((a-.5)*S,hAt(a,b)+S*.0013,(b-.5)*S)}
  const mk=(w,col,op)=>{const lg=new LineGeometry();lg.setPositions(pts);const lm=new LineMaterial({color:col,linewidth:w,transparent:true,opacity:op,depthTest:false});lm.resolution.set(W,H);const l=new Line2(lg,lm);l.renderOrder=5;sc.add(l);return l};
  FL.push({pts,n:pts.length/3-1,glow:mk(14,0xC9A25A,.35),core:mk(4.5,0xF6E2A2,1),hot:mk(7,0xFFF1C2,.85)})}
@@ -824,11 +826,11 @@ if(D.rings.length){const tr=Math.min(DUR-.2,TD+1.4);setCam(tr,FM,OX,OY);
  if(best){setFS(best.fs);const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2(best.x/W*2-1,1-best.y/H*2),cam);const hit=rc.intersectObject(md);LP=hit.length?hit[0].point:null}}
 window.renderAt=t=>{const a=camAt(t);const dist=S*FM*(1.75-.45*a);
  if(FL.length){U.dim.value=UW.dim.value=E((t-D.tf+.1)/.9);U.sw.value=E((t-TD+.1)/.9)}else U.dim.value=UW.dim.value=D.rings.length?E((t-TD+.1)/.9):E((t-TD+.1)/.9)*.25;
- const FD=o=>(D.fade!=null&&o.td<D.fade)?E((t-D.fade)/.7):0;for(const o of RTS){const d2=io((t-o.td)/1.1);const ns=Math.floor(d2*o.n);o.core.geometry.instanceCount=ns;o.glow.geometry.instanceCount=ns;o.hot.geometry.instanceCount=ns;const fd=FD(o);if(o.c0==null)o.c0=o.core.material.color.getHex();o.core.material.color.setHex(o.c0).multiplyScalar(1-.62*fd);o.core.material.linewidth=(o.lw0??=o.core.material.linewidth)*(1-.45*fd);o.glow.visible=o.hot.visible=fd<.5;o.glow.material.opacity=.5+.15*Math.sin(t*5)}const d=io((t-TD)/1.0);
+ const FD=o=>(D.fade!=null&&o.td<D.fade)?E((t-D.fade)/.7):0;for(const o of RTS){const d2=io((t-o.td)/1.1);const ns=Math.floor(d2*o.n);o.core.geometry.instanceCount=ns;o.glow.geometry.instanceCount=ns;o.hot.geometry.instanceCount=ns;const fd=FD(o);if(o.c0==null)o.c0=o.core.material.color.getHex();o.core.material.color.setHex(o.c0).multiplyScalar(1-.62*fd);o.core.material.linewidth=(o.lw0??=o.core.material.linewidth)*(1-.45*fd);o.glow.visible=o.hot.visible=fd<.5;o.glow.material.opacity=.5+.15*Math.sin(t*5)}const DV=RANH.chay?1.5:1.0,d=io((t-TD)/DV);
  for(const o of lines){const ns=Math.floor(d*o.n);o.core.geometry.instanceCount=ns;o.glow.geometry.instanceCount=ns;if(o.wall){const U_=o.wall.material.uniforms;if(RANH.sau){const dw=io((t-TD-1.05)/1.1);o.wall.geometry.setDrawRange(0,Math.floor(dw*o.n)*6);U_.head.value=dw<1?dw:1+(t-TD)}else{o.wall.geometry.setDrawRange(0,ns*6);U_.head.value=d<1?d:1+(t-TD)}U_.tm.value=t;U_.sw.value=d<1?d:(((t-TD-1)%4)<1.6?((t-TD-1)%4)/1.6:-1)}if(o.shd)o.shd.geometry.instanceCount=ns;let hs,he;
   if(d<1){he=ns;hs=Math.max(0,ns-Math.max(6,Math.round(o.n*.035)))}else{{const ph=(t-TD-1)%4;if(ph<1.6){hs=Math.floor(ph/1.6*o.n);he=hs+Math.max(10,Math.round(o.n*.05))}else{hs=0;he=-1}}}
   const seg=[];for(let k=hs;k<=he;k++){const q=d<1?Math.min(k,o.n):k%o.n;seg.push(o.pts[3*q],o.pts[3*q+1],o.pts[3*q+2])}
-  if(seg.length>=6){o.hot.visible=true;o.hot.geometry.dispose();o.hot.geometry=new LineGeometry();o.hot.geometry.setPositions(seg)}else o.hot.visible=false;o.glow.material.opacity=.28+.12*Math.sin(t*5)}
+  if(seg.length>=6){o.hot.visible=!o.cm;o.hot.geometry.dispose();o.hot.geometry=new LineGeometry();o.hot.geometry.setPositions(seg)}else o.hot.visible=false;o.glow.material.opacity=.28+.12*Math.sin(t*5);if(o.cm){const he2=d<1?d*o.n:o.n+((t-TD-DV)/RANH.chay)*o.n,TL_=o.n*.26,M_=70;const ps=[],cs=[];for(let q=0;q<=M_;q++){const f=q/M_,k=he2-TL_*(1-f);if(k<0)continue;const kk=((k%o.n)+o.n)%o.n,i0=Math.floor(kk),fr=kk-i0,i1=Math.min(o.n,i0+1);for(let z=0;z<3;z++)ps.push(o.pts[3*i0+z]+(o.pts[3*i1+z]-o.pts[3*i0+z])*fr);const b=Math.pow(f,2.2);cs.push(b,b*(.55+.33*Math.pow(f,5)),b*(.08+.62*Math.pow(f,16)))}for(const l of o.cm){l.visible=ps.length>=6&&t>TD;if(l.visible){l.geometry.dispose();l.geometry=new LineGeometry();l.geometry.setPositions(ps);l.geometry.setColors(cs)}}}}
  {const df=io((t-D.tf)/1.0);for(const o of FL){const ns=Math.floor(df*o.n);o.core.geometry.instanceCount=ns;o.glow.geometry.instanceCount=ns;let hs,he;if(df<1){he=ns;hs=Math.max(0,ns-6)}else{{const ph=(t-D.tf-1)%4;if(ph<1.6){hs=Math.floor(ph/1.6*o.n);he=hs+Math.max(10,Math.round(o.n*.05))}else{hs=0;he=-1}}}
   const seg=[];for(let k=hs;k<=he;k++){const q=df<1?Math.min(k,o.n):k%o.n;seg.push(o.pts[3*q],o.pts[3*q+1],o.pts[3*q+2])}if(seg.length>=6){o.hot.visible=true;o.hot.geometry.dispose();o.hot.geometry=new LineGeometry();o.hot.geometry.setPositions(seg)}else o.hot.visible=false;o.glow.material.opacity=.28+.12*Math.sin(t*5)}}
  r.render(sc,cam);window.__dc=1;window.__T=t;for(const o of RTS)if(o.el)place(o.el,o.mid,E((t-o.td-.6)/.3)*(1-FD(o)));for(const o of PNS)place(o.el,o.v,E((t-o.td)/.25)*(1-FD(o)),true);const OCC=[];for(const q of [...RTS,...PNS])if(q.el&&+q.el.style.opacity>.05){const r=q.el.getBoundingClientRect();OCC.push([r.left,r.top,r.right,r.bottom])}for(const o of ARS)if(o.to){const q=o.to.clone().project(cam);const tx=(q.x+1)/2*W,ty=(1-q.y)/2*H;OCC.push([tx-34,ty-34,tx+34,ty+34])}for(const o of ARS){const p=o.v.clone().project(cam);const hw=Math.max(60,o.el.offsetWidth/2+14),hh=o.el.offsetHeight/2+6,YM=(D.fit&&D.fit[3])?880:620;const cl=(x0,y0)=>[Math.min(706-hw,Math.max(hw+14,x0)),Math.min(YM,Math.max(230,y0))];let x,y;if(o.scr){x=o.scr[0];y=o.scr[1]}else{const px=(p.x+1)/2*W,py=(1-p.y)/2*H;if(!o.off&&t>TD-.2){const C=[[0,0],[0,-70],[0,70],[-150,0],[150,0],[-130,-70],[130,70],[-130,70],[130,-70],[0,-140],[0,140]];o.off=C[0];for(const c of C){const[q1,q2]=cl(px+c[0],py+c[1]);const R=[q1-hw,q2-hh,q1+hw,q2+hh];if(!OCC.some(z=>R[0]<z[2]&&R[2]>z[0]&&R[1]<z[3]&&R[3]>z[1])){o.off=c;break}}}const f_=o.off||[0,0];[x,y]=cl(px+f_[0],py+f_[1])}OCC.push([x-hw,y-hh,x+hw,y+hh]);o.el.style.opacity=E((t-TD+.2)/.5)*.92;o.el.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`;if(o.to){const q=o.to.clone().project(cam);const tx=(q.x+1)/2*W,ty=(1-q.y)/2*H;const hh=o.el.offsetHeight/2-4,hw2=o.el.offsetWidth/2;const x1=Math.max(x-hw2+20,Math.min(x+hw2-20,tx)),y1=ty>y?y+hh:y-hh;const k=E((t-TD-.1)/.6);const dd=Math.hypot(tx-x1,ty-y1)||1,txe=tx-(tx-x1)/dd*27,tye=ty-(ty-y1)/dd*27;const ex=x1+(txe-x1)*k,ey=y1+(tye-y1)*k;const mx=x1,my=y1+(ey-y1)*.5;o.ln.setAttribute('d',`M${x1} ${y1} Q${mx} ${ey} ${ex} ${ey}`);o.ln.style.opacity=k>0?.95:0;o.dt.setAttribute('transform',`translate(${tx},${ty}) scale(${E((t-TD-.6)/.3)})`)}}declutter();const sp=ctr.clone().add(new THREE.Vector3(0,S*.016,0)).project(cam);
@@ -900,6 +902,7 @@ def _sat3d(i, a, b, D, ks, t_draw, label, sub, RT=(), PN=(), center=None, km=6, 
     kick = '' if not one or ks[0] == '__tinh' else (full.split()[0].upper() if full and _plain(full) != _plain(D[ks[0]]['ten']) else '')
     if ks: name = label or (('TỈNH ' if ks[0] == '__tinh' else '') + D[ks[0]]['ten'].upper() if one else ' · '.join(D[k]['ten'].upper() for k in ks))
     else: name, sub = (label or sub or ''), ''
+    if label == ' ': kick = ''
     dur = b - a; td = t_draw - a; N = int(math.ceil(dur * 30)) + 1
     key = hashlib.md5(json.dumps([ks, round(dur, 2), round(td, 2), name, kick, sub, [(lb, ln, round(t - a, 2)) for lb, ln, t in RT], [(lb, p, round(t - a, 2)) for lb, p, t in PN], AR, BK, list(RTO), list(DASH), _tpl_v() + MAU['k'] + NHAN['k'] + json.dumps(PAL[MAU['k']], sort_keys=True), FK, TF and round(TF - a, 2), RISE and [round(x - a, 2) for x in RISE], FSUB] + ([list(FIT)] if FIT else []) + ([ORB] if ORB else []) + ([round(FADE - a, 2)] if FADE else [])).encode()).hexdigest()[:10]
     root = DA_ or HOME; jd = os.path.join(root, 's3d', key)
@@ -950,6 +953,8 @@ def _sat3d(i, a, b, D, ks, t_draw, label, sub, RT=(), PN=(), center=None, km=6, 
         C = np.cov(np.array([[q[0] - u0, q[1] - v0] for q in uv]).T); w_, V_ = np.linalg.eigh(C); ax_ = V_[:, -1]
         yaw = math.atan2(ax_[0], ax_[1]); yaw = yaw if math.cos(yaw) >= 0 else yaw + math.pi   # nhìn dọc chiều dài vùng, camera phía nam
         if not math.isfinite(yaw): yaw = 0.0   # 03/12/2026: bản đồ chỉ có 1 ghim (center=) → không có trục dài
+        if VIEN['huong'] is not None: yaw = -math.radians(VIEN['huong'])
+        if os.environ.get('VC_YAW'): print('yaw', math.degrees(yaw))
         emin = float(max(0, np.percentile(E1, 1)))
         json.dump({'G': 256, 'size': size, 'elev': E1.round(1).flatten().tolist(), 'G2': 256, 'size2': size * 16, 'elev2': E2.round(1).flatten().tolist(),
                    'rings': rings, 'rdash': rdash, 'routes': rts, 'pins': pns, 'areas': ars, 'borders': bds, 'dur': dur, 'ctr': [u0, v0], 'name': name, 'kicker': kick, 'sub': sub or '', 'emin': emin, 'yaw': yaw, 'td': td, 'frings': frings, 'fctr': fctr, 'fname': fname, 'fkick': fkick, 'fsub': FSUB or '', 'tf': (TF - a) if FK else 0, 'rise': [x - a for x in RISE] if (FK and RISE) else None, 'fit': list(FIT) if FIT else [640, 520], 'orbit': ORB, 'fade': (FADE - a) if FADE else None}, open(os.path.join(jd, 'data.json'), 'w'))
@@ -1363,4 +1368,4 @@ def kiemtra(DA=None):   # vc.py kiemtra [DA] — soát nhanh sau mỗi lần s�
 
 if __name__ == '__main__':
     c, *a = sys.argv[1:]
-    {'setup': setup, 'go': go, 'cut': cut, 'build': build, 'out': out, 'wait': wait, 'grid': grid, 'ranh': ranh, 'speakers': speakers, 'xem': xem, 'diadanh': diadanh, 'sb': sb, 'kiemtra': kiemtra, 'nhap': nhap, 'duong': duong}[c](*a)
+    {'setup': setup, 'go': go, 'cut': cut, 'build': build, 'out': out, 'wait': wait, 'grid': grid, 'ranh': ranh_tra, 'speakers': speakers, 'xem': xem, 'diadanh': diadanh, 'sb': sb, 'kiemtra': kiemtra, 'nhap': nhap, 'duong': duong}[c](*a)

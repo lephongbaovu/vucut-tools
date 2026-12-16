@@ -4176,6 +4176,16 @@ def _t3d_map(jd):   # khối bản đồ Đắk Lắk (ranh tỉnh thật + ản
     road = [(108.04, 12.667), (108.25, 12.74), (108.45, 12.81), (108.72, 12.80), (108.93, 12.97), (109.12, 13.02), (109.29, 13.08)]
     return {'ring': [f(p) for p in px], 'bb': [(x0 - cx) * k, -(y1 - cy) * k, (x1 - cx) * k, -(y0 - cy) * k], 'road': [f(P._wm(x, y, Z)) for x, y in road]}
 
+T3D_BD = ('voi', 'ngay', 'qm', 'gd', 'mh', 'tam', 'dl')
+def _t3d_saban(jd, xa, tt=None, rong=5.5, cao=9.0):   # sa bàn THẬT của 1 xã: ranh + ảnh vệ tinh + cao độ → sb.jpg, sbm.png (mặt nạ), sb = {ring, bb, e, nx, ny, tam}
+    import vc as P, numpy as np
+    from PIL import Image, ImageDraw, ImageEnhance
+    S_ = P._dtinh(); r = max(S_[P._pick(S_, xa)]['r'], key=len); Z = 13; px = [P._wm(x, y, Z) for x, y in r]; xs, ys = [p[0] for p in px], [p[1] for p in px]; m = (max(xs) - min(xs)) * .02
+    x0, x1, y0, y1 = min(xs) - m, max(xs) + m, min(ys) - m, max(ys) + m; k = rong / (x1 - x0); cx, cy = (x0 + x1) / 2, (y0 + y1) / 2; f = lambda q: [round((q[0] - cx) * k, 4), round((q[1] - cy) * k, 4)]
+    W = 2560; H = int(W * (y1 - y0) / (x1 - x0)); im = P._tiles(Z, x0, y0, x1, y1).resize((W, H), Image.LANCZOS); im = ImageEnhance.Contrast(ImageEnhance.Color(ImageEnhance.Brightness(im).enhance(1.12)).enhance(1.55)).enhance(1.12); im.save(jd + '/sb.jpg', quality=92)
+    mk = Image.new('L', (W, H), 0); ImageDraw.Draw(mk).polygon([((x - x0) / (x1 - x0) * W, (y - y0) / (y1 - y0) * H) for x, y in px], fill=255); mk.convert('RGB').save(jd + '/sbm.png')
+    nx = 180; ny = int(nx * (y1 - y0) / (x1 - x0)); ze = 11; q = 2 ** (Z - ze); E = P._elev(ze, x0 / q, y0 / q, x1 / q, y1 / q); E = np.array(Image.fromarray(E.astype(np.float32)).resize((nx, ny), Image.BILINEAR)); mpp = 156543.03 * .9747 / 2 ** Z; E = np.clip(E - np.percentile(E, 2), 0, None) / mpp * k * cao
+    R_ = P._rdp([tuple(p) for p in px], 1.2); return {'sb': {'ring': [f(p) for p in R_], 'bb': f((x0, y0)) + f((x1, y1)), 'e': [round(float(v), 4) for v in E.flatten()], 'nx': nx, 'ny': ny, 'tam': f(P._wm(*tt, Z)) if tt else [0, 0]}}
 def _pill3(x, y, tx, bg, fg, cls, z=25):
     w = sum(.36 if c in ' ,.–' else .8 for c in tx) * z + 40
     return (f'<g class="{cls}"><rect x="{x - w / 2:.0f}" y="{y - 31}" width="{w:.0f}" height="46" rx="23" fill="{bg}" stroke="rgba(255,226,160,.75)" stroke-width="1.6"/>' + _t(x, y + 1, tx, z, fg, 'middle', w=800, ls=.6) + '</g>')
@@ -4190,13 +4200,16 @@ def t3d(i, a, b, mode, cues=None, nums=(), pills=(), sfx=(), ys=60, kicker='', t
     D = {'mode': mode, 'a': round(a, 3), 'b': round(b, 3), 'ys': ys, **(cues or {})}
     if os.environ.get('T3D_PR'): D['pr'] = float(os.environ['T3D_PR'])   # xuất 1080: T3D_PR=1.5 vc.py build → khung 3D nét 1080×1920
     js_ = open(SRC + '/main.js', encoding='utf-8').read()
-    c0 = js_.index('const SC = {'); m = re.search(r'\n  (?:async )?%s\(\) \{.*' % mode, js_); scene = m.group(0)   # khoá đệm: phần chung + đúng cảnh này
-    key = f't3d_{mode}_' + hashlib.md5((re.sub(r'const \[ZM, YS, EM\] = .*?;', re.search(r'%s: \[[^\]]*\]' % mode, js_).group(0), js_[:c0]) + scene + json.dumps(D, sort_keys=True)).encode()).hexdigest()[:8]; jd = os.path.join(root, 's3d', key)
+    ngoai = mode in T3D_BD   # cảnh trong buondon.js (16/12/2026): khung nhìn cam=[zoom, dời y, hệ số góc] truyền qua cues
+    if ngoai: D.setdefault('cam', [1, 150, 1])
+    c0 = js_.index('const SC = {'); m = None if ngoai else re.search(r'\n  (?:async )?%s\(\) \{.*' % mode, js_); scene = open(SRC + '/buondon.js', encoding='utf-8').read().split('const SC = {')[0] + re.search(r'\n(?:async )?%s\(\) \{.*?(?=\n// \d|\n\};)' % mode, open(SRC + '/buondon.js', encoding='utf-8').read(), re.S).group(0) if ngoai else m.group(0)   # khoá đệm: phần chung + đúng cảnh này
+    key = f't3d_{mode}_' + hashlib.md5((re.sub(r'const \[ZM, YS, EM\] = .*?;', '' if ngoai else re.search(r'%s: \[[^\]]*\]' % mode, js_).group(0), js_[:c0]) + scene + json.dumps(D, sort_keys=True)).encode()).hexdigest()[:8]; jd = os.path.join(root, 's3d', key)
     if not os.path.exists(jd + '/done'):
         os.makedirs(jd, exist_ok=True)
-        for f in ('index.html', 'main.js'): shutil.copy(f'{SRC}/{f}', jd)
+        for f in ('index.html', 'main.js', 'buondon.js') + (('voi.json',) if mode in ('voi', 'dl') else ()): shutil.copy(f'{SRC}/{f}', jd)
         shutil.copy(os.path.join(HOME, 'repo/engine/assets/tien/500000.jpg'), jd + '/note.jpg'); shutil.copy(os.path.join(HOME, 'repo/engine/assets/fonts/montserrat-vietnamese-800-normal.woff2'), jd + '/font_vi.woff2'); shutil.copy(os.path.join(HOME, 'repo/engine/assets/fonts/montserrat-latin-800-normal.woff2'), jd + '/font.woff2')
         if mode == 'dong': D.update(_t3d_map(jd))
+        if mode in ('ngay', 'qm', 'tam'): D.update(_t3d_saban(jd, (cues or {}).get('xa', 'Buôn Đôn'), (cues or {}).get('tt')))
         json.dump(D, open(jd + '/data.json', 'w')); nm = jd + '/node_modules'; os.path.exists(nm) or os.symlink(P._three(), nm)
         mj = os.path.join(HOME, 'tools', 't3d.mjs'); open(mj, 'w', encoding='utf-8').write(T3D_MJS)
         import time
@@ -4208,7 +4221,7 @@ def t3d(i, a, b, mode, cues=None, nums=(), pills=(), sfx=(), ys=60, kicker='', t
     cu = [(a + .45, 'whoosh')]
     for k, (v, un, t, t_out, d) in enumerate(nums):
         y = 266
-        wn = lambda z: sum(.3 if c in '.,' else .66 for c in v) * z; z = int(min(116, (590 - _w(un, 34) * 1.02) / wn(1)))
+        wn = lambda z: sum(.3 if c in '.,' else (.56 if c == '1' and ngoai else .66) for c in v) * z; z = int(min(116, (590 - _w(un, 34) * 1.02) / wn(1)))
         s += f'<g class="nb{k}">' + _t(60, y, v, z, cls=f'nv{k}', w=800) + _t(60 + wn(z) + 14, y, un, 34, 'rgba(255,255,255,.9)', cls=f'nu{k}', w=700) + '</g>'
         j += [_num(i, f'nv{k}', t, v, d), _rv(f'#{i} .nu{k}', t + .2)] + ([T(f'#{i} .nb{k}', t_out, opacity=0, y=-24, duration=.22)] if t_out else []); cu.append((t, 'count'))
     for k, (tx, x, y, t, t_out, bg, fg) in enumerate(pills):
@@ -4216,6 +4229,7 @@ def t3d(i, a, b, mode, cues=None, nums=(), pills=(), sfx=(), ys=60, kicker='', t
     s += _src(source); cu += list(sfx)
     h = _out(i, a, b, 'r_t3d', s, j); rel = os.path.relpath(jd, os.path.join(root, 'build')) if P.DA_ else jd
     mk = 'linear-gradient(180deg,transparent 90px,rgba(0,0,0,.25) 200px,rgba(0,0,0,.45) 262px,#000 335px,#000 872px,transparent 950px)' if nums else 'linear-gradient(180deg,transparent 60px,#000 200px,#000 872px,transparent 950px)'
+    if ngoai: mk = mk.replace('#000 872px,transparent 950px', '#000 715px,rgba(0,0,0,.42) 790px,rgba(0,0,0,.3) 885px,transparent 955px')   # 16/12/2026: sân khấu chìm dần dưới phụ đề → chữ luôn rõ
     img = f'<img class="t3" data-seq="{rel}/%04d.webp" data-f="0" src="{rel}/0000.webp" style="position:absolute;left:0;top:0;width:720px;height:1280px;-webkit-mask-image:{mk};mask-image:{mk}"/>'
     h = h.replace('<svg viewBox="0 0 720 1280"', img + '<svg viewBox="0 0 720 1280"', 1)
     j.append(f"(function(){{var o={{f:0}},el=document.querySelector('#{i} .t3');tl.fromTo(o,{{f:0}},{{f:{N - 1},duration:{(N - 1) / 30:.3f},ease:'none',onUpdate:function(){{el.dataset.f=Math.round(o.f)}}}},{a:.3f});}})();")
