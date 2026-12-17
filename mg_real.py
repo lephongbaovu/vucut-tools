@@ -3022,10 +3022,35 @@ def _crowd(I, n, cx, cy, r, sc, seed=5, pref='q'):
     return ''.join(_person(*I(x, y), sc, cols[k % 6], False, f'{pref}{k}') for k, (x, y, _) in enumerate(P)), sorted(range(n), key=lambda k: P[k][2])
 
 
+def _quymo1(i, a, b, it, s, j, source):
+    """1 số duy nhất → khối lớn giữa khung + số thật to bên dưới (17/12/2026, trước đây chỉ chiếm góc trên)"""
+    kind, value, unit, label, t = it; I = _iso(360, 250, 25); g = '<g class="ic0">' + _ground(I, i, 0, 0, 10, 10, 'hsl(105,34%,30%)' if kind == 'dat' else 'hsl(30,12%,38%)', 'g0', .7)
+    if kind == 'dan': cr, _o = _crowd(I, 40, 5, 5, 4.4, .62, 7, 'p0_'); g += cr
+    elif kind == 'dat':
+        import random; R_ = random.Random(5)
+        for x in range(4):
+            for y in range(4): g += f'<polygon points="{_P4(I, .5 + x * 2.35, .5 + y * 2.35, 2.45 + x * 2.35, 2.45 + y * 2.35, .04)}" fill="hsl({R_.choice([88, 100, 112, 74])},{R_.randint(32, 46)}%,{R_.randint(32, 44)}%)"/>'
+        for x, y, h in ((5.3, 5.3, 1.5), (6.2, 5.4, 2.3), (5.4, 6.3, 1.1), (6.3, 6.3, 1.7)): g += _tower(I, i, x, y, .75, .75, h, f'tw0_{x}{y}'.replace('.', ''), 2, max(1, int(h * 2)), 205)
+    else:
+        for q, (x0, y0, h) in enumerate([(1.0, 1.0, 3.4), (4.3, .8, 5.2), (7.3, 1.4, 3.0), (1.2, 4.9, 2.6), (4.6, 4.6, 4.2), (7.5, 5.8, 2.2)]): g += _tower(I, i, x0, y0, 2.0, 2.0, h, f'tw0_{q}', 3, int(h * 1.6), 205 + q * 4)
+    if kind != 'dan':
+        B = [I(x, y_, .06) for x, y_ in [(.2, .2), (9.8, .2), (9.8, 9.8), (.2, 9.8), (.2, .2)]]
+        g += f'<path class="bd0" d="M{_pt(B)}" fill="none" stroke="{GOLD}" stroke-width="5" filter="url(#{i}gl)"/>'; j.append(_qdraw(i, 'bd0', t, sum(math.dist(B[q], B[q + 1]) for q in range(4)), 1.1))
+    s += g + '</g>'; j.append(_qpop(i, 'ic0', t - .3, .6, '50% 60%', 'back.out(1.4)'))
+    wv = sum(.42 if c == '1' else .30 if c in '.,' else .665 for c in value); wu = _w(unit, 46) + 14 if unit else 0   # bề ngang thật của số Montserrat đậm ('1' hẹp)
+    z = int(min(128, (560 - wu) / max(.1, wv))); x0 = 360 - (wv * z + wu) / 2
+    if label: s += '<g class="lb0">' + _t(360, 546, label, 23, FG, 'middle', w=800, ls=2) + '</g>'; j.append(_rv(f'#{i} .lb0', t - .15, 12, .5))
+    s += _t(x0, 654, value, z, GOLD, cls='n0', w=800)
+    if unit: s += '<g class="u0">' + _t(x0 + wv * z + 14, 654, unit, 46, FG, w=700) + '</g>'; j.append(_rv(f'#{i} .u0', t + .3, 10, .5))
+    j.append(_numc(i, 'n0', t, value)); s += _note(source) if source else '<!--F-->'
+    return _out(i, a, b, 'r_quymo', s, j), j, [(t, 'tick')]
+
+
 def quymo(i, a, b, items, kicker='QUY HOẠCH', title='', source=''):
     """MÀN HÌNH QUY MÔ 2–3 dòng: mỗi dòng 1 khối minh hoạ 3D + số lớn đếm + đơn vị + nhãn.
     items=[(kind, value, unit, label, t)] · kind: 'dan' đám đông · 'dat' khu đất viền vàng · 'dothi' cụm toà nhà · số/nhãn chỉ từ lời"""
     s = _qhead(i, kicker, title); j = _vis(i, a, b) + _headj(i, a, title); cues = []
+    if len(items) == 1: return _quymo1(i, a, b, items[0], s, j, source)
     n = len(items[:3]); Y = [356, 488, 620][:n] if title else [290, 430, 570][:n]
     for k, (kind, value, unit, label, t) in enumerate(items[:3]):
         y = Y[k]; I = _iso(140, y - 96, 10.2); g = f'<g class="ic{k}">'
@@ -3049,7 +3074,7 @@ def quymo(i, a, b, items, kicker='QUY HOẠCH', title='', source=''):
         if unit: s += f'<g class="u{k}">' + _t(270 + _w(value, z) + 14, y, unit, 34, MUT, w=700) + '</g>'; j.append(_rv(f'#{i} .u{k}', t + .3, 10, .5))
         j.append(_numc(i, f'n{k}', t, value)); cues.append((t, 'tick'))
         if k < n - 1: s += f'<rect class="hr{k}" x="60" y="{y + 30}" width="600" height="1.5" fill="{HAIR}"/>'; j.append(S(f'#{i} .hr{k}', 0, scaleX=0, transformOrigin='0% 50%') + T(f'#{i} .hr{k}', t + .1, scaleX=1, duration=.8, ease='expo.inOut'))
-    s += _note(source or 'số liệu theo dự thảo quy hoạch')
+    s += _note(source) if source else '<!--F-->'   # 17/12/2026: KHÔNG tự ghi nguồn — chỉ ghi khi scenes.py khai source=
     return _out(i, a, b, 'r_quymo', s, j), j, cues
 
 
@@ -3154,7 +3179,7 @@ def cautruc(i, a, b, t0, nodes, axes=(), t_link=None, focus=None, value='', unit
     for k, (txt, t) in enumerate(chips[:3]):
         w = _w(txt, 16) + 28
         s += _qpill(x, 668, txt, '#0c2416', 'hsl(145,70%,72%)', f'ch{k}', 16, 'start'); j.append(_qpop(i, f'ch{k}', t, .4, '0% 50%')); x += w + 10
-    if not chips: s += _note(source or 'sơ đồ minh hoạ theo dự thảo quy hoạch')
+    if not chips: s += _note(source or 'sơ đồ minh hoạ')
     cues = ([(a, 'scan')] + [(t, 'pop') for _, _, t in nodes]) if not FOC else ([(a + .05, 'pop')] + ([(t_val, 'tick')] if value and t_val is not None else []) + [(t, 'pop') for _, t in chips[:3]])
     return _out(i, a, b, 'r_cautruc', s, j), j, cues
 

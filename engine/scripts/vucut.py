@@ -343,7 +343,8 @@ def cmd_render(a):
     mp4 = os.path.join(a.da, f'out_v{k}{"_draft" if a.draft else ""}.mp4')
     q = ['-crf', '23', '-preset', 'veryfast'] if a.draft else ['-crf', '17', '-preset', 'slow']
     run(['ffmpeg', '-v', 'error', '-y', '-framerate', '30', '-i', os.path.join(out, '%05d.png'), '-i', aud, '-map', '0:v', '-map', '1:a',
-         '-c:v', 'libx264', *q, '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', '-shortest', mp4])
+         '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709', '-c:v', 'libx264', *q, '-color_range', 'tv', '-colorspace', 'bt709',
+         '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', '-c:a', 'aac', '-b:a', '256k', '-shortest', mp4])   # chuẩn màu HD BT.709 (17/12/2026: trước không gắn → điện thoại hiện lệch màu)
     if not a.keep_frames: shutil.rmtree(out, ignore_errors=True)
     print('✅', mp4)
 
