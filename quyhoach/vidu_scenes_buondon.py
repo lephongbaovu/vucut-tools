@@ -45,8 +45,8 @@ P.mat(50.91, 53.85, nhan=52.17)
 phim('I', 53.85, 66.65, False, [(54.0, 'thud'), (56.3, 'whoosh'), (56.45, 'thud'), (57.65, 'pop'), (59.1, 'whoosh'), (59.35, 'thud'), (60.35, 'pop'), (62.7, 'whoosh'), (64.1, 'riser'), (65.1, 'hit')])
 P.mat(66.65, 69.15, push=True)
 P.V.full((f'<div class="vc" id="nenket" style="left:0;top:0;width:720px;height:1280px;z-index:8;opacity:0"><img class="t3" data-seq="../s3d/qh_C/%04d.webp" data-f="0" src="../s3d/qh_C/0000.webp" style="position:absolute;left:0;top:0;width:720px;height:1280px"/><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,5,6,.35),rgba(5,5,6,.12) 45%,rgba(5,5,6,.35))"></div></div>',
-    ["tl.set('#nenket',{opacity:1},69.15);tl.set('#nenket',{opacity:0},74.12);", "(function(){var o={f:0},el=document.querySelector('#nenket .t3');tl.fromTo(o,{f:0},{f:148,duration:4.933,ease:'none',onUpdate:function(){el.dataset.f=Math.round(o.f)}},69.15);})();"], []))
-P.cta(69.15, V.T if hasattr(V, 'T') else 74.12, follow=70.95, hoi=69.61, hoi_txt=('ĐỂ LẠI', 'Ý KIẾN'), chu=[('QUY HOẠCH', 72.42), ('HẠ TẦNG', 72.89), ('BĐS ĐẮK LẮK', 73.36)])
+    ["tl.set('#nenket',{opacity:1},69.15);tl.set('#nenket',{opacity:0},75.80);", "(function(){var o={f:0},el=document.querySelector('#nenket .t3');tl.fromTo(o,{f:0},{f:199,duration:6.633,ease:'none',onUpdate:function(){el.dataset.f=Math.round(o.f)}},69.15);})();"], []))
+P.cta(69.15, 75.80, follow=70.95, hoi=69.61, hoi_txt=('ĐỂ LẠI', 'Ý KIẾN'), chu=[('QUY HOẠCH', 72.42), ('HẠ TẦNG', 72.89), ('BĐS ĐẮK LẮK', 73.36)])
 bang('ngb', 0, 5.45, '<div style="position:absolute;left:50px;top:970px;font-family:VCB6,sans-serif;font-weight:600;font-size:14px;color:rgba(255,255,255,.6)">Google · AWS Terrain · Ranh giới: Bộ NN&amp;MT</div>', [])
 # chữ LE PHONG VU ngay dưới khung nhân vật + ghi nguồn ảnh, cho các cảnh 3D tràn khung
 for n, (a, b) in enumerate([(10.5, 20.4), (21.8, 36.65), (53.85, 66.65)]):
