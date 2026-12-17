@@ -44,7 +44,7 @@ def tieude(R,t,H):       # khối tiêu đề kiểu bản vẽ quy hoạch
         txt=to
         if to.startswith('#'): v,dv=to[1:].split(' '); k=eo((t-a-.15)/1.5)**.6; n=int(round(int(v)*min(1,k))); txt=f'{n:,}'.replace(',','.')+' '+dv
         s=118 if big else (96 if to.startswith('#') or 'km²' in to else 60); f=fo(s)
-        while f.getlength(txt)>920: s-=2; f=fo(s)
+        while f.getlength(txt)>(800 if big else 780): s-=2; f=fo(s)
         W,H_=1080,460; im=Image.new('RGBA',(W,H_)); d=ImageDraw.Draw(im); x=92-int(46*(1-p)); y=226; d.rectangle((62,y+6,70,y+6+int((46+s*1.12+(14 if big else 0))*p)),fill=(255,190,70,255)); sh=Image.new('RGBA',(W,H_)); ds=ImageDraw.Draw(sh)
         for dr,c in ((ds,(0,0,0,235)),(d,None)): dr.text((x,y),nho,c or (255,206,112,255),fo(30)); dr.text((x-2,y+38+(14 if big else 0)),txt,c or (255,255,255,255),f)
         sh=sh.filter(ImageFilter.GaussianBlur(8)); sh.alpha_composite(sh); sh.alpha_composite(im); A=np.asarray(sh).astype(np.float32); m=A[...,3:]/255*al; R[:H_]=R[:H_]*(1-m)+A[...,:3]*m

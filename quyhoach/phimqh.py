@@ -1,5 +1,5 @@
 import sys,os,time
-SHOT={'A':(0,5.45,20,'tt'),'B':(10.5,20.4,10,''),'D':(21.8,36.65,10,'tt'),'G':(36.65,44.3,10,''),'H':(46.3,50.91,12,'ck'),'I1':(53.85,56.3,10,'ck'),'I2':(56.3,59.1,10,'tt'),'I3':(59.1,62.7,10,'tt'),'I4':(62.7,66.65,10,''),'C':(69.15,74.12,6,'')}
+SHOT={'A':(0,5.45,20,'tt'),'B':(10.5,20.4,10,''),'D':(21.8,36.65,10,'tt'),'G':(36.65,44.3,10,''),'G2':(44.3,46.3,10,''),'H':(46.3,50.91,12,'ck'),'I1':(53.85,56.3,10,'ck'),'I2':(56.3,59.1,10,'tt'),'I3':(59.1,62.7,10,'tt'),'I4':(62.7,66.65,10,''),'C':(69.15,74.12,6,'')}
 TEN=sys.argv[1]; T0,T1,K,CN=SHOT[TEN]; os.environ['CANH']=CN; sys.path.insert(0,'/root/qh')
 from do import *
 from scipy.interpolate import PchipInterpolator
@@ -91,6 +91,14 @@ if TEN=='G':
     C=quay([(36.5,(.2,0,0),28,60,50,0),(38.6,(-1,.2,0),25,72,44,0),(40.0,(-1.6,1.2,0),22,82,42,0),(41.1,(-.4,1.8,0),21.5,78,44,0),(42.3,(-.4,.9,0),20.5,70,46,0),(43.3,(-.5,.2,0),21,64,47,0),(44.35,(.1,.2,0),27,60,50,0)])
     HUD=[(36.9,44.3,'HẠ TẦNG GIAO THÔNG','CÁC TUYẾN ĐỘNG LỰC','')]
     LAB=[('QL.14C','xanhd',gan_('q14',-6.3,-.5),39.25,44.3),('QL.29','xanhd',gan_('q29',-1,5),40.25,44.3),('ĐT.697','xanhl',gan_('d7',3,0),41.0,44.3),('ĐT.696B','xanhl',d3(DUONG['d6b'][int(len(DUONG['d6b'])*.55)]),41.95,44.3),('ĐT.696C','xanhl',d3(DUONG['d6c'][int(len(DUONG['d6c'])*.6)]),42.9,44.3),('CT.23','do',gan_('ct',4.6,2.6),43.75,44.3)]
+if TEN=='G2':      # CT.23 chạy hết câu, rồi nhấn QL.14C và bay tới đúng góc mở của cảnh H
+    ranh(); a=tim(DUONG['q14'],-6.5,-2); gan_=lambda n,x,y:d3(tim(DUONG[n],x,y))
+    for n in ('q29','d7','d6b','d6c','ct'): tuyen(n,40,41,(lambda t:1-sm(t,44.95,45.4)) if n!='ct' else (lambda t:1-sm(t,45.1,45.6)))
+    P14=DUONG['q14']; o0,p0,g0,m0=day('t_q14n',P14[np.hypot(P14[:,0],P14[:,1])<19],W_['q14'][0],W_['q14'][1],dz=.0135); kp(m0,lambda t:1-sm(t,45.98,46.27)); tuyen('q14',45.3,47.9,None,.5)      # nét mới trùng hệt cảnh H
+    for s_ in SANGCK: kp(s_,lambda t:sm(t,45.2,46.2))
+    C=quay([(44.25,(.1,.2,0),27,60,50,0),(44.95,(.5,.5,0),25.5,61,49,0),(46.35,d3(a,0),7.5,40,34,0)])
+    HUD=[(40,44.98,'HẠ TẦNG GIAO THÔNG','CÁC TUYẾN ĐỘNG LỰC',''),(45.05,46.3,'TRỤC BIÊN GIỚI','QUỐC LỘ 14C','')]
+    LAB=[('QL.14C','xanhd',gan_('q14',-6.3,-.5),39.25,46.12),('QL.29','xanhd',gan_('q29',-1,5),40.25,45.2),('ĐT.697','xanhl',gan_('d7',3,0),41.0,45.2),('ĐT.696B','xanhl',d3(DUONG['d6b'][int(len(DUONG['d6b'])*.55)]),41.95,45.2),('ĐT.696C','xanhl',d3(DUONG['d6c'][int(len(DUONG['d6c'])*.6)]),42.9,45.2),('CT.23','do',gan_('ct',4.6,2.6),43.75,45.3)]
 if TEN in('H','I1'):
     xechay()
     for s_ in SANGCK: s_.default_value=1
@@ -98,7 +106,7 @@ if TEN=='H':
     mo=lambda t:1-sm(t,49.05,49.3); ranh(mo); tuyen('q14',45.3,47.9,mo,.5); P2=tuyen('q29',47.8,48.6,mo,.45,loc=lambda P:np.hypot(P[:,0]-CK[0],P[:,1]-CK[1])<7); P3_=tuyen('ct',48.5,48.95,mo,.45,loc=lambda P:np.hypot(P[:,0]-CK[0],P[:,1]-CK[1])<8)
     a,b=tim(DUONG['q14'],-6.5,-2),tim(DUONG['q14'],-5.6,2.6)
     C=quay([(46.2,d3(a,0),7.5,40,34,0),(47.4,d3(b,0),7.6,28,33,0),(48.5,(CK[0]+.3,CK[1]-.9,0),8.6,16,40,0),(49.0,(CK[0]+.3,CK[1]-.8,0),7.8,14,40,0),(49.85,(*CK,CKZ+.004),.36,gA+90-14,27,-.02),(50.4,(*CK,CKZ+.004),.155,gA+90+8,19,-.03),(50.95,(*CK,CKZ+.004),.125,gA+90+18,16,-.03)])
-    HUD=[(46.4,48.0,'TRỤC BIÊN GIỚI','QUỐC LỘ 14C',''),(48.1,49.4,'KẾT NỐI LIÊN VÙNG','QL.29 · CAO TỐC ĐÔNG TÂY',''),(49.6,50.91,'CỬA NGÕ BIÊN GIỚI','CỬA KHẨU ĐẮK RUÊ','')]
+    HUD=[(45.05,48.0,'TRỤC BIÊN GIỚI','QUỐC LỘ 14C',''),(48.1,49.4,'KẾT NỐI LIÊN VÙNG','QL.29 · CAO TỐC ĐÔNG TÂY',''),(49.6,50.91,'CỬA NGÕ BIÊN GIỚI','CỬA KHẨU ĐẮK RUÊ','')]
     LAB=[('QL.14C','xanhd',d3(b),46.75,48.6),('QL.29','xanhd',d3(tim(DUONG['q29'],CK[0]+1.7,CK[1]-.4)),48.15,49.05),('CAO TỐC ĐÔNG TÂY','tims',d3(tim(DUONG['ct'],CK[0]+1.6,CK[1]-1.6)),48.5,49.1)]
 if TEN=='I1':
     mo=lambda t:sm(t,55.8,56.05); ranh(mo); tuyen('q29',50,51,mo,.45); tuyen('ct',50,51,mo,.45); tuyen('q14',50,51,mo,.45)
@@ -113,7 +121,7 @@ if TEN=='I4':
     ranh(); phu(lambda t:.55*sm(t,63.0,64.2),lambda t:17*sm(t,62.9,64.4)); [tuyen(n,62.8,64.3) for n in ('q29','d6b','d6c','q14','ct','d7')]; C=quay([(62.6,d3(TT,0),9,40,40,-.07),(64.8,TR,27.5,62,44,-.07),(66.8,TR,28.5,72,42,-.07)]); HUD=[(64.0,66.65,'NỀN TẢNG TẠO RA','GIÁ TRỊ KINH TẾ DÀI HẠN','')]; diem(64.2,66.65); nang([(62.6,4.0,.82,.60),(66.8,4.6,.82,.56)])
 if TEN=='C':
     ranh(); phu(lambda t:.45,lambda t:99); [tuyen(n,60,61) for n in ('q29','q14','ct','d7')]; C=quay([(69,TR,27,66,40,.15),(71.5,TR,26,72,40,.15),(74.3,TR,25,78,40,.15)])
-if TEN in 'ABDG' or TEN in('I1','I2','I3','I4'):
+if TEN in ('A','B','D','G') or TEN in('I1','I2','I3','I4'):
     for s_ in SANGCK: s_.default_value=1 if TEN=='I1' else .0
 for n,t in zip(NS_,TS_):
     v=C(t); m4,d=mat_cam(v); CAM.rotation_mode='QUATERNION'; CAM.location=m4.translation; CAM.rotation_quaternion=m4.to_quaternion(); CAM.keyframe_insert('location',frame=n); CAM.keyframe_insert('rotation_quaternion',frame=n); CAM.data.shift_y=v[6]; CAM.data.keyframe_insert('shift_y',frame=n)
