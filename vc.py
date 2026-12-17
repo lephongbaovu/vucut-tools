@@ -1402,10 +1402,12 @@ def kiemtra(DA=None):   # vc.py kiemtra [DA] — soát nhanh sau mỗi lần s�
     print('✅ KIỂM TRA ĐẠT' if ok else '✖ KIỂM TRA CÓ LỖI — xem dòng ✖/⚠ ở trên'); return ok
 
 def keo(DA, giay='1.7'):   # vc.py keo DA [1.7] — giữ khung cuối thêm n giây sau lời cuối (chạy 1 lần, sau cut, trước build)
-    DA = os.path.abspath(os.path.expanduser(DA)); sp = os.path.join(DA, 'state.json'); S = json.load(open(sp)); c = os.path.join(DA, 'cut', 'cut.mp4'); tam = c[:-4] + '_keo.mp4'
+    DA = os.path.abspath(os.path.expanduser(DA)); sp = os.path.join(DA, 'state.json'); S = json.load(open(sp)); c = S['video']; tam = c[:-4] + '_keo.mp4'
     cuoi = _load(DA)[-1]['end']; T = round(cuoi + float(giay), 2)
     if T <= S['T'] + .05: print(f"  · đã đủ: lời cuối hết ở {cuoi:.2f} s, video {S['T']} s"); return
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', c, '-vf', f"tpad=stop_mode=clone:stop_duration={T - S['T'] + .5:.2f}", '-af', 'apad', '-t', str(T), '-c:v', 'libx264', '-crf', '14', '-preset', 'fast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', tam], check=True)
+    fr = os.path.join(DA, 'frames'); F = sorted(x for x in os.listdir(fr) if x.endswith('.jpg')) if os.path.isdir(fr) else []   # khung người nói: lặp khung cuối
+    for k in range(len(F) + 1, int(T * 30) + 3) if F else (): shutil.copy(os.path.join(fr, F[-1]), os.path.join(fr, f'{k:05d}.jpg'))
     os.replace(tam, c); S['T'] = T; json.dump(S, open(sp, 'w'), ensure_ascii=False, indent=1); print(f'  ✓ video dài {T} s (lời cuối hết ở {cuoi:.2f} s)')
 def amduong(DA, video='', ra=''):   # vc.py amduong DA [video] [ra.mp4] — âm tuyến đường nương theo giọng, theo DA/amduong.json (xem đầu quyhoach/amduong.py)
     DA = os.path.abspath(os.path.expanduser(DA)); video = os.path.join(DA, video or 'out_v1.mp4'); ra = os.path.join(DA, ra or os.path.basename(video)[:-4] + '_am.mp4')
