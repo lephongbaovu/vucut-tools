@@ -1,32 +1,44 @@
-# âm thanh tuyến đường: vệt sáng chạy (quét + gió xe lướt, đi trái→phải theo hướng tuyến) + "ting" khi biển số hiện, mỗi tuyến 1 nốt lên dần
-import numpy as np,wave,sys
-from scipy.signal import butter,sosfilt,fftconvolve
-SR=48000; R=np.random.default_rng(3); T=74.12; M=np.zeros((int(T*SR)+SR*3,2))
-def sm(x): x=np.clip(x,0,1); return x*x*x*(x*(6*x-15)+10)
-def bp(x,a,b,n=2): return sosfilt(butter(n,[a,b],'band',fs=SR,output='sos'),x)
-def lp(x,f): return sosfilt(butter(2,f,fs=SR,output='sos'),x)
-def vang(x,d=1.1,w=.22):
-    n=int(SR*d); t=np.arange(n)/SR; o=[]
-    for c in (0,1): h=np.random.default_rng(10+c).normal(size=n)*np.exp(-t*5.2/d); h=lp(h,6500); h/=np.sqrt((h**2).sum()); o.append(np.r_[x[:,c],np.zeros(n-1)]+w*fftconvolve(x[:,c],h))
-    return np.stack(o,1)
-def dat_(x,t): i=int(t*SR); j=min(len(M),i+len(x)); M[i:j]+=x[:j-i]
-def chay(a,b,f0,p0,p1,g=1,lon=0):      # vệt chạy từ a→b
-    tr=.14; d=b-a+tr+.30; n=int(d*SR); t=np.arange(n)/SR; u=sm((t-tr)/(b-a)); v=np.gradient(u); v/=v.max()+1e-9; env=np.clip(v,0,1)**.6*np.clip(t/.10,0,1); w=R.normal(size=n)
-    k=16; ng=np.zeros(n); C=np.geomspace(380,5200,k)      # nhiễu quét tần số theo đầu vệt
-    for i,c in enumerate(C): ng+=bp(w,c*.82,c*1.22)*np.exp(-((u*(k-1)-i)/1.5)**2)
-    ng/=np.abs(ng).max()+1e-9; f=f0*2**(u*7/12); ph=2*np.pi*np.cumsum(f)/SR; tone=(np.sin(ph)+.35*np.sin(2*ph)+.18*np.sin(3.005*ph))*(.75+.25*np.sin(2*np.pi*11*t))
-    f2=92*(1.16-.30*u); p2=2*np.pi*np.cumsum(f2)/SR; xe=lp(sum(np.sin(q*p2)/q for q in range(1,9))+.5*bp(w,90,420)*3,620); xe/=np.abs(xe).max()      # tiếng xe lướt qua, tụt cao độ kiểu Doppler
-    x=1.75*env*(ng*.62+tone*.15+xe*(.34+.25*lon)); p=(p0+(p1-p0)*u+1)*np.pi/4; dat_(vang(np.stack([x*np.cos(p),x*np.sin(p)],1)*g,.9,.16),a-tr)
-def ting(t0,f,p=0,g=1,lon=0):
-    n=int(SR*1.5); t=np.arange(n)/SR; x=sum(a*np.sin(2*np.pi*f*r*t)*np.exp(-t*k) for r,a,k in ((1,1,4.2),(2.0,.42,6),(2.76,.22,9),(5.4,.10,16)))*np.clip(t/.002,0,1); x+=.5*bp(R.normal(size=n),2500,9000)*np.exp(-t*90)
-    h=np.sin(2*np.pi*(62*t+26*(1-np.exp(-t*26))/26))*np.exp(-t*(9-3*lon))*(.75+.7*lon); x=x*.42+h; q=(p+1)*np.pi/4; dat_(vang(np.stack([x*np.cos(q),x*np.sin(q)],1)*g*1.1,1.3,.26),t0)
-N=[587.33,659.25,783.99,880.0,987.77]      # Rê Mi Sol La Si
-G=[(38.85,39.9,-.7,.5,39.25),(39.95,40.75,-.1,.6,40.25),(40.75,41.65,.7,-.3,41.0),(41.6,42.5,.3,-.1,41.95),(42.5,43.5,.1,-.7,42.9)]
-for i,(a,b,p,q,l) in enumerate(G): chay(a,b,146.83*2**(i*2/12),p,q,.92); ting(l,N[i],(p+q)/2,.50)
-chay(43.6,44.2,220,.8,.1,1.15,1); ting(43.75,1174.66,.3,.46,1); ting(43.77,783.99,.3,.30)      # CT.23 lớn nhất
-chay(45.3,47.9,130.8,-.6,.4,.85); ting(46.75,587.33,0,.48)                                       # QL.14C dọc biên giới
-chay(47.8,48.6,164.8,.6,-.1,.80); ting(48.15,659.25,.3,.46); chay(48.48,48.98,220,.7,0,1.0,1); ting(48.55,1174.66,.2,.42,1)
-chay(27.2,27.95,146.83,-.7,.1,.6); chay(27.22,27.97,220,.7,0,.6); [ting(t,f,p,.36) for t,f,p in ((27.35,587.33,.2),(27.5,783.99,-.4),(27.65,987.77,.4))]   # 3 trục
-chay(55.75,56.25,196,-.3,.5,.7,1); chay(62.8,64.3,130.8,-.6,.6,.62)
-M=M[:int(T*SR)]; print('dinh',np.abs(M).max()); M*=10**(float(sys.argv[2] if len(sys.argv)>2 else -13)/20)/np.abs(M).max()
-w=wave.open(sys.argv[1],'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((M*32767).astype('<i2').tobytes()); w.close()
+# ÂM TUYẾN ĐƯỜNG NƯƠNG THEO GIỌNG (anh Vũ duyệt 17/12/2026): gió mềm vào khoảng nghỉ trước tên đường, chạm trầm khẽ khi biển hiện; tự hạ khi có giọng, chừa dải 1–4 kHz cho lời
+# Chạy: vc.py amduong DA [video.mp4] [ra.mp4]   ·   DA/amduong.json:
+# {"muc": 3, "tuyen": [["QL.14C", 38.6, 39.15, 39.25], ["QL.29", 39.7, 40.12, 40.25], ["Đông Tây", 48.2, 48.65, null]], "gio": [27.12, 55.72]}
+#   tuyen = [tên, dò khoảng nghỉ từ giây, đến giây (ngay trước lúc đọc tên), giây biển hiện | null = không chạm, trái/phải đầu −1..1, cuối −1..1, độ lớn] (3 số cuối tuỳ chọn)
+#   gio = giây có làn gió nhẹ (máy bay tới vùng khác) · muc = dB cộng thêm
+import numpy as np,wave,sys,subprocess,json,os
+from scipy.signal import butter,sosfilt,sosfiltfilt,fftconvolve
+SR=48000; DA,VID,RA=sys.argv[1:4]; DA+='/'; CFG=json.load(open(DA+'amduong.json')); T=float(subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',VID],capture_output=True,text=True).stdout); N=int(T*SR); R=np.random.default_rng(8)
+rd=lambda f:np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f,'-ac','1','-ar',str(SR),'-f','s16le','-'],capture_output=True).stdout,'<i2')/32767
+fit=lambda x:np.pad(x,(0,max(0,N-len(x))))[:N]
+V=fit(rd(DA+'voice.wav')); B=fit(rd(VID))
+bp=lambda x,a,b,n=2: sosfilt(butter(n,[a,b],'band',fs=SR,output='sos'),x); lp=lambda x,f,n=2: sosfilt(butter(n,f,fs=SR,output='sos'),x)
+H=int(.01*SR); e=np.sqrt(np.convolve(V**2,np.ones(int(.04*SR))/int(.04*SR),'same'))[::H]; db=20*np.log10(e+1e-6); tt=np.arange(len(db))*.01
+L=[(*x[:4],*(x[4:6] if len(x)>5 else ((-.4,.3) if i%2==0 else (.4,-.2)))) for i,x in enumerate(CFG['tuyen'])]; TO=[x[6] if len(x)>6 else 1. for x in CFG['tuyen']]
+NG=np.percentile(db[(tt>min(x[1] for x in L)-1)&(tt<max(x[2] for x in L)+2)],85)-16      # dưới ngưỡng này coi là khoảng nghỉ
+def nghi(a,b):      # khoảng nghỉ dài nhất trong [a,b] → (bắt đầu, kết thúc)
+    k=(tt>=a)&(tt<=b)&(db<NG); best=(a,a); i=None
+    for t,q in zip(tt[(tt>=a)&(tt<=b)],k[(tt>=a)&(tt<=b)]):
+        if q: i=t if i is None else i; best=(i,t) if t-i>best[1]-best[0] else best
+        else: i=None
+    return best
+S=np.zeros((N+SR*2,2)); C=np.zeros_like(S)
+def dat(D,x,t,p,g):
+    q=(np.broadcast_to(p,x.shape)+1)*np.pi/4; i=int(t*SR); j=min(len(D),i+len(x)); D[i:j]+=(np.stack([x*np.cos(q),x*np.sin(q)],1)*g)[:j-i]
+def hong(n): x=np.fft.rfft(R.normal(size=n)); f=np.fft.rfftfreq(n,1/SR); y=np.fft.irfft(x/np.sqrt(np.maximum(f,40)),n); return y/y.std()
+def gio(dinh,dai,tat,p,q,g):      # dâng trong khoảng nghỉ, đỉnh tại `dinh`, tan dần dưới giọng
+    n=int((dai+tat)*SR); t=np.arange(n)/SR; e=np.where(t<dai,np.sin(np.pi/2*np.clip(t/dai,0,1))**2,np.exp(-((t-dai)/tat*2.1)**2)); u=np.clip(t/(dai+tat),0,1); x=hong(n); y=bp(x,190,520,1)*(1-u)+bp(x,320,900,1)*u+.16*bp(x,4500,9000,1); dat(S,y*e*.16,dinh-dai,p+(q-p)*u,g)
+def cham(t0,p,g,f=176):      # chạm trầm mềm, không có tiếng lách cách
+    n=int(.42*SR); t=np.arange(n)/SR; x=(np.sin(2*np.pi*f*t*(1+.10*np.exp(-t*30)))*np.exp(-t*15)+.45*np.sin(2*np.pi*f*2.01*t)*np.exp(-t*24)+.35*np.sin(2*np.pi*f*.5*t)*np.exp(-t*12))*np.clip(t/.006,0,1); dat(C,x*.30,t0,p,g)
+for i,(n,a,b,bien,p,q) in enumerate(L):
+    s,k=nghi(a,b); co=k-s>=.05; d=k if co else b-.12; to=TO[i]; gio(d,.34 if to==1 else .46,.42 if to==1 else .55,p,q,to)
+    if bien: cham(bien,(p+q)/3,.80 if to==1 else .50,176 if to==1 else 147)
+    print(f'{n:9s} nghỉ {s:.2f}–{k:.2f}' if co else f'{n:9s} không nghỉ', f'đỉnh gió {d:.2f} biển {bien}')
+for t_ in CFG.get('gio',[]): gio(t_,.4,.5,-.35,.35,.8)
+a=np.clip((db-(NG-4))/14,0,1); a=np.convolve(a,np.hanning(13)/np.hanning(13).sum(),'same'); hoat=np.interp(np.arange(N)/SR,tt,a)      # mức hoạt động của giọng 0..1
+X=S[:N]*(1-.62*hoat)[:,None]+C[:N]*(1-.30*hoat)[:,None]
+X=X-np.stack([bp(X[:,c],1100,3800,1) for c in (0,1)],1)*(.85*hoat)[:,None]; X=sosfiltfilt(butter(2,70,'high',fs=SR,output='sos'),X,axis=0)
+G=float(CFG.get('muc',3)); W_=DA+'am_duong.wav'; X*=10**(G/20); w=wave.open(W_,'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(X,-1,1)*32767).astype('<i2').tobytes()); w.close()
+m=X.mean(1)*1.414; r=lambda x,a,b:20*np.log10(x[int(a*SR):int(b*SR)].std()+1e-6); vb,xb=bp(B,1000,4000),bp(m,1000,4000)
+for n,a,b,bien,p,q in L: t=bien or b; print(f'{n:9s} nền+giọng {r(B,t-.3,t+.4):6.1f} | hiệu ứng {r(m,t-.3,t+.4):6.1f} | dải lời: cách {r(vb,t-.3,t+.4)-r(xb,t-.3,t+.4):5.1f} dB | đỉnh {20*np.log10(np.abs(m[int((t-.4)*SR):int((t+.5)*SR)]).max()+1e-6):5.1f}')
+
+# trộn: giữ đủ âm tới khung cuối (apad + longest + -t), chặn đỉnh −1 dB
+subprocess.run(['ffmpeg','-v','error','-y','-i',VID,'-i',W_,'-filter_complex','[0:a]apad[x];[x][1:a]amix=inputs=2:normalize=0:duration=longest,alimiter=limit=.86:level=0[a]','-map','0:v','-map','[a]','-t',f'{T:.3f}','-c:v','copy','-c:a','aac','-b:a','256k','-movflags','+faststart',RA],check=True)
+print('✓',RA)

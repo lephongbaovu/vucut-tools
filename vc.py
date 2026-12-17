@@ -65,6 +65,10 @@ def _wm_html():   # watermark chung với realcut: tên anh Vũ, Cinzel, trôi c
                + '<div id="wmk" style="position:absolute;left:360px;top:512px;z-index:7;pointer-events:none;white-space:nowrap;font-family:VWM,serif;'
                'font-weight:600;font-size:25px;letter-spacing:.32em;color:rgba(247,241,231,.50);text-shadow:0 1px 3px rgba(0,0,0,.3)">' + WM['text'] + '</div>')
     T = float(V.T); rx = max(1, int(T / 13) + 1); ry = max(1, int(T / 18.5) + 1)   # x chu kỳ 26 s, y 37 s (như realcut)
+    if NHANDIEN['on']:   # dải trống dưới phụ đề: thấy suốt video, không chạm mặt · biển tên · tiêu đề
+        V.H.append('<style>#wmk{z-index:9!important;font-size:22px!important;color:rgba(250,245,236,.60)!important;text-shadow:0 1px 5px rgba(0,0,0,.55)!important}</style>')
+        V.J.append("tl.set('#wmk',{top:934,xPercent:-50,yPercent:-50,x:0,y:0},0);"
+                   f"tl.fromTo('#wmk',{{x:-120}},{{x:120,duration:13,ease:'sine.inOut',repeat:{rx},yoyo:true}},0);tl.fromTo('#wmk',{{y:-12}},{{y:12,duration:18.5,ease:'sine.inOut',repeat:{ry},yoyo:true}},0);"); return
     V.J.append("tl.set('#wmk',{xPercent:-50,yPercent:-50,x:0,y:0},0);"
                f"tl.fromTo('#wmk',{{x:-194}},{{x:194,duration:13,ease:'sine.inOut',repeat:{rx},yoyo:true}},0);"
                f"tl.fromTo('#wmk',{{y:-218}},{{y:218,duration:18.5,ease:'sine.inOut',repeat:{ry},yoyo:true}},0);")
@@ -106,6 +110,7 @@ def _nen_bd():   # 1 lớp SVG chung (z 7, sau mọi nền cảnh, trước wate
     name = (f'<g transform="translate(1.2 1.5)" fill="#000" fill-opacity=".75">{nt}</g><g transform="translate(-.6 -.7)" fill="#ffb3a6" fill-opacity="{.7 if REELS[0] else .4}">{nt}</g>'
             f'<g fill="#3a0508">{nt}</g><path d="M{nx-96} {ny+13} H{nx+96}" stroke="#000" stroke-opacity=".5" stroke-width="1.2"/>'
             f'<path d="M{nx-96} {ny+12} H{nx+96}" stroke="#ff9a8a" stroke-opacity=".18" stroke-width=".8"/>')
+    if NHANDIEN['on'] and not NHANDIEN['khung']: name = ''   # không khung người nói → không khắc tên dưới khung
     fade = ('<radialGradient id="nbfd" cx=".78" cy=".46" r=".85"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fff" stop-opacity=".6"/>'
             '<stop offset="1" stop-color="#fff" stop-opacity=".22"/></radialGradient><mask id="nbm"><rect width="720" height="1280" fill="url(#nbfd)"/></mask>')
     if REELS[0]: fade = '<mask id="nbm"><rect y="1036" width="400" height="244" fill="#fff"/></mask>'; name = name.replace('font-size="21"', 'font-size="27"')
@@ -122,6 +127,35 @@ def _nen_bd():   # 1 lớp SVG chung (z 7, sau mọi nền cảnh, trước wate
           f"tl.fromTo('#nbtr',{{attr:{{'stroke-dashoffset':0}}}},{{attr:{{'stroke-dashoffset':{-2000 * (T + 2) / 12:.0f}}},duration:{T + 2:.1f},ease:'none'}},0);"]
     J += [f"tl.fromTo('.nbp{n}',{{attr:{{r:8}},opacity:.9}},{{attr:{{r:{22 if REELS[0] else 40}}},opacity:0,duration:1.8,ease:'sine.out',repeat:{int(T / 2.1) + 1},repeatDelay:.3}},{.2 + n * .9});" for n in range(2)]
     V.J.append(''.join(J))
+
+# ---------- PHIM TRÀN KHUNG + BỘ NHẬN DIỆN (anh Vũ duyệt 17/12/2026, video quy hoạch Buôn Đôn bản 9) ----------
+def phim(thu_muc, a, b, nguon='', sfx=(), nen=False):
+    """P.phim('qh_A', a, b, nguon='Google · …', sfx=[(giây, 'thud')]) — chuỗi khung dựng sẵn $DA/s3d/<thu_muc>/0000.webp… (30 hình/giây, 1080×1920) tràn khung, không khung người nói.
+    nen=True: chỉ làm nền cho P.cta cùng khoảng giây (gọi trước P.cta)"""
+    d = os.path.join(DA_, 's3d', thu_muc); co = len([x for x in os.listdir(d) if re.fullmatch(r'\d{4}\.webp', x)]) if os.path.isdir(d) else 0; can = int(round((b - a) * 30)) + 1
+    assert co, f'P.phim: chưa có khung nào trong {d}'
+    if co < can - 1: print(f'  ⚠ P.phim {thu_muc}: có {co} khung, cảnh cần {can} → cuối cảnh đứng hình')
+    n = min(co, can); rel = f'../s3d/{thu_muc}'; i = _id('ph')
+    img = (f'<img class="t3" data-seq="{rel}/%04d.webp" data-f="0" src="{rel}/0000.webp" style="position:absolute;left:0;top:0;width:720px;height:1280px"/>'
+           '<div style="position:absolute;left:0;top:700px;width:720px;height:330px;background:linear-gradient(180deg,rgba(4,4,5,0),rgba(4,4,5,.42) 32%,rgba(4,4,5,.42) 70%,rgba(4,4,5,0))"></div>')
+    if nguon: img += f'<div style="position:absolute;left:50px;top:970px;font-family:VCB6,sans-serif;font-weight:600;font-size:14px;color:rgba(255,255,255,.55)">{nguon.replace("&", "&amp;")}</div>'
+    chay_ = f"(function(){{var o={{f:0}},el=document.querySelector('#{i} .t3');tl.fromTo(o,{{f:0}},{{f:{n - 1},duration:{(n - 1) / 30:.3f},ease:'none',onUpdate:function(){{el.dataset.f=Math.round(o.f)}}}},{a:.3f});}})();"
+    if nen: img = img[:img.index('<div ')] + '<div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,5,6,.35),rgba(5,5,6,.12) 45%,rgba(5,5,6,.35))"></div>'
+    V.H.append(f'<div class="vc" id="{i}" style="left:0;top:0;width:720px;height:1280px;z-index:8;opacity:0">{img}</div>')   # không qua V.full: khỏi tính vào bảng đa dạng hình
+    V.J += [f"tl.set('#{i}',{{opacity:1}},{a});tl.set('#{i}',{{opacity:0}},{b});", chay_]
+    for t, s_ in sfx: V.cue(t, s_)
+    if not nen: V.LAYOUT.append(('SAT', a, b))
+LOGO_V = 'M78 107H392V133H302L488 617L642 133H562V107H756V133H669L460 797H432L172 133H78Z'   # logo chữ V có chân + © của anh Vũ
+NHANDIEN = {'on': False, 'logo': True, 'khung': False}
+def nhandien(logo=True, khung=False):   # P.nhandien() — bộ nhận diện: logo V© góc phải trên + watermark chạy SUỐT video ở dải trống dưới phụ đề + bỏ khung người nói nhỏ (khung=True: giữ khung)
+    NHANDIEN.update(on=True, logo=logo, khung=khung); WM['dohoa'] = True
+def _nhandien():
+    if not NHANDIEN['on']: return
+    if not NHANDIEN['khung']: V.PIPS.clear()
+    if NHANDIEN['logo']:
+        V.H.append('<div id="logov" style="position:absolute;left:620px;top:143px;width:66px;height:68px;z-index:40;opacity:.88;pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45)) drop-shadow(0 2px 9px rgba(0,0,0,.35))">'
+                   f'<svg width="66" height="68" viewBox="74 103 686 706"><path d="{LOGO_V}" fill="#F4F1EA"/><circle cx="560" cy="757" r="44" fill="none" stroke="#F4F1EA" stroke-width="13"/>'
+                   '<path d="M577 741A23 23 0 1 0 577 773" fill="none" stroke="#F4F1EA" stroke-width="13"/></svg></div>')
 
 # ---------- lời ----------
 def _norm(s): return s.strip(',.?!:;"“”').replace('_', ' ').lower()
@@ -1314,6 +1348,7 @@ def _morph():   # anh 27/11 (bản 6): CHUYỂN CẢNH TỰ NHIÊN, LIỀN MẠC
         if round(b_, 2) in fs: V.J.append(f"tl.set('#personWrap',{{autoAlpha:1}},{b_:.2f});")
 def finish():
     if REELS[0]: V.PIPS.clear()
+    _nhandien()
     _morph()
     assert K == len(WD), f"còn {len(WD) - K} từ chưa lên phụ đề, từ '{WD[K]['word']}' ({WD[K]['start']}s)"
     T = V.T; cuts = sorted({0, T} | {x for _, a, b in V.LAYOUT for x in (a, b)})
@@ -1366,6 +1401,16 @@ def kiemtra(DA=None):   # vc.py kiemtra [DA] — soát nhanh sau mỗi lần s�
                 pc = (d > 40).mean() * 100; ok &= pc < 1; print(f"  {'✓' if pc < 1 else '⚠'} {f[2:-4]} s · khác {pc:.2f}% điểm ảnh")
     print('✅ KIỂM TRA ĐẠT' if ok else '✖ KIỂM TRA CÓ LỖI — xem dòng ✖/⚠ ở trên'); return ok
 
+def keo(DA, giay='1.7'):   # vc.py keo DA [1.7] — giữ khung cuối thêm n giây sau lời cuối (chạy 1 lần, sau cut, trước build)
+    DA = os.path.abspath(os.path.expanduser(DA)); sp = os.path.join(DA, 'state.json'); S = json.load(open(sp)); c = os.path.join(DA, 'cut', 'cut.mp4'); tam = c[:-4] + '_keo.mp4'
+    cuoi = _load(DA)[-1]['end']; T = round(cuoi + float(giay), 2)
+    if T <= S['T'] + .05: print(f"  · đã đủ: lời cuối hết ở {cuoi:.2f} s, video {S['T']} s"); return
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', c, '-vf', f"tpad=stop_mode=clone:stop_duration={T - S['T'] + .5:.2f}", '-af', 'apad', '-t', str(T), '-c:v', 'libx264', '-crf', '14', '-preset', 'fast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', tam], check=True)
+    os.replace(tam, c); S['T'] = T; json.dump(S, open(sp, 'w'), ensure_ascii=False, indent=1); print(f'  ✓ video dài {T} s (lời cuối hết ở {cuoi:.2f} s)')
+def amduong(DA, video='', ra=''):   # vc.py amduong DA [video] [ra.mp4] — âm tuyến đường nương theo giọng, theo DA/amduong.json (xem đầu quyhoach/amduong.py)
+    DA = os.path.abspath(os.path.expanduser(DA)); video = os.path.join(DA, video or 'out_v1.mp4'); ra = os.path.join(DA, ra or os.path.basename(video)[:-4] + '_am.mp4')
+    subprocess.run([sys.executable, '-X', 'utf8', os.path.expanduser('~/.vucut/repo/quyhoach/amduong.py'), DA, video, ra], check=True)
+
 if __name__ == '__main__':
     c, *a = sys.argv[1:]
-    {'setup': setup, 'go': go, 'cut': cut, 'build': build, 'out': out, 'wait': wait, 'grid': grid, 'ranh': ranh_tra, 'speakers': speakers, 'xem': xem, 'diadanh': diadanh, 'sb': sb, 'kiemtra': kiemtra, 'nhap': nhap, 'duong': duong}[c](*a)
+    {'setup': setup, 'go': go, 'cut': cut, 'build': build, 'out': out, 'wait': wait, 'grid': grid, 'ranh': ranh_tra, 'speakers': speakers, 'xem': xem, 'diadanh': diadanh, 'sb': sb, 'kiemtra': kiemtra, 'keo': keo, 'amduong': amduong, 'nhap': nhap, 'duong': duong}[c](*a)
