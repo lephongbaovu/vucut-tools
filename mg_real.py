@@ -1,26 +1,7 @@
 """vucut-tools · mg_real.py — BỘ ĐỒ HOẠ CHÂN THỰC (khối 3D, ánh sáng, bóng đổ, chất liệu) trên bố cục tối giản: nhãn nhỏ + tiêu đề căn trái + số lớn.
 Dùng P.hinh(a, b, R.tên, …). Đã bỏ hình đơn giản P.so / P.ds / P.vanban / chiso (anh 29/11/2026): mọi đồ hoạ phải 3D chi tiết, hoành tráng, khớp nội dung. Chỉ hiện số có trong lời (chuỗi kiểu Việt '12.000' '7,2'); hình minh hoạ tự ghi chú.
 Tham số mỗi hình: dòng docstring của hàm (python3 -c "import mg_real as R; help(R.tên)"). Hầu hết nhận kicker= (nhãn nhỏ) và title= (tiêu đề).
-— 100 HÌNH · 10 CHỦ ĐỀ × 10 —
-PHÁP LÝ     sohong · hopdong · thuephi · thutuc · canhbao · tranhchap · chuyenmd(t0,t_conv,from_,to) · tachthua(t0,t_split,parts,area) · denbu(t0,value,unit) · gpxd(t0,t_ok,stamp)
-QUY HOẠCH   khudothi · tyle · matdo · sapnhap · mocqh · xoatreo · phankhu(zones=[(NHÃN,'o'|'tm'|'cx'|'cn'|'gd',t)]) · vanhdai(t0,t_ring,tag) · dothimoi(t0,t_grow,tag) · congvien(t0,value,unit)
-HẠ TẦNG     caotoc · tiendo · duongsat · cau · thoigian · anhhuong · sanbay(t0,t_plane,tag) · nutgiao(t0,tag) · dien(t0,value,unit) · cangbien(t0,t_ship,tag)
-THỊ TRƯỜNG  chukytt · cungcau · laisuat · nhietke(chot='') · giathue · khanang(t0,t_gap,gap) · giaodich(t0,value,unit) · giadat(rows=[(KHU,giá,t)],unit) · tonkho(t0,value,unit) · kenhdautu(items=[(TÊN,'12%',t)])
-NHÀ Ở – DỰ ÁN noxh(t0,value,unit,tag) · mocnam(steps,value,unit) · canho(t0,area,rooms) · nhapho(t0,floors,n,tag) · bietthu(t0,tag) · datnen(t0,lots,tag,area) · bangiao(t0,t_key) · xaydung(t0,pct,floors) · vaymua(t0,ltv,years) · thanhtoan(steps=[(ĐỢT,'30%',t)])
-★ 15/12 t3d(mode,cues,nums,pills) CẢNH 3D THẬT: tiền 500.000đ 5 kiểu (nui · thap · dong · lx · bien), tt, kd, cn, nn, sp, cm — xem docstring t3d
-KINH TẾ     ★tien500(t0,value,unit) cọc tiền 500.000 · vang|vondt · tangtruong · dongvon · ngansach(t0,value,unit) · fdi(t0,value,unit,sources) · xuatkhau(t0,value,unit,item) · thunhap(t0,value,unit) · danso(t0,value,unit) · dautucong(t0,pct)
-NÔNG NGHIỆP caphe|sanluong · giansan · vungtrong · saurieng(t0,value,unit) · hotieu · caosu · traibo · tuoinuoc(t0,tag) · chebien(t0,item,value,unit) · nhakinh(t0,value,unit)
-LOGISTICS   cangcan · mangluoi · chiphi · khobai(t0,value,unit) · vantai(t0,from_,to,dist) · thongquan(t0,t_ok,tag) · hangkhong(t0,value,unit) · giaohang(t0,value,unit) · chuoicu(steps=[(NÚT,t)]) · kholanh(t0,tag)
-CÔNG NGHIỆP nhamay · lapday · vieclam · khucn(t0,value,unit,tag) · tuabingio(t0,value,unit) · robot(t0,tag) · vatlieu(t0,items) · xuongthue(t0,value,unit) · datacenter(t0,tag) · xulynuoc(t0,tag)
-TM – DỊCH VỤ banle · cuakhau · tmdt · dulich · luutru · tienich · tttm(t0,tag) · khachsan(t0,value,unit,tag) · benhvien(t0,value,unit,tag) · truonghoc(t0,value,unit,tag)
-BỔ SUNG 26/11 vuonsr(t0,value,unit) vườn sầu riêng · vonoda(t0,src,target) vốn ODA đổ vào đường · logistics(t0,t1,left,right,up) giá trị nông sản ↔ nút thắt logistics
-BỔ SUNG 28/11 quymo(items=[(kind,value,unit,label,t)]) màn hình quy mô · dansotang(steps=[(năm,số,t)×2]) dân số tăng · cautruc(t0,nodes,axes,t_link,focus,value,chips) sơ đồ 1 hạt nhân – các cực · vungloi(area,n,t_n,total) vùng lõi + n khu ĐTM · dachucnang(items=[(kind,NHÃN,t)],center) bệ trung tâm toả tới các khối chức năng
-BỔ SUNG 01/12 khachdulich(t0,value,unit,dest) bờ biển + đám đông du khách lượt khách · trucot(items=[(kind,NHÃN,t,[(dòng,t)])],n,unit,t_n,t_all) 3 trụ cột nhiệm vụ · logioi(rows=[(TÊN,t,số m,t)]) mặt cắt lộ giới 3D · giaithuong(t_hi,t_n,name,n,pill,t_cup,award,year,org) đề cử giải thưởng + cúp · dachucnang thêm kind cang thuyen luoi duong maybay resort
-BỔ SUNG 29/11 goiduan(t0,n,t_n,value,unit,t_v) n bệ dự án 3D + tổng vốn · nentang(items=[(kind 'dn'|'cn'|'htx'|'hkd', số, NHÃN, t_nói, hơn)]) nền tảng kinh tế cụm CN: mặt bằng + cột 4 số · danhmuc(t0,t_pen,t_dk,t_dn,n) danh mục kêu gọi đầu tư ≠ đã triển khai
-BỔ SUNG 02/12 (2) lodat(price,w,d,area,tc) lô đất 3D + thước đo + nhà + dấu THỔ CƯ · dinhhuong(items 4 khu,center) sa bàn 4 khu chức năng · dongbo(zones ≤5) sa bàn 5 khu đánh số + bảng nhãn
-BỔ SUNG 02/12 congvan(img,views=[(t,box)],marks=[(box,t)],chips=[(CHỮ,t)],crop) văn bản thật / bản vẽ QH: lia-phóng tới dòng đang đọc + bút dạ vàng
-★ = hình 3D thế hệ mới anh đã duyệt, ưu tiên dùng: lodat · dinhhuong · dongbo · congvan · goiduan · nentang · danhmuc · quymo · cautruc · vungloi · trucot · logioi · khachdulich · dachucnang
-(đã bỏ chiso — màn hình tivi)
+Danh mục hình theo chủ đề: engine/reference/danh_muc.md (lệnh: vc.py hinh <chủ đề>).
 Mọi số/chữ chỉ hiện khi truyền vào (lấy từ lời); value có → số lớn đếm + tiếng máy đếm tự gắn."""
 import math, random, re, json
 
@@ -4222,7 +4203,7 @@ def t3d(i, a, b, mode, cues=None, nums=(), pills=(), sfx=(), ys=60, kicker='', t
     import vc as P
     HOME = os.path.expanduser('~/.vucut'); SRC = os.path.join(HOME, 'repo', 'engine', 'assets', 't3d'); N = math.ceil((b - a) * 30) + 1; root = P.DA_ or HOME
     D = {'mode': mode, 'a': round(a, 3), 'b': round(b, 3), 'ys': ys, **(cues or {})}
-    if os.environ.get('T3D_PR'): D['pr'] = float(os.environ['T3D_PR'])   # xuất 1080: T3D_PR=1.5 vc.py build → khung 3D nét 1080×1920
+    D['pr'] = float(os.environ.get('T3D_PR', '1.5'))   # 17/12/2026: mặc định nét 1080 (T3D_PR=1 để dựng nhanh) → khung 3D nét 1080×1920
     js_ = open(SRC + '/main.js', encoding='utf-8').read()
     ngoai = mode in T3D_BD   # cảnh trong buondon.js (16/12/2026): khung nhìn cam=[zoom, dời y, hệ số góc] truyền qua cues
     if ngoai: D.setdefault('cam', [1, 150, 1])

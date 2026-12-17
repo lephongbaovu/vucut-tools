@@ -10,7 +10,7 @@ RM, T = [], 0.0
 AUD = {}
 USED, PANELS, GW = [], [], []   # GW: (a, b, đáy y, tên) cửa sổ đồ hoạ → phụ đề tự né
 USED_, PANELS_ = None, None   # (t, tên hình) · (t, loại nền) — để chấm ĐA DẠNG
-THREAD = {'dlmap', 'journey'}   # hình SỢI CHỈ — được quay lại (callback) mà không tính là lặp
+THREAD = {'dlmap', 'journey', 'ranh3d', 'bay', 'quyhoach', 'tacdong'}   # hình SỢI CHỈ — được quay lại (callback) mà không tính là lặp
 import theme as TH, os, time
 THEME = {'name': 'docdo'}
 HEAD, SPLITS, SPLIT_RANGES, PIPS = {}, [], [], []   # PIPS: cảnh đồ hoạ có KHUNG NGƯỜI NÓI NHỎ (L_full / L_card)
@@ -257,12 +257,13 @@ def variety():
             if U[k][1] == U[q][1] and U[k][1] not in THREAD and U[k][0] - U[q][0] < 20: warn.append(f'hình "{U[k][1]}" lặp lại sau {U[k][0] - U[q][0]:.0f} s (cần ≥ 20 s)')
     fam = [FAMILY.get(n, n) for _, n in U]
     for k in range(1, len(fam)):
-        if fam[k] == fam[k - 1]: warn.append(f'2 hình liền cùng họ "{fam[k]}" ở {U[k][0]:.1f} s — đổi sang họ khác')
+        if fam[k] == fam[k - 1] and U[k][1] not in THREAD: warn.append(f'2 hình liền cùng họ "{fam[k]}" ở {U[k][0]:.1f} s — đổi sang họ khác')
     for k in range(1, len(P)):
         if P[k][1] == P[k - 1][1]: warn.append(f'2 nền liền cùng loại "{P[k][1]}" ở {P[k][0]:.1f} s')
     TT = M(T); per = max(1, TT / 30)
     nf, nb, nn = len(set(fam)), len(set(k for _, k in P)), len(set(n for _, n in U))
-    if U and nf < min(len(U), 3 * per): warn.append(f'chỉ {nf} họ hình / {TT:.0f} s — mục tiêu ≥ {min(len(U), round(3 * per))} họ')
+    UK = [f for (_, n), f in zip(U, fam) if n not in THREAD]   # bản đồ/cú bay là mạch chính của phim quy hoạch → không tính lặp (17/12/2026)
+    if UK and len(set(UK)) < min(len(UK), 3 * per): warn.append(f'chỉ {len(set(UK))} họ hình / {TT:.0f} s — mục tiêu ≥ {min(len(UK), round(3 * per))} họ')
     if P and nb < min(len(P), round(3 * per)): warn.append(f'chỉ {nb} loại nền / {TT:.0f} s — mục tiêu ≥ {min(len(P), round(3 * per))}')
     gold = sum(1 for _, k in P if k in ('goldpanel', 'inkpanel', 'blueprint')) + sum(1 for x in H if 'var(--g)' in x or 'gold' in x)
     print(f'ĐA DẠNG: {len(U)} hình · {nn} loại · {nf} họ {sorted(set(fam))} · {len(P)} nền / {nb} loại · điểm nhấn vàng {gold}')
@@ -419,12 +420,12 @@ def remember(out_html):
     thr = next((n for n in names if n in THREAD and names.count(n) >= 2), next((n for n in names if n in THREAD), ''))
     proj = _proj()
     h = [x for x in _hist() if x.get('project') != proj]
-    cur = set(names) - {'chapter', 'cta', 'disclaimer'}
+    cur = set(names) - {'chapter', 'cta', 'disclaimer'} - THREAD
     for x in h[-3:]:
         same = cur & set(x.get('shapes', []))
         if cur and len(same) / len(cur) > .5:
             print(f"  ⚠ GIỐNG video {os.path.basename(x['project'])} ({x.get('date', '')}): {len(same)}/{len(cur)} hình trùng {sorted(same)} — thay ≥ {len(same) - len(cur) // 2} hình bằng hình CHƯA DÙNG (init đã in)")
-    if h and thr and thr == h[-1].get('thread'): print(f"  ⚠ sợi chỉ '{thr}' trùng video trước — đổi sang sợi chỉ khác")
+    if h and thr in ('dlmap', 'journey') and thr == h[-1].get('thread'): print(f"  ⚠ sợi chỉ '{thr}' trùng video trước — đổi sang sợi chỉ khác")
     if h and THEME['name'] == h[-1].get('theme'): print(f"  ⚠ bộ màu '{THEME['name']}' trùng video trước")
     h.append(dict(project=proj, date=time.strftime('%Y-%m-%d'), theme=THEME['name'], thread=thr, shapes=sorted(cur),
                   panels=sorted(set(k for _, k in PANELS))))

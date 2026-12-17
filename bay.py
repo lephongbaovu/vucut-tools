@@ -23,7 +23,7 @@ def _iso(diem, phut):   # vùng đi ô tô trong n phút (Valhalla, đường th
         json.dump(R, open(f, 'w'))
     return {int(k): x for k, x in json.load(open(f)).items()}
 
-def _dung(a, b, chang, routes=(), phanvung=(), pins=(), dothi=(), phut=(), so=None, sang=None, moc=None, xoay=1.0, fit=None, kyhieu=True, nguon='', tieude=True):
+def _dung(a, b, chang, routes=(), phanvung=(), pins=(), dothi=(), phut=(), so=None, sang=None, moc=None, xoay=1.0, fit=None, kyhieu=True, nguon='', tieude=True, ho='bay'):
     import numpy as np, cv2; from PIL import Image; Image.MAX_IMAGE_PIXELS = None
     v = P(); V = v.V; D = v._dtinh(); i = v._id('bay'); dur = b - a; N = int(math.ceil(dur * 30)) + 1
     # ---- hệ toạ độ km quanh điểm cuối (điểm cần chính xác nhất)
@@ -174,7 +174,7 @@ def _dung(a, b, chang, routes=(), phanvung=(), pins=(), dothi=(), phut=(), so=No
     v.NEN_XA.append((a, jd))
     # ---- lớp chữ của trang dựng
     e = lambda x: str(x).replace('&', '&amp;').replace('<', '&lt;'); rel = os.path.relpath(jd, os.path.join(v.DA_, 'build')); src = 'Google · AWS Terrain' + (' · Bộ NN&MT' if any(c.get('loai') in ('xa', 'tinh') for c in C) else '') + (' · OSM' if tuyen or phut else '') + (' · ' + nguon if nguon else '')
-    h = (f'<div class="vc" data-mg="ranh3d" id="{i}" style="left:0;top:0;width:720px;height:1280px;z-index:7;overflow:hidden;background:#0b1016"><img class="s3" data-seq="{rel}/%04d.jpg" data-f="0" src="{rel}/0000.jpg" style="position:absolute;left:0;top:0;width:720px;height:1280px"/>'
+    h = (f'<div class="vc" data-mg="{ho}" id="{i}" style="left:0;top:0;width:720px;height:1280px;z-index:7;overflow:hidden;background:#0b1016"><img class="s3" data-seq="{rel}/%04d.jpg" data-f="0" src="{rel}/0000.jpg" style="position:absolute;left:0;top:0;width:720px;height:1280px"/>'
          f'<div style="position:absolute;left:50px;top:974px;font-family:VCB6,sans-serif;font-weight:600;font-size:14px;color:rgba(255,255,255,.6);white-space:nowrap">{e(src)}</div>')
     js = [f"tl.set('#{i}',{{autoAlpha:0}},0);tl.set('#{i}',{{autoAlpha:1}},{a});tl.set('#{i}',{{autoAlpha:0}},{b});",
           f"(function(){{var o={{f:0}},el=document.querySelector('#{i} .s3');tl.fromTo(o,{{f:0}},{{f:{N - 1},duration:{(N - 1) / 30:.3f},ease:'none',onUpdate:function(){{el.dataset.f=Math.round(o.f)}}}},{a});}})();"]
@@ -218,8 +218,8 @@ def quyhoach(a, b, xa, moc, nho='QUY HOẠCH', sub='', huong=0, **kw):
         t0 = dt[0][3]; sau = [t for _, t in moc if t > t0 + 2.6]; t1 = (sau[0] - .1) if sau else b - 1.6
         if t1 - t0 >= 2.6 and not isinstance(dt[0][1], list): gan = [(dt[0][1], max(3.2, dt[0][2] * 1.5), t0 + .5, t1)]
     for d, k, t0, t1 in gan or (): ch += [(v_pt(d), t0, {'km': k, 'huong': huong + 16, 'nghieng': 38, 'fit': [540, 330, 640, 360], 'bay': 1.7}), (xa, t1, {'huong': huong + 4, 'fit': fit, 'bay': 1.9})]
-    return _dung(a, b, ch, moc=moc, phanvung=pv, routes=rt, dothi=dt, **kw)
+    return _dung(a, b, ch, ho='quyhoach', moc=moc, phanvung=pv, routes=rt, dothi=dt, **kw)
 def v_pt(d): return P()._pt(d)
 def tacdong(a, b, diem, ten, phut, nho='THỜI GIAN DI CHUYỂN', sub='', ghim='', pins=(), **kw):
     v = P(); p = v._pt(diem); n = [x for x, _ in phut]; kk = [c for r in _iso(p, n)[max(n)] for c in r]
-    return _dung(a, b, [(p, a, {'ten': ten, 'nho': nho, 'sub': sub, 'huong': kw.pop('huong', 0), 'diem_bao': kk})], phut=(p, phut), pins=[(ghim or ten, p, a + .3), *pins], **kw)
+    return _dung(a, b, [(p, a, {'ten': ten, 'nho': nho, 'sub': sub, 'huong': kw.pop('huong', 0), 'diem_bao': kk})], ho='tacdong', phut=(p, phut), pins=[(ghim or ten, p, a + .3), *pins], **kw)

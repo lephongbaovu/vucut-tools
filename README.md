@@ -8,7 +8,7 @@ Từ 27/11/2026 **toàn bộ mã dựng nằm trong kho này**; skill `vucut` ch
 | Đường dẫn | Vai trò |
 |---|---|
 | `vc.py` | Lệnh chính (`setup · go · cut · build · xem · nhap · out · wait · grid · ranh · diadanh · duong · speakers · kiemtra`) và các cảnh mẫu `P.*` dùng trong `scenes.py` |
-| `mg_real.py` | Bộ đồ hoạ chân thực `R.*` (100 hình nền + hình bổ sung 26/11–02/12; danh mục ở đầu file) |
+| `mg_real.py` | Bộ đồ hoạ chân thực `R.*` (danh mục: `engine/reference/danh_muc.md`, xem bằng `vc.py hinh <chủ đề>`) |
 | `bay.py` + `engine/assets/bay/` | Máy bay quy hoạch (three.js, đơn vị km): `P.bay` một cú bay liền · `P.quyhoach` hiện trạng → 2030 → 2050 · `P.tacdong` vùng phút di chuyển |
 | `phuve.js` | Ký hiệu bản vẽ dùng chung cho `P.sat` và `bay`: mũi tên Bắc, thước tỉ lệ, chú giải màu |
 | `engine/scripts/` | Bộ máy: `vucut.py` (phiên âm, cắt, âm thanh, render), `vc_build.py` (lắp cảnh, phụ đề), `preview.mjs` (chụp khung, đã lắp sẵn chuỗi khung bản đồ 3D), `transcribe · autocut · tighten · facetrack · beats · make_sfx · sfx_mix · sfx_thin · matte_split · theme` |
@@ -32,14 +32,14 @@ mkdir -p ~/.vucut/tools && (git -C ~/.vucut/repo pull -q || git clone -q --depth
 |---|---|---|
 | Bản đồ `P.sat` | 3D Google + AWS Terrain; ngoài ranh tối hơn, trong ranh xanh tự nhiên; line vàng kim chạy quanh ranh, không tường, không phủ đỏ; tiêu đề bản vẽ góc trái trên (`nho=` dòng nhỏ); tuyến đỏ viền trắng + biển số QL xanh dương, ĐT xanh lá, CT tím; `phanvung=` tô màu phân vùng; phủ màu nhạt + viền rõ, vùng đang nói nổi lên, vùng ngoài ranh bị bỏ kèm cảnh báo; mũi tên Bắc, thước tỉ lệ, chú giải; `so=` số lớn trên ranh; dựng nét 1080; vùng nằm y 277–767, phụ đề y 774 (`SUBSAT`) | `P.ranh(...)` `P.diahinh(...)` · kiểu cũ: `P.phong('cu')` |
 | Nền đồ hoạ, CTA | Ảnh vệ tinh ĐÚNG địa phương của bản đồ gần nhất, làm tối, trôi chậm (video không có bản đồ → `engine/assets/nen_vetinh.jpg`) | `P.nen('do')` = đỏ trầm cũ |
-| Nhận diện | `P.nhandien()`: logo V© + watermark suốt video, không khung người nói nhỏ | `P.nhandien(khung=True)` |
+| Nhận diện | Tự bật: logo V© + watermark suốt video, không khung người nói nhỏ | `P.nhandien(khung=True)` |
 | Font từ khoá | Luôn LPV Display (trước 17/12 bị đổi ngẫu nhiên theo video) | — |
 | Nhạc nền | `'tin'`, −8 dB, tổng −11 LUFS (`_chot_am` đo và bù tới đúng mức) | — |
 | Chuyển cảnh | Cắt gọn | `P.chuyen(...)` · `P.thu(giây)` |
-| Kết | `vc.py keo DA`: giữ 1,7 s sau lời cuối | — |
+| Kết | `cut` tự giữ 1,7 s sau lời cuối | — |
 | Quy trình | dựng → nháp 540p → anh duyệt → `vc.py out`; xuất xong tự chạy `vc.py kiemxuat` (khung, màu BT.709, độ to, khung đen, đứng hình) | — |
 
-Hai mức dựng cùng phong cách: **nhanh** (`P.sat`, three.js, vài phút) cho mọi video · **cao cấp** (`quyhoach/`, Blender, 3–4 giờ/60 s) khi anh yêu cầu.
+Hai mức dựng cùng phong cách: **nhanh** (`P.sat` `P.bay` `P.quyhoach` `P.tacdong`, three.js, ~40 s dựng/1 s hình) cho mọi video · **cao cấp** (`quyhoach/`, Blender, 3–4 giờ/60 s) khi anh yêu cầu.
 
 ## Kiểm tra sau khi sửa công cụ
 
@@ -74,3 +74,4 @@ python3 -X utf8 ~/.vucut/tools/vc.py kiemtra ~/vucut/X  # + dựng lại dự á
   - **Phim quy hoạch cho xã khác** — phải sửa tay vì mã đang theo Buôn Đôn: `T3D` dữ liệu địa hình/tuyến `_t3d_bando` (khung kinh vĩ độ, `engine/assets/t3d/duong/<xã>.json`, sông) → đường dẫn `t3d_bd_*`, `t3d_mot_*` trong `anh.py lay.py nen.py quyhoach/loi/the.py` → `KM`, tâm `TT`, 4 vùng `vung_()`, quỹ đất trống đặt khu trung tâm trong `nen.py` → cảnh gần trong `do.py` → cú máy, giây, biển tên `SHOT` trong `phimqh.py` → tiêu đề trong `hauqh.py`. `/root/qh/bd0.jpg` = `bd0.jpg` của `t3d_bd_*` (bản Buôn Đôn có sửa tay ~2 % mảng ảnh loang xanh).
 - **17/12/2026 (4)** — `quyhoach/nangcap/` = BẢN THỬ nâng cấp hình cho phim quy hoạch (CHƯA duyệt, chưa dùng mặc định): nắng xiên, địa hình nổi (`ZF=1.6` cho cảnh bản đồ), vân đất, kính phản chiếu, sân lát, cột đèn, chiều lên đèn (`MOOD=toi`). Chạy trong `/root/qh2`: `chup.sh <cảnh> <giây> <tên>`.
 - **17/12/2026 (5)** — Sửa lỗi: `quymo`/`dongbo` không tự ghi "dự thảo quy hoạch" nữa (hình có số mà thiếu `source=` → nhắc khi dựng); bỏ luật sửa "tài nguyên → Tây Nguyên"; vùng ngoài ranh bị bỏ cả màu lẫn nhãn; file xuất gắn chuẩn màu BT.709; bản đồ dựng 1080 (`S3D_DPR=1` để nhanh); `_chot_am` chốt đúng LUFS; `kiemxuat` tự kiểm file. Hình: phủ màu nhạt thấy vệ tinh, nền đồ hoạ theo địa phương, `so=`, `quymo` 1 số dàn giữa khung, phụ đề cảnh bản đồ xuống dải riêng, ký hiệu bản vẽ. Mới: `bay.py`. Vùng phút lấy từ Valhalla (OSM), đệm ở `~/.vucut/iso`.
+- **17/12/2026 (6)** — Gọn skill: danh mục hình về kho + lệnh `vc.py hinh`, `kiemtra` soát danh mục khớp mã; tự bật nhận diện, tự giữ kết khi `cut`, `R.t3d` mặc định nét 1080, `amduong` tự lấy video mới nhất và kiểm file; bản đồ/cú bay không còn bị báo "lặp hình".

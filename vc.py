@@ -52,7 +52,7 @@ def lpv_css():   # FONT CHỮ NHẤN cố định của anh Vũ: LPV Display (b�
             + '.hook{font-family:VLPV,sans-serif!important;font-style:normal!important}')
 
 WM_URL = 'https://raw.githubusercontent.com/lephongbaovu/realcut-tools/main/assets/fonts/Cinzel-SemiBold.ttf'
-WM = {'text': 'LE PHONG VU', 'on': True}
+WM = {'text': 'LE PHONG VU', 'on': True, 'dohoa': True}
 def watermark(text='LE PHONG VU', on=True): WM.update(text=text, on=on)   # P.watermark(on=False) = tắt cho video này
 def _wm_html():   # watermark chung với realcut: tên anh Vũ, Cinzel, trôi chậm. z 7 + gắn cuối DOM: trên người nói, panel, nền đồ hoạ, bản đồ (vẫn thấy ở cảnh đồ hoạ toàn khung); dưới nội dung đồ hoạ (z 8), phụ đề/chữ (z ≥ 10), khung người nói nhỏ (z 30)
     if not WM['on']: return
@@ -163,8 +163,8 @@ def phim(thu_muc, a, b, nguon='', sfx=(), nen=False):
     for t, s_ in sfx: V.cue(t, s_)
     if not nen: V.LAYOUT.append(('SAT', a, b))
 LOGO_V = 'M78 107H392V133H302L488 617L642 133H562V107H756V133H669L460 797H432L172 133H78Z'   # logo chữ V có chân + © của anh Vũ
-NHANDIEN = {'on': False, 'logo': True, 'khung': False}
-def nhandien(logo=True, khung=False):   # P.nhandien() — bộ nhận diện: logo V© góc phải trên + watermark chạy SUỐT video ở dải trống dưới phụ đề + bỏ khung người nói nhỏ (khung=True: giữ khung)
+NHANDIEN = {'on': True, 'logo': True, 'khung': False}
+def nhandien(logo=True, khung=False):   # 17/12/2026: TỰ BẬT cho mọi video, chỉ gọi khi muốn đổi (khung=True) · P.nhandien() — bộ nhận diện: logo V© góc phải trên + watermark chạy SUỐT video ở dải trống dưới phụ đề + bỏ khung người nói nhỏ (khung=True: giữ khung)
     NHANDIEN.update(on=True, logo=logo, khung=khung); WM['dohoa'] = True
 def _nhandien():
     if not NHANDIEN['on']: return
@@ -273,6 +273,7 @@ def cut(DA, *a):
     sh(f'{PY()} cut {DA} --no-tighten {opt}', keep=r'^Gốc|Mối nối cần phủ|^\s+\d+\.\d+–\d+\.\d+ ·|✖')
     sh(f'{PY()} beats {DA}', keep=r'^\s+\d+\.\d+–|Câu lửa')
     speakers(DA)
+    keo(DA)   # tự giữ kết 1,7 s sau lời cuối (17/12/2026)
     st = json.load(open(os.path.join(DA, 'state.json')))
     print(f"T = {st['T']} · mặt {st.get('face')}  — nháp phụ đề (lời chính xác để viết subs.py):")
     for c in _chunks(_load(DA)):
@@ -1489,6 +1490,10 @@ def kiemtra(DA=None):   # vc.py kiemtra [DA] — soát nhanh sau mỗi lần s�
     for f in (os.path.join(vc, 'assets', 'vucut.js'), os.path.join(T_DIR, 'qc_gate.cjs'), os.path.join(vc, 'scripts', 'preview.mjs')):
         r = subprocess.run(['node', '--check', f], capture_output=True, text=True)
         ok &= r.returncode == 0; print(('  ✓ ' if r.returncode == 0 else '  ✖ ') + os.path.basename(f) + ('' if r.returncode == 0 else ' ' + r.stderr[-300:]))
+    import ast, mg_real as _m   # danh mục khớp mã: tên hình + tên tham số
+    F = {n.name: [x.arg for x in n.args.args + n.args.kwonlyargs] for n in ast.parse(open(_m.__file__, encoding='utf-8').read()).body if isinstance(n, ast.FunctionDef)}
+    sai = [f"{f}({', '.join(k for k in re.findall(r'(?<![A-Za-z_])([a-z_]+)=', a) if k not in F.get(f, ()))})" for L in _dmuc().values() for l in L for f, a in re.findall(r'`(\w+)\(([^`]*)\)`', l) if f not in F or any(k not in F[f] for k in re.findall(r'(?<![A-Za-z_])([a-z_]+)=', a))]
+    ok &= not sai; print('  ✓ danh mục hình khớp mã' if not sai else '  ✖ danh mục lệch mã: ' + ' '.join(sai))
     if DA:
         DA = os.path.abspath(os.path.expanduser(DA)); build(DA)
         T = json.load(open(os.path.join(DA, 'state.json')))['T']; ts = ','.join(f'{T * (k + .5) / 16:.2f}' for k in range(16))
@@ -1502,6 +1507,18 @@ def kiemtra(DA=None):   # vc.py kiemtra [DA] — soát nhanh sau mỗi lần s�
                 pc = (d > 40).mean() * 100; ok &= pc < 1; print(f"  {'✓' if pc < 1 else '⚠'} {f[2:-4]} s · khác {pc:.2f}% điểm ảnh")
     print('✅ KIỂM TRA ĐẠT' if ok else '✖ KIỂM TRA CÓ LỖI — xem dòng ✖/⚠ ở trên'); return ok
 
+def _dmuc():   # danh mục hình theo chủ đề: engine/reference/danh_muc.md → {chủ đề: [dòng]}
+    D, k = {}, None
+    for l in open(os.path.join(ENGINE, 'reference', 'danh_muc.md'), encoding='utf-8'):
+        if l.startswith('## '): k = l[3:].strip(); D[k] = []
+        elif k and l.startswith('- '): D[k].append(l.rstrip())
+    return D
+def danhmuc(*q):   # vc.py hinh [chủ đề | tên hình | từ khoá…] — in hình R. + tham số, chỉ phần cần
+    D = _dmuc()
+    if not q: print('CHỦ ĐỀ:', ' · '.join(D)); return
+    for k, L in D.items():
+        hit = L if any(_plain(x) in _plain(k) for x in q) else [l for l in L if any(_plain(x) in _plain(l) for x in q)]
+        if hit: print(f'[{k}]'); print('\n'.join(hit))
 def keo(DA, giay='1.7'):   # vc.py keo DA [1.7] — giữ khung cuối thêm n giây sau lời cuối (chạy 1 lần, sau cut, trước build)
     DA = os.path.abspath(os.path.expanduser(DA)); sp = os.path.join(DA, 'state.json'); S = json.load(open(sp)); c = S['video']; tam = c[:-4] + '_keo.mp4'
     cuoi = _load(DA)[-1]['end']; T = round(cuoi + float(giay), 2)
@@ -1511,9 +1528,9 @@ def keo(DA, giay='1.7'):   # vc.py keo DA [1.7] — giữ khung cuối thêm n g
     for k in range(len(F) + 1, int(T * 30) + 3) if F else (): shutil.copy(os.path.join(fr, F[-1]), os.path.join(fr, f'{k:05d}.jpg'))
     os.replace(tam, c); S['T'] = T; json.dump(S, open(sp, 'w'), ensure_ascii=False, indent=1); print(f'  ✓ video dài {T} s (lời cuối hết ở {cuoi:.2f} s)')
 def amduong(DA, video='', ra=''):   # vc.py amduong DA [video] [ra.mp4] — âm tuyến đường nương theo giọng, theo DA/amduong.json (xem đầu quyhoach/amduong.py)
-    DA = os.path.abspath(os.path.expanduser(DA)); video = os.path.join(DA, video or 'out_v1.mp4'); ra = os.path.join(DA, ra or os.path.basename(video)[:-4] + '_am.mp4')
-    subprocess.run([sys.executable, '-X', 'utf8', os.path.expanduser('~/.vucut/repo/quyhoach/amduong.py'), DA, video, ra], check=True)
+    DA = os.path.abspath(os.path.expanduser(DA)); video = os.path.join(DA, video) if video else max((f for f in glob.glob(os.path.join(DA, 'out_v*.mp4')) if not f.endswith('_am.mp4')), key=os.path.getmtime); ra = os.path.join(DA, ra or os.path.basename(video)[:-4] + '_am.mp4')
+    subprocess.run([sys.executable, '-X', 'utf8', os.path.expanduser('~/.vucut/repo/quyhoach/amduong.py'), DA, video, ra], check=True); kiemxuat(DA, ra)
 
 if __name__ == '__main__':
     c, *a = sys.argv[1:]
-    {'setup': setup, 'go': go, 'cut': cut, 'build': build, 'out': out, 'wait': wait, 'grid': grid, 'ranh': ranh_tra, 'speakers': speakers, 'xem': xem, 'diadanh': diadanh, 'sb': sb, 'kiemtra': kiemtra, 'keo': keo, 'kiemxuat': kiemxuat, 'amduong': amduong, 'nhap': nhap, 'duong': duong}[c](*a)
+    {'setup': setup, 'go': go, 'cut': cut, 'build': build, 'out': out, 'wait': wait, 'grid': grid, 'ranh': ranh_tra, 'speakers': speakers, 'xem': xem, 'diadanh': diadanh, 'sb': sb, 'kiemtra': kiemtra, 'keo': keo, 'kiemxuat': kiemxuat, 'hinh': danhmuc, 'amduong': amduong, 'nhap': nhap, 'duong': duong}[c](*a)
