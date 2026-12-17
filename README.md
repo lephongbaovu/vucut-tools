@@ -36,7 +36,7 @@ mkdir -p ~/.vucut/tools && (git -C ~/.vucut/repo pull -q || git clone -q --depth
 | Font từ khoá | Luôn LPV Display (trước 17/12 bị đổi ngẫu nhiên theo video) | — |
 | Nhạc nền | `'tin'`, −8 dB, tổng −11 LUFS (`_chot_am` đo và bù tới đúng mức) | — |
 | Chuyển cảnh | Cắt gọn | `P.chuyen(...)` · `P.thu(giây)` |
-| Kết | `cut` tự giữ 1,7 s sau lời cuối | — |
+| Kết | `cut` tự kết thúc 0,5 s sau lời cuối (thiếu thì giữ khung, thừa thì cắt) | — |
 | Quy trình | dựng → nháp 540p → anh duyệt → `vc.py out`; xuất xong tự chạy `vc.py kiemxuat` (khung, màu BT.709, độ to, khung đen, đứng hình) | — |
 
 Hai mức dựng cùng phong cách: **nhanh** (`P.sat` `P.bay` `P.quyhoach` `P.tacdong`, three.js, ~40 s dựng/1 s hình) cho mọi video · **cao cấp** (`quyhoach/`, Blender, 3–4 giờ/60 s) khi anh yêu cầu.
@@ -75,3 +75,4 @@ python3 -X utf8 ~/.vucut/tools/vc.py kiemtra ~/vucut/X  # + dựng lại dự á
 - **17/12/2026 (4)** — `quyhoach/nangcap/` = BẢN THỬ nâng cấp hình cho phim quy hoạch (CHƯA duyệt, chưa dùng mặc định): nắng xiên, địa hình nổi (`ZF=1.6` cho cảnh bản đồ), vân đất, kính phản chiếu, sân lát, cột đèn, chiều lên đèn (`MOOD=toi`). Chạy trong `/root/qh2`: `chup.sh <cảnh> <giây> <tên>`.
 - **17/12/2026 (5)** — Sửa lỗi: `quymo`/`dongbo` không tự ghi "dự thảo quy hoạch" nữa (hình có số mà thiếu `source=` → nhắc khi dựng); bỏ luật sửa "tài nguyên → Tây Nguyên"; vùng ngoài ranh bị bỏ cả màu lẫn nhãn; file xuất gắn chuẩn màu BT.709; bản đồ dựng 1080 (`S3D_DPR=1` để nhanh); `_chot_am` chốt đúng LUFS; `kiemxuat` tự kiểm file. Hình: phủ màu nhạt thấy vệ tinh, nền đồ hoạ theo địa phương, `so=`, `quymo` 1 số dàn giữa khung, phụ đề cảnh bản đồ xuống dải riêng, ký hiệu bản vẽ. Mới: `bay.py`. Vùng phút lấy từ Valhalla (OSM), đệm ở `~/.vucut/iso`.
 - **17/12/2026 (6)** — Gọn skill: danh mục hình về kho + lệnh `vc.py hinh`, `kiemtra` soát danh mục khớp mã; tự bật nhận diện, tự giữ kết khi `cut`, `R.t3d` mặc định nét 1080, `amduong` tự lấy video mới nhất và kiểm file; bản đồ/cú bay không còn bị báo "lặp hình".
+- **17/12/2026 (7)** — Kết còn 0,5 s sau lời cuối (trước 1,7 s); đuôi thừa cũng được cắt.

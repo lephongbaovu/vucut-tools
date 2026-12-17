@@ -273,7 +273,7 @@ def cut(DA, *a):
     sh(f'{PY()} cut {DA} --no-tighten {opt}', keep=r'^Gốc|Mối nối cần phủ|^\s+\d+\.\d+–\d+\.\d+ ·|✖')
     sh(f'{PY()} beats {DA}', keep=r'^\s+\d+\.\d+–|Câu lửa')
     speakers(DA)
-    keo(DA)   # tự giữ kết 1,7 s sau lời cuối (17/12/2026)
+    keo(DA)   # tự giữ kết 0,5 s sau lời cuối (17/12/2026)
     st = json.load(open(os.path.join(DA, 'state.json')))
     print(f"T = {st['T']} · mặt {st.get('face')}  — nháp phụ đề (lời chính xác để viết subs.py):")
     for c in _chunks(_load(DA)):
@@ -1519,11 +1519,11 @@ def danhmuc(*q):   # vc.py hinh [chủ đề | tên hình | từ khoá…] — i
     for k, L in D.items():
         hit = L if any(_plain(x) in _plain(k) for x in q) else [l for l in L if any(_plain(x) in _plain(l) for x in q)]
         if hit: print(f'[{k}]'); print('\n'.join(hit))
-def keo(DA, giay='1.7'):   # vc.py keo DA [1.7] — giữ khung cuối thêm n giây sau lời cuối (chạy 1 lần, sau cut, trước build)
+def keo(DA, giay='0.5'):   # vc.py keo DA [0.5] — video kết thúc đúng n giây sau lời cuối: thiếu thì giữ khung cuối, thừa thì cắt (tự chạy trong cut; anh chốt 0,5 s ngày 17/12/2026, trước 1,7)
     DA = os.path.abspath(os.path.expanduser(DA)); sp = os.path.join(DA, 'state.json'); S = json.load(open(sp)); c = S['video']; tam = c[:-4] + '_keo.mp4'
     cuoi = _load(DA)[-1]['end']; T = round(cuoi + float(giay), 2)
-    if T <= S['T'] + .05: print(f"  · đã đủ: lời cuối hết ở {cuoi:.2f} s, video {S['T']} s"); return
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', c, '-vf', f"tpad=stop_mode=clone:stop_duration={T - S['T'] + .5:.2f}", '-af', 'apad', '-t', str(T), '-c:v', 'libx264', '-crf', '14', '-preset', 'fast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', tam], check=True)
+    if abs(T - S['T']) <= .05: print(f"  · đã đủ: lời cuối hết ở {cuoi:.2f} s, video {S['T']} s"); return
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', c, '-vf', f"tpad=stop_mode=clone:stop_duration={max(0, T - S['T']) + .5:.2f}", '-af', 'apad', '-t', str(T), '-c:v', 'libx264', '-crf', '14', '-preset', 'fast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', tam], check=True)
     fr = os.path.join(DA, 'frames'); F = sorted(x for x in os.listdir(fr) if x.endswith('.jpg')) if os.path.isdir(fr) else []   # khung người nói: lặp khung cuối
     for k in range(len(F) + 1, int(T * 30) + 3) if F else (): shutil.copy(os.path.join(fr, F[-1]), os.path.join(fr, f'{k:05d}.jpg'))
     os.replace(tam, c); S['T'] = T; json.dump(S, open(sp, 'w'), ensure_ascii=False, indent=1); print(f'  ✓ video dài {T} s (lời cuối hết ở {cuoi:.2f} s)')
