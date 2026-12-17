@@ -12,17 +12,27 @@ def sam(I,x,y,o):
     i=int(x);j=int(y);u=x-i;v=y-j
     for c in range(o.shape[0]): o[c]=(I[j,i,c]*(1-u)+I[j,i+1,c]*u)*(1-v)+(I[j+1,i,c]*(1-u)+I[j+1,i+1,c]*u)*v
 @njit(fastmath=True,cache=True)
+def tim(F,x,y,s,f):      # giải p + s·F(p) = x (Newton, đạo hàm chéo bằng sai phân rộng)
+    px=x;py=y;g=np.zeros(2,np.float32);W=F.shape[1];H=F.shape[0]
+    for k in range(6):
+        sam(F,px,py,f); rx=px+s*f[0]-x; ry=py+s*f[1]-y
+        if abs(rx)+abs(ry)<.15: break
+        d=24. if px<W/2 else -24.; sam(F,px+d,py,g); jx=1+s*(g[0]-f[0])/d
+        d=24. if py<H/2 else -24.; sam(F,px,py+d,g); jy=1+s*(g[1]-f[1])/d
+        jx=min(max(jx,.35),3.5); jy=min(max(jy,.35),3.5); px-=rx/jx; py-=ry/jy
+    sam(F,px,py,f); return px,py
+@njit(fastmath=True,cache=True)
 def noi(A,FA,ZA,B,FB,ZB,s,out):     # FA: chuyển động A→B (điểm ảnh), FB: B→A
     H,W=A.shape[0],A.shape[1]; f=np.zeros(2,np.float32); a=np.zeros(3,np.float32); b=np.zeros(3,np.float32); z=np.zeros(1,np.float32)
     for y in range(H):
         for x in range(W):
             px=x*1.;py=y*1.
-            for _ in range(4): sam(FA,px,py,f); px=x-s*f[0]; py=y-s*f[1]
+            px,py=tim(FA,x*1.,y*1.,s,f)
             sam(A,px,py,a); sam(ZA,px,py,z); za=z[0]; ea=abs(px+s*f[0]-x)+abs(py+s*f[1]-y); oa=px<0 or py<0 or px>W-1 or py>H-1
             qx=x*1.;qy=y*1.
-            for _ in range(4): sam(FB,qx,qy,f); qx=x-(1-s)*f[0]; qy=y-(1-s)*f[1]
+            qx,qy=tim(FB,x*1.,y*1.,1-s,f)
             sam(B,qx,qy,b); sam(ZB,qx,qy,z); zb=z[0]; eb=abs(qx+(1-s)*f[0]-x)+abs(qy+(1-s)*f[1]-y); ob=qx<0 or qy<0 or qx>W-1 or qy>H-1
-            wa=(1-s)*(1./(1+ea*ea*.5))*(.02 if oa else 1.)+1e-4; wb=s*(1./(1+eb*eb*.5))*(.02 if ob else 1.)+1e-4
+            wa=(1-s)*(1./(1+ea*ea*.5))*(.0003 if oa else 1.)+1e-7; wb=s*(1./(1+eb*eb*.5))*(.0003 if ob else 1.)+1e-7
             if za>zb*1.06: wa*=.12
             elif zb>za*1.06: wb*=.12
             t=wa+wb
