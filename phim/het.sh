@@ -1,1 +1,0 @@
-cd /root/phim; for s in A D I B G H C; do for k in 1 2 3; do /root/bl/bin/python phim.py $s that 720 8 && break; done; done 2>&1 | grep --line-buffered "KH \|Error" > /root/phim/het.log; echo XONG >> /root/phim/het.log

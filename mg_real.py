@@ -55,14 +55,14 @@ def _rv(sel, t, dy=26, d=.7): return S(sel, 0, y=dy, opacity=0) + T(sel, t, y=0,
 
 def _head(kicker, title):
     s = ''
-    if kicker: s += f'<g class="kk"><rect x="60" y="160" width="28" height="4" fill="{AC}"/>{_t(100, 168, kicker, 19, AC, w=800, ls=3)}</g>'
+    if kicker: s += f'<g class="kk"><rect x="50" y="152" width="5" height="{82 if title else 24}" fill="#FFBE46"/>{_t(66, 170, kicker, 19, "#FFCE70", w=800, ls=.6)}</g>'
     if title:
         L, cur = [], ''
         for wd in title.split():
             if len(cur + ' ' + wd) > 24 and cur: L.append(cur); cur = wd
             else: cur = (cur + ' ' + wd).strip()
         L.append(cur)
-        s += ''.join(f'<g class="hd{k}">{_t(60, 226 + k * 52, l, 44, w=800)}</g>' for k, l in enumerate(L[:2]))
+        s += ''.join(f'<g class="hd{k}">{_t(66 if kicker else 60, 226 + k * 52, l, 44, w=800)}</g>' for k, l in enumerate(L[:2]))
     return s + '<!--H-->'
 def _headj(i, a, title):
     return [_rv(f'#{i} .kk', a + .05, 14, .5)] + [_rv(f'#{i} .hd{k}', a + .12 + k * .08) for k in range(2)]
@@ -464,9 +464,6 @@ def _tree(I, i, x, y, sc=1, cls='tr'):
     return (f'<g class="{cls}"><ellipse cx="{cx_ + 9:.0f}" cy="{cy_ + 2:.0f}" rx="{r:.0f}" ry="{r * .4:.0f}" fill="#000" opacity=".35"/>'
             f'<rect x="{cx_ - 2:.0f}" y="{cy_ - 14:.0f}" width="4" height="14" fill="hsl(28,35%,26%)"/><circle cx="{cx_:.0f}" cy="{cy_ - 14 - r * .9:.0f}" r="{r:.0f}" fill="url(#{i}tr)"/>'
             f'<circle cx="{cx_ - r * .35:.0f}" cy="{cy_ - 14 - r * 1.25:.0f}" r="{r * .5:.0f}" fill="hsl(100,60%,62%)" opacity=".35"/></g>')
-def _lamp(I, i, x, y, cls='lp'):
-    cx_, cy_ = I(x, y)
-    return f'<g class="{cls}"><path d="M{cx_:.0f} {cy_:.0f} V{cy_ - 34:.0f} h-7" stroke="hsl(220,8%,30%)" stroke-width="2" fill="none"/><circle cx="{cx_ - 7:.0f}" cy="{cy_ - 33:.0f}" r="3.5" fill="hsl(45,100%,82%)" filter="url(#{i}gl)"/></g>'
 def _car(I, x, y, along_x=False, col='hsl(0,70%,50%)', cls='car'):
     w, d = (.62, .32) if along_x else (.32, .62)
     return _box(I, x, y, w, d, .22, col, 'hsl(0,0%,20%)', 'hsl(0,0%,12%)', cls, f'<polygon points="{_P4(I, x + .06, y + .1, x + w - .06, y + d - .18, .23)}" fill="#1d2a38" fill-opacity=".85"/>')
@@ -2903,32 +2900,6 @@ def duan4(i, a, b, t0=None, plots=(), items=(), t_save=None, kicker='DỰ ÁN', 
     for k, (kind, lab, t) in enumerate(list(items)[:6]): j.append(_rv(f'#{i} .lb{k}', t, 10, .4))
     if t_save is not None: j.append(_qpop(i, 'sv', t_save, .4, '0% 50%'))
     return _out(i, a, b, 'r_duan4', s, j), j, [(a, 'air')] + [(t, 'thud') for _, t in plots] + ([(t_save, 'shimmer')] if t_save else [])
-
-
-def trucot(i, a, b, cols=(), t_roof=None, roof='', t_save=None, kicker='TRỤ CỘT', title='', source=''):
-    """công trình đá cẩm thạch: bệ bậc thềm, các cột trụ dựng lên theo lời (mỗi cột 1 nhãn + vai trò), mái tam giác hạ xuống chốt;
-    cols=[(NHÃN, vai trò, t)] ≤4 · roof = chữ trên mái (chỉ chữ có trong lời) · t_save → nhãn LƯU LẠI"""
-    s = (_defs(i) + _lg(f'{i}mb', '#f3efe6', '#8f887b', 1, 0) + _lg(f'{i}st', '#d9d3c6', '#77705f') + _lg(f'{i}rf', 'hsl(42,40%,86%)', 'hsl(38,30%,58%)')
-         + _lg(f'{i}gd', 'hsl(46,95%,72%)', 'hsl(38,80%,46%)') + '</defs>' + _head(kicker, title))
-    n = max(1, len(cols[:4])); X = [360 + (k - (n - 1) / 2) * 142 for k in range(n)]
-    s += '<g class="bs" filter="url(#%ssh)">' % i + ''.join(f'<rect x="{360 - w / 2:.0f}" y="{y}" width="{w}" height="15" fill="url(#{i}st)"/><rect x="{360 - w / 2:.0f}" y="{y}" width="{w}" height="3" fill="#fff" opacity=".35"/>'
-                                                     for w, y in ((560, 552), (600, 567), (640, 582))) + '</g>'
-    for k, x in enumerate(X):
-        s += (f'<g class="c{k}" filter="url(#{i}sh)"><rect x="{x - 44:.0f}" y="536" width="88" height="16" fill="url(#{i}st)"/>'
-              f'<rect x="{x - 30:.0f}" y="378" width="60" height="158" fill="url(#{i}mb)"/>'
-              + ''.join(f'<line x1="{x - 18 + q * 12:.0f}" y1="380" x2="{x - 18 + q * 12:.0f}" y2="534" stroke="#000" stroke-opacity=".13" stroke-width="2"/>' for q in range(4))
-              + f'<rect x="{x - 40:.0f}" y="364" width="80" height="14" fill="url(#{i}st)"/><rect x="{x - 46:.0f}" y="356" width="92" height="9" fill="url(#{i}mb)"/></g>')
-    s += (f'<g class="rf" filter="url(#{i}sh)"><rect x="70" y="334" width="580" height="22" fill="url(#{i}rf)"/><polygon points="58,334 662,334 360,278" fill="url(#{i}rf)"/>'
-          f'<polygon points="96,328 624,328 360,288" fill="#000" opacity=".12"/>' + (_t(360, 323, roof, 22, 'hsl(34,70%,28%)', 'middle', w=900, ls=4) if roof else '') + '</g>')
-    for k, ((lab, role, t), x) in enumerate(zip(cols[:4], X)):
-        s += f'<g class="l{k}">' + _t(x, 626, lab, 16, GOLD, 'middle', w=900, ls=.5) + (_t(x, 650, role, 14, MUT, 'middle', w=700) if role else '') + '</g>'
-    if t_save is not None: s += _qpill(60, 128, 'LƯU LẠI', GOLD, '#111', 'sv', 14, 'start')
-    j = _vis(i, a, b) + _headj(i, a, title) + [_rv(f'#{i} .bs', a + .05, 30, .7)]
-    for k, (lab, role, t) in enumerate(cols[:4]): j += [_qgrow(i, f'c{k}', t, .7, 'back.out(1.3)'), _rv(f'#{i} .l{k}', t + .15, 10, .4)]
-    tr = t_roof if t_roof is not None else (cols[-1][2] + .7 if cols else a + .5)
-    j.append(S(f'#{i} .rf', 0, y=-90, opacity=0) + T(f'#{i} .rf', tr, y=0, opacity=1, duration=.8, ease='bounce.out'))
-    if t_save is not None: j.append(_qpop(i, 'sv', t_save, .4, '0% 50%'))
-    return _out(i, a, b, 'r_trucot', s, j), j, [(t, 'thud') for _, _, t in cols[:4]] + [(tr + .3, 'block')] + ([(t_save, 'shimmer')] if t_save else [])
 
 
 def haihoa(i, a, b, items=(), t_core=None, core='', kicker='ĐỊNH HƯỚNG', title='', source=''):

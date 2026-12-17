@@ -67,15 +67,15 @@ def pick(last=(), hint=''):
 
 
 # NGÔN NGỮ DỰNG theo bộ màu — mỗi video một "giọng" hình nhất quán, khác video trước:
-#   kw    = kiểu chữ TỪ KHOÁ (serif nghiêng Playfair | sans IN HOA Montserrat 900)
+#   kw    = kiểu chữ TỪ KHOÁ (serif nghiêng Playfair | sans IN HOA Montserrat 900) · 17/12/2026: KHOÁ serif = font LPV Display anh đã chốt (trước đó đổi ngẫu nhiên theo video)
 #   entry = cách từ khoá vào (blur đập · slide quét mở · drop rơi nảy · rise trồi · ink mực loang)
 #   wipe  = chuyển cảnh chính (bar thanh chéo · scan quét bản vẽ · torn mép đất xé · iris vòng tròn · blinds rèm · wave sóng)
 #   sfx   = âm của chuyển cảnh chính
 STYLE = {
     'docdo': dict(kw='serif', entry='blur',  wipe='bar',    sfx='whoosh'),
-    'thep':  dict(kw='sans',  entry='slide', wipe='scan',   sfx='scan'),
+    'thep':  dict(kw='serif',  entry='slide', wipe='scan',   sfx='scan'),
     'bazan': dict(kw='serif', entry='drop',  wipe='torn',   sfx='thud'),
-    'reu':   dict(kw='sans',  entry='rise',  wipe='iris',   sfx='air'),
+    'reu':   dict(kw='serif',  entry='rise',  wipe='iris',   sfx='air'),
     'muc':   dict(kw='serif', entry='ink',   wipe='blinds', sfx='shutter'),
-    'bien':  dict(kw='sans',  entry='slide', wipe='wave',   sfx='wash'),
+    'bien':  dict(kw='serif',  entry='slide', wipe='wave',   sfx='wash'),
 }
