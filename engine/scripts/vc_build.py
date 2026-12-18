@@ -10,17 +10,19 @@ RM, T = [], 0.0
 AUD = {}
 USED, PANELS, GW = [], [], []   # GW: (a, b, đáy y, tên) cửa sổ đồ hoạ → phụ đề tự né
 USED_, PANELS_ = None, None   # (t, tên hình) · (t, loại nền) — để chấm ĐA DẠNG
-THREAD = {'dlmap', 'journey', 'ranh3d', 'bay', 'quyhoach', 'tacdong'}   # hình SỢI CHỈ — được quay lại (callback) mà không tính là lặp
+THREAD = {'flycam', 'dlmap', 'journey', 'ranh3d', 'bay', 'quyhoach', 'tacdong'}   # hình SỢI CHỈ — được quay lại (callback) mà không tính là lặp
 import theme as TH, os, time
 THEME = {'name': 'docdo'}
 HEAD, SPLITS, SPLIT_RANGES, PIPS = {}, [], [], []   # PIPS: cảnh đồ hoạ có KHUNG NGƯỜI NÓI NHỎ (L_full / L_card)
 KIND = {'name': 'phantich'}
-# MẶT HIỆU DỤNG: mặt toàn khung 1 · chia đôi .5 · hộp + khung nhỏ .3 · đồ hoạ toàn khung + khung nhỏ .2
+# TỶ LỆ MẶT / B-ROLL (sửa 18/12/2026): đếm MẶT THẬT trên màn hình. Cảnh hình toàn khung = 0 % mặt (trước tính .2 vì còn khung người nói nhỏ, khung đó đã bỏ 17/12);
+# chỉ khi bật lại khung nhỏ (P.nhandien(khung=True)) cảnh đó mới tính .2
 FACE_W = {'P': 1, 'SPLIT': .5, 'CARD': .3}
-FACE_W_FULL = .2
-# khoảng chấp nhận mặt hiệu dụng theo LOẠI video — chỉ CẢNH BÁO khi ra ngoài, không phải đích phải nhắm
-BANDS = {'tin': (45, 65, 'tin nóng: vào sự kiện nhanh, nhiều hình'), 'phantich': (50, 72, 'phân tích: thân bài dày dẫn chứng'),
-         'nhandinh': (60, 82, 'nhận định / cảnh báo: cần lòng tin, ít hình mà đắt')}
+FACE_W_PIP = .2
+# % thời lượng thấy mặt theo LOẠI video — CẢNH BÁO khi ra ngoài, không ép cho đủ số. 'quyhoach' lấy theo video Buôn Đôn anh duyệt (16 % mặt)
+BANDS = {'quyhoach': (15, 30, 'phim quy hoạch: bản đồ dẫn chuyện, mặt ở mở/nhận định/kết'), 'tin': (30, 55, 'tin nóng: vào sự kiện nhanh, nhiều hình'), 'phantich': (35, 65, 'phân tích: thân bài dày dẫn chứng'),
+         'nhandinh': (50, 75, 'nhận định / cảnh báo: cần lòng tin, ít hình mà đắt')}
+MAT_VANG = {'quyhoach': 25}   # số giây liền tối đa không thấy mặt (loại khác: 12)
 PIP_BOX = (446, 700, 180, 195)   # khung người nói nhỏ x, y, rộng, cao (khung 720×1280) — trong vùng an toàn: phải ≤ 626 < 630, đáy 895 < 1000
 PIP_TEXT = (48, 380)             # chữ (.mix) dưới y 560 trong cảnh có khung nhỏ → cột trái x 48–428 (vùng an toàn từ 40), không đè khung
 PANEL_H, HEAD_GAP = 604, 40    # mép dưới panel nửa trên (600 + viền 4) · khoảng hở tối thiểu đầu ↔ mép (chừa punch nhẹ)
@@ -370,20 +372,20 @@ def finish(out_html, out_cues, shell):
     open(out_html, 'w', encoding='utf-8').write(html)
     C.sort(key=lambda c: c['t']); json.dump(C, open(out_cues, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
     TT = M(T); LS = sorted(LAYOUT, key=lambda x: x[1])
-    wf = lambda n: FACE_W.get(n, FACE_W_FULL)
+    co_khung = lambda n, a, b: any(x < b - .01 and y > a + .01 for x, y in PIPS); wf = lambda n, a, b: FACE_W.get(n, FACE_W_PIP if co_khung(n, a, b) else 0)
     json.dump([dict(canh=n, a=round(M(a), 2), b=round(M(b), 2)) for n, a, b in LS],
               open(os.path.join(os.path.dirname(os.path.abspath(out_cues)), 'shots.json'), 'w', encoding='utf-8'), ensure_ascii=False)
     seq = [x[0] for x in LS]; du = [M(b) - M(a) for n, a, b in LS]
     rep = [f'{seq[k]}' for k in range(1, len(seq)) if seq[k] == seq[k-1] and seq[k] != 'P']
     def eff(x0, x1):   # % mặt hiệu dụng trong [x0, x1] (giây video cuối)
         tot = sum(max(0, min(M(b), x1) - max(M(a), x0)) for n, a, b in LS)
-        f = sum(max(0, min(M(b), x1) - max(M(a), x0)) * wf(n) for n, a, b in LS)
+        f = sum(max(0, min(M(b), x1) - max(M(a), x0)) * wf(n, a, b) for n, a, b in LS)
         return 100 * f / tot if tot else 0
     lo, hi, why = BANDS[KIND['name']]; E = eff(0, TT)
     full = 100 * sum((M(b) - M(a)) for n, a, b in LS if n == 'P') / TT
     gap = max([0] + [TT - sum(du)])
-    print(f"MẶT HIỆU DỤNG {E:.0f}% (mặt toàn khung {full:.0f}%) · loại '{KIND['name']}' chấp nhận {lo}–{hi}% — {why}"
-          + ('' if lo <= E <= hi else f"  ⚠ ngoài khoảng → xem lại câu có `vì sao` yếu nhất (không ép cho đủ số)")
+    print(f"TỶ LỆ: MẶT {E:.0f}% · B-ROLL {100 - E:.0f}% — loại '{KIND['name']}' nên mặt {lo}–{hi}% ({why})"
+          + ('' if lo <= E <= hi else f"  ⚠ {'THIẾU' if E < lo else 'THỪA'} MẶT → {'trả mặt cho câu nhận định đắt nhất' if E < lo else 'phủ hình vào câu kể, câu đuối'} (không ép cho đủ số)")
           + (f' · chưa gán bố cục {gap:.1f} s' if gap > .3 else ''))
     acts = [('mở', 0, .15), ('thân', .15, .7), ('cao trào', .7, .88), ('kết', .88, 1)]
     print('  ĐƯỜNG CONG: ' + ' → '.join(f'{n} {eff(TT * x, TT * y):.0f}%' for n, x, y in acts)
@@ -394,13 +396,14 @@ def finish(out_html, out_cues, shell):
         if n == 'P': run_p, run_g = 0, run_g + d
         else: run_p, run_g = run_p + d, 0
         mp_, mg_ = max(mp_, run_p), max(mg_, run_g)
-    if mp_ > 12: print(f'  ⚠ mặt toàn khung vắng liền {mp_:.1f} s (> 12) → chen 1 nhịp mặt ≥ 1.7 s để giữ kết nối')
+    mv = MAT_VANG.get(KIND['name'], 12)
+    if mp_ > mv: print(f'  ⚠ mặt vắng liền {mp_:.1f} s (> {mv}) → chen 1 nhịp mặt ≥ 1.7 s để giữ kết nối')
     if mg_ > 15 and KIND['name'] != 'nhandinh': print(f'  ⚠ {mg_:.1f} s liền không có hình (> 15) → người xem chỉ nghe; thêm 1 hình cho ý đang nói')
     if du:
         print(f'Cảnh TB {sum(du)/len(du):.2f} s (mục tiêu 2.6–3.2) · ngắn nhất {min(du):.2f} s (≥ 0.9) · dài nhất {max(du):.2f} s')
         flat = [k for k in range(2, len(du)) if max(du[k-2:k+1]) - min(du[k-2:k+1]) <= .3]
         if flat: print('Cảnh liền đều nhau (±0.3 s) — đổi độ dài cho có nhịp:', [round(M(LS[k][1]), 2) for k in flat])
-        long_ = [round(M(a), 2) for (n, a, b), d in zip(LS, du) if (n == 'P' and d > 6.5) or (n not in FACE_W and d > 5.2)]
+        long_ = [round(M(a), 2) for (n, a, b), d in zip(LS, du) if (n == 'P' and d > 6.5) or (n not in FACE_W and n != 'SAT' and d > 5.2)]
         if long_: print('Cảnh quá dài (mặt > 6.5 s / B-roll > 5.2 s):', long_)
     print('Bố cục:', dict(Counter(seq)), '· lặp liền:', rep or 'không')
     variety()

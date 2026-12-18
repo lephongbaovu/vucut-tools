@@ -10,6 +10,7 @@ Từ 27/11/2026 **toàn bộ mã dựng nằm trong kho này**; skill `vucut` ch
 | `vc.py` | Lệnh chính (`setup · go · cut · build · xem · nhap · out · wait · grid · ranh · diadanh · duong · speakers · kiemtra`) và các cảnh mẫu `P.*` dùng trong `scenes.py` |
 | `mg_real.py` | Bộ đồ hoạ chân thực `R.*` (danh mục: `engine/reference/danh_muc.md`, xem bằng `vc.py hinh <chủ đề>`) |
 | `bay.py` + `engine/assets/bay/` | Máy bay quy hoạch (three.js, đơn vị km): `P.bay` một cú bay liền · `P.quyhoach` hiện trạng → 2030 → 2050 · `P.tacdong` vùng phút di chuyển |
+| `flycam/` | `P.flycam` — PHIM QUY HOẠCH MỘT CÚ MÁY: `flycam.c` (máy dựng dò tia bằng C, tự biên dịch) + `flycam.py` (lớp vệ tinh, đường bay, khu công trình, nét vẽ, ghép trang) |
 | `phuve.js` | Ký hiệu bản vẽ dùng chung cho `P.sat` và `bay`: mũi tên Bắc, thước tỉ lệ, chú giải màu |
 | `engine/scripts/` | Bộ máy: `vucut.py` (phiên âm, cắt, âm thanh, render), `vc_build.py` (lắp cảnh, phụ đề), `preview.mjs` (chụp khung, đã lắp sẵn chuỗi khung bản đồ 3D), `transcribe · autocut · tighten · facetrack · beats · make_sfx · sfx_mix · sfx_thin · matte_split · theme` |
 | `engine/tools/` | `vc_patch.py` (chỉnh vc_build cho kênh: màu phụ đề, tự căn vùng an toàn…), `cine.py` + `cine_sfx.py` (hiệu ứng điện ảnh, âm), `qc_gate.cjs` (cổng kiểm tra trước khi xuất) |
@@ -39,7 +40,9 @@ mkdir -p ~/.vucut/tools && (git -C ~/.vucut/repo pull -q || git clone -q --depth
 | Kết | `cut` tự kết thúc 0,5 s sau lời cuối (thiếu thì giữ khung, thừa thì cắt) | — |
 | Quy trình | dựng → nháp 540p → anh duyệt → `vc.py out`; xuất xong tự chạy `vc.py kiemxuat` (khung, màu BT.709, độ to, khung đen, đứng hình) | — |
 
-Hai mức dựng cùng phong cách: **nhanh** (`P.sat` `P.bay` `P.quyhoach` `P.tacdong`, three.js, ~40 s dựng/1 s hình) cho mọi video · **cao cấp** (`quyhoach/`, Blender, 3–4 giờ/60 s) khi anh yêu cầu.
+**Tỷ lệ mặt / B-roll** (18/12/2026, `BANDS` trong `vc_build.py`): đếm mặt thật trên màn hình — `quyhoach` 15–30 % mặt · `tin` 30–55 % · `phantich` 35–65 % · `nhandinh` 50–75 %; mặt vắng liền tối đa 25 s (`quyhoach`), 12 s (loại khác).
+
+Video quy hoạch dựng bằng **`P.flycam`** (một cú máy, ~45–50 s dựng/1 s hình). Hai mức còn lại cùng phong cách: **nhanh** (`P.sat` `P.bay` `P.quyhoach` `P.tacdong`, three.js, ~40 s dựng/1 s hình) cho mọi video · **cao cấp** (`quyhoach/`, Blender, 3–4 giờ/60 s) khi anh yêu cầu.
 
 ## Kiểm tra sau khi sửa công cụ
 
@@ -76,3 +79,4 @@ python3 -X utf8 ~/.vucut/tools/vc.py kiemtra ~/vucut/X  # + dựng lại dự á
 - **17/12/2026 (5)** — Sửa lỗi: `quymo`/`dongbo` không tự ghi "dự thảo quy hoạch" nữa (hình có số mà thiếu `source=` → nhắc khi dựng); bỏ luật sửa "tài nguyên → Tây Nguyên"; vùng ngoài ranh bị bỏ cả màu lẫn nhãn; file xuất gắn chuẩn màu BT.709; bản đồ dựng 1080 (`S3D_DPR=1` để nhanh); `_chot_am` chốt đúng LUFS; `kiemxuat` tự kiểm file. Hình: phủ màu nhạt thấy vệ tinh, nền đồ hoạ theo địa phương, `so=`, `quymo` 1 số dàn giữa khung, phụ đề cảnh bản đồ xuống dải riêng, ký hiệu bản vẽ. Mới: `bay.py`. Vùng phút lấy từ Valhalla (OSM), đệm ở `~/.vucut/iso`.
 - **17/12/2026 (6)** — Gọn skill: danh mục hình về kho + lệnh `vc.py hinh`, `kiemtra` soát danh mục khớp mã; tự bật nhận diện, tự giữ kết khi `cut`, `R.t3d` mặc định nét 1080, `amduong` tự lấy video mới nhất và kiểm file; bản đồ/cú bay không còn bị báo "lặp hình".
 - **17/12/2026 (7)** — Kết còn 0,5 s sau lời cuối (trước 1,7 s); đuôi thừa cũng được cắt.
+- **18/12/2026** — `P.flycam`: cả phim là một đường bay liền, dùng được cho mọi xã; `mat=` cắt sang mặt thì máy bay đứng lại, cắt về bay tiếp đúng khung; giữa hai chặng pha 2 trạng thái trôi nên không khựng; khu công trình tự sinh (`_khu`), ranh/tuyến/biển số vẽ đè theo độ sâu; `thu=[giây…]` chụp ảnh soát góc máy; dựng dở chạy lại làm tiếp. Sửa luật tỷ lệ mặt: hình toàn khung tính 0 % mặt (trước .2 do khung người nói nhỏ đã bỏ), thêm `KIND='quyhoach'`, báo THIẾU/THỪA MẶT. Mẫu: `flycam/vidu_scenes.py`.

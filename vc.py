@@ -10,6 +10,8 @@ def sh(cmd, keep=None, tail=None, cwd=None):
     if keep: L = [l for l in L if re.search(keep, l)]
     if tail: L = L[-tail:]
     if L: print('\n'.join(L))
+    m = re.search(r'✓ ảnh soát: .*', r.stdout + r.stderr)   # P.flycam(thu=[…]): chỉ chụp ảnh soát góc máy rồi dừng
+    if m: print(m[0]); sys.exit(0)
     if r.returncode: print('\n'.join((r.stdout + r.stderr).splitlines()[-15:])); sys.exit(f'✖ lỗi lệnh (mã {r.returncode}): {cmd[:120]}')
 def PY(): return f'python3 -X utf8 {VC()}/scripts/vucut.py'
 
@@ -315,7 +317,7 @@ def _assemble(DA):
 
 def build(DA):
     DA = os.path.abspath(os.path.expanduser(DA)); _assemble(DA)
-    sh(f'python3 -X utf8 {DA}/build.py', keep=r'⚠|✖|MẶT HIỆU|phụ đề|phong cách|Error|Traceback|line \d+|^\w+Error', tail=30)
+    sh(f'python3 -X utf8 {DA}/build.py', keep=r'⚠|✖|TỶ LỆ:|mặt vắng|phụ đề|flycam|khung \d+/|phong cách|Error|Traceback|line \d+|^\w+Error', tail=30)
     lay = json.load(open(os.path.join(DA, 'layout.json')))   # mốc của cảnh mẫu (P.mat/P.ds/…) → chú thích cho cổng đọc
     fn = {'P': 'person', 'SPLIT': 'split'}
     open(os.path.join(DA, 'build.py'), 'a', encoding='utf-8').write(''.join(f"# V.L_{fn.get(n, 'full')}({a}, {b})\n" for n, a, b in lay))
@@ -1333,6 +1335,8 @@ def sat(a, b, names=(), pip=None, **kw):   # bản đồ vệ tinh: xã/phườn
 def bay(a, b, chang, **kw): import bay as m; return m.bay(a, b, chang, **kw)   # P.bay — một cú bay liền tỉnh → xã → tuyến → khu đất (bay.py)
 def quyhoach(a, b, xa, moc, **kw): import bay as m; return m.quyhoach(a, b, xa, moc, **kw)   # P.quyhoach — hiện trạng → 2030 → 2050
 def tacdong(a, b, diem, ten, phut, **kw): import bay as m; return m.tacdong(a, b, diem, ten, phut, **kw)   # P.tacdong — vùng phút di chuyển
+def flycam(a, b, chang, **kw):   # P.flycam — PHIM QUY HOẠCH MỘT CÚ MÁY (flycam/flycam.py, 18/12/2026)
+    d = os.path.expanduser('~/.vucut/repo/flycam'); d in sys.path or sys.path.insert(0, d); import flycam as m; return m.flycam(a, b, chang, **kw)
 def R():
     import mg_real as m; return m
 
