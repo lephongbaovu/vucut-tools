@@ -1,0 +1,41 @@
+# v3: một phim liền 0 → 158.26 (khung dựng sẵn s3d/kd4/%04d.jpg = giây × 30); HUD gọn: biểu tượng 7 tấm + tiêu đề + MỘT con số mỗi lúc
+import re,os
+T_=158.26; NF=4748
+TD=[(4.15,8.4,0,'HẠ TẦNG ĐA PHƯƠNG THỨC','KHU ĐÔNG BUÔN MA THUỘT',''),(8.5,23.35,1,'LỚP HẠ TẦNG 1','ĐẠI LỘ ĐÔNG TÂY',''),(23.5,32.6,2,'LỚP HẠ TẦNG 2','HỆ THỐNG QUỐC LỘ',''),(36.6,44.0,2,'LỚP HẠ TẦNG 2','NÂNG CẤP QL.26 · QL.27',''),(44.15,57.6,3,'LỚP HẠ TẦNG 3','HỆ THỐNG TỈNH LỘ',''),(57.75,67.6,4,'LỚP HẠ TẦNG 4','ĐƯỜNG TRÁNH ĐÔNG',''),(67.7,77.4,4,'LỚP HẠ TẦNG 4','CAO TỐC KHÁNH HÒA – BUÔN MA THUỘT',''),(77.55,89.8,5,'LỚP HẠ TẦNG 5','VÀNH ĐAI 2',''),(89.9,93.6,5,'LỚP HẠ TẦNG 5','VÀNH ĐAI 2.5','Đang nghiên cứu'),(96.7,110.95,6,'LỚP HẠ TẦNG 6','SÂN BAY BUÔN MA THUỘT',''),(111.05,118.4,7,'LỚP HẠ TẦNG 7','ĐƯỜNG SẮT TÂY NGUYÊN',''),(118.5,122.05,7,'LỚP HẠ TẦNG 7','GA HÀNG HÓA','Cao tốc giao trục Võ Nguyên Giáp'),(122.15,125.9,7,'LỚP HẠ TẦNG 7','GA HÀNH KHÁCH','Cao tốc giao quốc lộ 27'),(126.0,130.2,7,'LỚP HẠ TẦNG 7','ĐƯỜNG SẮT TÂY NGUYÊN',''),(133.3,145.9,8,'HỘI TỤ 7 LỚP HẠ TẦNG','KHU ĐÔNG BUÔN MA THUỘT',''),(146.5,150.3,8,'ĐỊNH HƯỚNG ĐẾN NĂM 2050','ĐÔ THỊ CỬA NGÕ PHÍA ĐÔNG','')]
+SO=[(11.35,12.6,'DÀI GẦN','7','km',None),(12.75,15.2,'TỔNG VỐN HƠN','1.239','tỷ đồng',13.86),(16.5,18.3,'KHAI THÁC','10/2023','',None),(36.7,38.3,'GIAI ĐOẠN','2026–2030','',None),(38.5,40.7,'QL.26 · DỰ KIẾN','4.400','tỷ đồng',39.6),(40.9,43.9,'QL.27 · DỰ KIẾN','2.230','tỷ đồng',41.9),(61.6,62.6,'DÀI GẦN','40','km',61.95),(62.75,64.7,'TỔNG VỐN','1.841','tỷ đồng',63.65),(64.95,67.5,'KHỞI CÔNG','12/2021','',None),(69.4,70.9,'DÀI','117,5','km',69.95),(71.05,73.2,'TỔNG VỐN','21.935','tỷ đồng',72.25),(75.9,77.35,'MỤC TIÊU ĐỒNG BỘ','30/4/2027','',None),(80.2,81.5,'DÀI HƠN','28','km',80.6),(81.65,83.9,'TỔNG MỨC ĐẦU TƯ','1.800','tỷ đồng',82.4),(84.1,86.1,'THỰC HIỆN','2026–2029','',None),(92.6,93.6,'ĐỊNH HƯỚNG ĐẾN','2050','',None),(99.8,101.5,'NĂM 2030','3','triệu khách',None),(101.8,103.6,'NĂM 2050','7','triệu khách',None),(126.1,127.9,'THỰC HIỆN SAU','2030','',None)]
+NGUON='Tuyến đường và phối cảnh minh hoạ'
+CUE=[(3.3, 'whoosh'), (4.5, 'pop'), (5.1, 'pop'), (5.66, 'pop'), (6.16, 'pop'), (6.74, 'pop'), (7.3, 'pop'), (7.9, 'pop'), (9.0, 'whoosh'), (12.6, 'whoosh'), (18.0, 'whoosh'), (21.3, 'whoosh'), (20.8, 'pop'), (22.0, 'thud'), (24.3, 'whoosh'), (27.4, 'whoosh'), (44.3, 'whoosh'), (46.2, 'pop'), (46.9, 'pop'), (47.15, 'pop'), (60.3, 'whoosh'), (68.2, 'whoosh'), (69.4, 'thud'), (73.2, 'whoosh'), (79.5, 'whoosh'), (86.52, 'pop'), (87.37, 'pop'), (87.92, 'pop'), (88.27, 'pop'), (88.77, 'pop'), (89.32, 'pop'), (90.37, 'whoosh'), (96.77, 'whoosh'), (102.77, 'whoosh'), (104.67, 'thud'), (108.27, 'thud'), (109.27, 'whoosh'), (112.77, 'whoosh'), (114.77, 'whoosh'), (118.57, 'whoosh'), (119.07, 'thud'), (121.47, 'whoosh'), (122.37, 'thud'), (124.67, 'whoosh'), (134.07, 'pop'), (135.97, 'pop'), (138.07, 'pop'), (139.47, 'pop'), (141.57, 'pop'), (143.87, 'whoosh'), (145.47, 'thud')]
+CUE=[q for q in CUE if not 4.2<q[0]<8 and not 23<q[0]<27.4]+[(1.6,'whoosh'),(3.1,'whoosh'),(4.5,'pop'),(5.1,'pop'),(5.66,'pop'),(6.2,'pop'),(6.74,'pop'),(7.35,'pop'),(7.9,'pop'),(8.5,'thud'),(25.2,'whoosh'),(32.75,'whoosh'),(36.3,'whoosh'),(93.8,'whoosh'),(130.4,'whoosh'),(133.0,'whoosh'),(150.45,'whoosh')]
+CSS="""<style>.vignette{display:none!important}
+.mix .w{text-shadow:0 0 2px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.9),0 1.5px 2px rgba(0,0,0,.95),0 3px 9px rgba(0,0,0,.6)!important}
+.mix .s{filter:drop-shadow(0 0 1px rgba(0,0,0,.95)) drop-shadow(0 1.5px 1.5px rgba(0,0,0,.95)) drop-shadow(0 3px 6px rgba(0,0,0,.5))!important}</style>"""
+def tam7(n,i):      # 7 tấm kính xếp tầng, tấm thứ n sáng
+    o=''
+    for k in range(7):
+        y=76-k*10.4; on=(k+1==n) or n in(0,8); qua=k+1<n
+        o+=f'<path class="pl" d="M4 {y} L30 {y-13} L56 {y} L30 {y+13} Z" fill="{"#FFBE46" if on else "rgba(255,255,255,.30)" if qua else "rgba(255,255,255,.12)"}" stroke="{"#FFE3A6" if on else "rgba(255,255,255,.75)"}" stroke-width="1.3"/>'
+    return f'<svg width="60" height="92" viewBox="0 0 60 92" style="position:absolute;left:46px;top:136px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))">{o}</svg>'
+BONG='text-shadow:0 0 3px rgba(0,0,0,.75),0 2px 3px rgba(0,0,0,.7),0 4px 18px rgba(0,0,0,.55)'
+def bay(P):
+    V=P.V; rel='../s3d/kd4'; i=P._id('kd'); f1=NF-1
+    h=(CSS+f'<div class="vc" data-mg="flycam" id="{i}" style="left:0;top:0;width:720px;height:1280px;z-index:7;overflow:hidden;background:#0b1016"><img class="s3" data-seq="{rel}/%04d.jpg" data-f="0" src="{rel}/0000.jpg" style="position:absolute;left:0;top:0;width:720px;height:1280px"/>')
+    js=[f"tl.set('#{i}',{{autoAlpha:1}},0);",f"(function(){{var o={{f:0}},el=document.querySelector('#{i} .s3');tl.fromTo(o,{{f:0}},{{f:{f1},duration:{f1/30:.3f},ease:'none',onUpdate:function(){{el.dataset.f=Math.round(o.f)}}}},0);}})();"]
+    h+=f'<div id="{i}g" style="position:absolute;left:0;top:0;width:720px;height:330px;opacity:0;background:linear-gradient(180deg,rgba(8,16,28,.50),rgba(8,16,28,.34) 55%,rgba(8,16,28,0))"></div>'
+    for a,b in((4.1,32.6),(36.5,93.6),(96.6,130.2),(133.2,150.3)): js.append(f"tl.to('#{i}g',{{opacity:1,duration:.5}},{a});tl.to('#{i}g',{{opacity:0,duration:.4}},{b-.3:.2f});")
+    h+=f'<div id="{i}n" style="position:absolute;left:50px;top:952px;width:560px;opacity:0;font-family:VCB6,sans-serif;font-weight:600;font-size:13.5px;color:rgba(255,255,255,.8);text-shadow:0 1px 3px rgba(0,0,0,.8)">{NGUON}</div>'
+    for a,b in((4.1,32.6),(36.5,93.6),(96.6,130.2),(133.2,150.3)): js.append(f"tl.to('#{i}n',{{opacity:1,duration:.4}},{a});tl.to('#{i}n',{{opacity:0,duration:.3}},{b-.3:.2f});")
+    for m,(a,b,n,nho,to,phu) in enumerate(TD):
+        k=f'{i}t{m}'; fs=min(46,int(462/max(1,len(to)*.70))); dai=fs<27; fs=33 if dai else fs
+        h+=(f'<div id="{k}" style="position:absolute;left:0;top:0;opacity:0">{tam7(n,k)}<div class="td" style="position:absolute;left:122px;top:144px;width:480px;font-family:BVNT,VCB,sans-serif;font-weight:800;line-height:1.16;{BONG}">'
+            f'<div style="font-size:20px;letter-spacing:.8px;color:#FFD27D">{nho}</div><div style="font-size:{fs}px;color:#fff;margin-top:3px;{"" if dai else "white-space:nowrap"}">{to}</div>'+(f'<div style="font-size:20px;color:rgba(255,255,255,.95);margin-top:4px">{phu}</div>' if phu else '')+'</div></div>')
+        cung=m and TD[m-1][3]==nho and abs(TD[m-1][1]-a)<.3
+        js.append(f"tl.set('#{k}',{{opacity:1}},{a:.2f});tl.fromTo('#{k} .td',{{opacity:0,x:-20}},{{opacity:1,x:0,duration:.5,ease:'expo.out'}},{a:.2f});"+("" if cung else f"tl.fromTo('#{k} .pl',{{y:-34,opacity:0}},{{y:0,opacity:1,duration:.45,stagger:.045,ease:'power3.out'}},{a:.2f});")+f"tl.to('#{k}',{{opacity:0,duration:.14}},{b-.14:.2f});")
+    for m,(a,b,nh,so,dv,xong) in enumerate(SO):
+        k=f'{i}s{m}'; t=next(x for x in TD if x[0]-.1<=a<=x[1]); top=262 if (t[5] or len(t[4])>24) else 244
+        h+=(f'<div id="{k}" style="position:absolute;left:50px;top:{top}px;opacity:0;font-family:BVNT,VCB,sans-serif;font-weight:800;white-space:nowrap;{BONG}"><div style="font-size:20px;letter-spacing:.6px;color:#fff">{nh}</div>'
+            f'<div style="font-size:76px;line-height:1.04;letter-spacing:-2px;color:#FFC94D;font-variant-numeric:tabular-nums"><span class="v">{so}</span>'+(f'<span style="font-size:30px;letter-spacing:0;color:#fff;margin-left:10px">{dv}</span>' if dv else '')+'</div></div>')
+        js.append(f"tl.fromTo('#{k}',{{opacity:0,y:20}},{{opacity:1,y:0,duration:.35,ease:'power3.out'}},{a:.2f});tl.to('#{k}',{{opacity:0,y:-10,duration:.16}},{b-.16:.2f});")
+        if xong:
+            le=len(so.split(',')[1]) if ',' in so else 0; z=int(re.sub(r'\D','',so)); rx=r"replace(/\B(?=(\d{3})+(?!\d))/g,'.')"; noi=f"s.slice(0,-{le}).{rx}+','+s.slice(-{le})" if le else f"s.{rx}"
+            js.append(f"(function(){{var o={{v:0}},el=document.querySelector('#{k} .v');tl.fromTo(o,{{v:0}},{{v:{z},duration:{max(.3,xong-a):.2f},ease:'power2.out',onUpdate:function(){{var s=String(Math.round(o.v)).padStart({le+1},'0');el.textContent={noi}}}}},{a:.2f});}})();")
+    V.full((h+'</div>',js,sorted(CUE))); V.L_full(0,T_,'SAT'); (0,T_) in V.PIPS and V.PIPS.remove((0,T_)); P.NEN_XA.append((0,os.path.join(P.DA_,'s3d','kd4')))
