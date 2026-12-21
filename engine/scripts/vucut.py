@@ -203,7 +203,7 @@ def cmd_cut(a):
     print(f'\n✅ Sẵn sàng viết SHOTBOOK. Mốc từng từ: {base_w} (giây của {base_v}).')
     print(f'   Mối nối cần phủ (giây {os.path.basename(os.path.dirname(base_v)) or "gốc"}): {cuts}')
     print('   Đầu build.py:')
-    print(f"     import sys; sys.path.insert(0, r'{SCR}')\n     import vc_build as V, cine as C, vc as P, mg_real as R   (dựng qua vc.py build)")
+    print(f"     import sys; sys.path.insert(0, r'{SCR}')\n     import vc_build as V, cine as C, vc as P   (dựng qua vc.py build)")
     print(f"     V.init(T={T}" + (f", tighten=r'{mp}'" if mp else '') + f", face=({face[0]}, {face[1]}), head=r'{ft}', kind='phantich')   # kind: 'tin' | 'phantich' | 'nhandinh' · head = đỉnh đầu (SPLIT tự né)")
     print(f"   Bước tiếp: vucut.py beats {a.da}  → BẢNG NHỊP cho SHOTBOOK")
     print(f"     ... V.audio(impacts=[...], muffle=[(a,b)], duck=[t])")

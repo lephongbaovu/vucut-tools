@@ -1,11 +1,11 @@
-"""flycam.py — PHIM QUY HOẠCH MỘT CÚ MÁY (18/12/2026), gọi qua vc.py: P.flycam(a, b, chặng, mat=[…], …)
-Cả phim là MỘT đường bay: toàn xã → tuyến → khu trung tâm → … trên vệ tinh + địa hình thật, nhà mọc lên khi bay tới gần.
-mat=[(x, y), …] = đoạn cắt sang MẶT anh: máy bay ĐỨNG LẠI, cắt về bay tiếp đúng khung đó (giây trong mọi tham số vẫn là giây video).
+"""flycam.py — PHIM MỘT CÚ MÁY (anh Vũ, 21/12/2026: hồn của cách dựng), gọi qua vc.py: P.flycam(a, b, chặng, noi=[…], …)
+Cả phim là MỘT đường bay không dừng trên vệ tinh + địa hình thật (trời, mây, bóng mây, nắng ấm), nhà mọc lên khi bay tới gần.
+noi=[(x, y), …] = anh Vũ (tách nền) nổi lên trên phim đang bay — máy vẫn bay, không cắt.
 chặng = [(đích, giây tới nơi, {tuỳ chọn})], đích = 'xã' | 'Đắk Lắk' | (lon, lat) kèm {'km': nửa bề ngang nhìn thấy} | P.tuyen(…) | [ring] | NHÃN trong dothi
-  tuỳ chọn: ten= nho= sub= (tiêu đề) · km= · huong= (độ) · nghieng= (độ, 90 = nhìn thẳng xuống) · bay= (giây bay tới)
+  tuỳ chọn: ten= (nhãn nơi) · km= · huong= (độ) · nghieng= (độ, 90 = nhìn thẳng xuống) · bay= (giây bay tới)
 routes=[(NHÃN, tuyến, t, {'du': True})] · phanvung=[(NHÃN, 'xã'|[ring], 'do'|'vang'|'xanh'|'lam', t)] · pins=[(NHÃN, điểm, t)]
-dothi=[(NHÃN, (lon, lat)|[ring], bán kính km, t, {'goc': độ})] khu công trình minh hoạ (≤ 3) · so=(số, đơn vị, t, nhãn, so sánh)
-Máy dựng: flycam.c (tự biên dịch). ~1 s/khung → 1 s phim ≈ 30–45 s dựng; khung lưu ở $DA/s3d/fly…, dựng dở thì chạy lại sẽ làm tiếp."""
+dothi=[(NHÃN, (lon, lat)|[ring], bán kính km, t, {'goc': độ})] khu công trình minh hoạ (≤ 3). Tiêu đề, số: P.hud.
+Máy dựng: flycam.c (tự biên dịch). Khung lưu ở $DA/s3d/fly…, dựng dở thì chạy lại sẽ làm tiếp."""
 import sys, os, math, json, hashlib, subprocess, random
 import numpy as np, cv2
 MAU = {'do': (242, 80, 46), 'vang': (245, 168, 28), 'xanh': (47, 180, 90), 'lam': (58, 141, 224)}
@@ -21,6 +21,11 @@ def _may():   # biên dịch 1 lần cho mỗi bản mã + mỗi máy
     s = open(os.path.join(HERE, 'flycam.c'), 'rb').read(); f = os.path.join(P().HOME, 'flycam_' + hashlib.md5(s + os.uname().nodename.encode()).hexdigest()[:8])
     if not os.path.exists(f): subprocess.run(['gcc', '-O3', '-march=native', '-ffast-math', '-w', '-o', f, os.path.join(HERE, 'flycam.c'), '-lm', '-lpthread'], check=True)
     return f
+
+def _may_troi(jd):   # trường mây 1024² (bóng mây trôi trên đất + mây trời) cho máy dựng
+    g = np.random.default_rng(7); f = np.abs(np.fft.fftfreq(1024) * 1024)[:, None] ** 2 + np.abs(np.fft.fftfreq(1024) * 1024)[None] ** 2
+    m = np.real(np.fft.ifft2(np.fft.fft2(g.normal(0, 1, (1024, 1024))) * np.where(f > 0, 1 / np.maximum(f, 1) ** .85, 0) * (f < 4000)))
+    (np.argsort(np.argsort(m.ravel())).reshape(m.shape) / m.size * 255).astype(np.uint8).tofile(os.path.join(jd, 'may.bin'))
 
 # ---------- khu công trình minh hoạ: lưới phố, quảng trường, công viên, nhà cao dần vào tâm, cây ----------
 def _khu(poly, R, goc, hat):
@@ -145,9 +150,9 @@ class Phim:
         for n, q in enumerate(s.V): q['m'].tofile(os.path.join(jd, f'v{n}.bin')); hh, ww = q['m'].shape; c = [(x / 255) ** 2.2 for x in q['mau']]; zd.append(' '.join(f'{x:.5g}' for x in (*q['b'], ww, hh, int(q['ngoai']), *c, *q['c'], q['R'])))
         kd = []
         for n, k in enumerate(khu):
-            c, r, hb, ao = _khu(k['poly'], k['R'], k['goc'], k['hat']); [x.tofile(os.path.join(jd, f'k{n}{t}.bin')) for x, t in ((c, 'c'), (r, 'r'), (hb, 'h'), (ao, 'a'))]
+            c, r, hb, ao = _khu(k['poly'], k['R'], k['goc'], k['hat']); [x.tofile(os.path.join(jd, f'k{n}{t}.bin')) for x, t in ((c, 'c'), (r, 'r'), (hb, 'h'), (ao, 'a'), (np.zeros(hb.shape[:2], np.uint8), 'm'))]
             g = np.linspace(-1, 1, 256); X, Y = np.meshgrid(k['tam'][0] + g * k['R'], k['tam'][1] - g * k['R']); z = cv2.GaussianBlur(s.cao(X, Y).astype(np.float32), (0, 0), 26); z.tofile(os.path.join(jd, f'k{n}z.bin')); kd.append(f"{k['tam'][0]:.2f} {k['tam'][1]:.2f} {k['R']:.2f} 3072 256")
-        s.FS = 9 + 2 * len(s.V) + 9 * len(khu); s.N = int(math.ceil(s.dur * 30)) + 1
+        _may_troi(jd); s.FS = 9 + 2 * len(s.V) + 9 * len(khu) + 1; s.N = int(math.ceil(s.dur * 30)) + 1
         tx.write(f'{FOC} {len(s.L)} {len(s.V)} {len(khu)} {s.N} {s.FS}\n' + '\n'.join(dong + zd + kd) + '\n'); tx.close()
     def cao(s, x, y):   # cao độ (mét, chưa nhân) — cùng cách pha lớp với flycam.c
         x, y = np.asarray(x, float), np.asarray(y, float); w = np.ones_like(x); h = np.zeros_like(x)
@@ -212,12 +217,12 @@ class Phim:
     def ghi_cam(s, jd, khu):
         o = np.zeros((s.N, s.FS), np.float32)
         for i in range(s.N):
-            t = i / 30; c, ex, d = s.cam(t); r = [*c[0], *c[1], SH, ex, 0.]
+            t = i / 30; c, ex, d = s.cam(t); r = [*c[0], *c[1], SH, ex, t * .012]
             for q in s.V:
                 if q['ngoai']: r += [1.1, float(SS((t - q['t']) / .9)) * float(SS((d / q['R'] - .10) / .55))]
                 else: r += [float(E3((t - q['t']) / 1.5)) * 1.08, float(cl((t - q['t']) / .3))]
             for k in khu: u = t - k['t']; r += [float(SS((u + .5) / .7))] + [max(0., nay(u - .12 * g, .8)) for g in range(7)] + [max(0., nay(u - .25, .9))]
-            o[i] = r
+            o[i] = r + [.8 * float(SS((d - 2500) / 9000))]
         o.tofile(os.path.join(jd, 'cam.bin'))
     # ---- lớp nét vẽ: ranh vàng kim có vệt sáng chạy, tuyến, biển số, ghim, nhãn
     def chuan_bi_net(s, khu):
@@ -298,15 +303,10 @@ def _doc(C0, a, tau, dothi):   # chặng người dùng → cấu trúc
         c['lap'] = bool(c.get('khoa')) and any(x.get('khoa') == c['khoa'] for x in C); c['ten0'] = c.get('ten', ''); c['ten'] = '' if c['lap'] and 'ten' not in kw else c.get('ten', ''); C.append(c)
     return C
 
-def flycam(a, b, chang, mat=(), routes=(), phanvung=(), pins=(), dothi=(), so=None, nguon='', tieude=True, mau=2, thu=None):
-    """thu=[giây, …] → chỉ dựng các giây đó (soát góc máy trong ~1 phút), ghép lưới qc/flycam.jpg rồi dừng"""
-    v = P(); V = v.V; mat = sorted((max(a, x), min(b, y)) for x, y in mat if y > a and x < b); tau = lambda t: (t - a) - sum(max(0., min(t, y) - x) for x, y in mat if t > x); doan = []; p = a
-    for x, y in mat + [(b, b)]:
-        if x - p > .05: doan.append((p, x))
-        p = y
-    if not doan: sys.exit('✖ P.flycam: mat= phủ kín cả cú bay')
-    for x, y in doan:
-        if y - x < 1.6: print(f'  ⚠ P.flycam: đoạn bay {x:.1f}–{y:.1f} s chỉ {y - x:.1f} s → người xem chưa kịp nhìn, gộp bớt nhịp mặt')
+def flycam(a, b, chang, noi=(), routes=(), phanvung=(), pins=(), dothi=(), nguon=None, mau=2, thu=None):
+    """MỘT CÚ MÁY KHÔNG DỪNG a → b. noi=[(x, y)] = anh Vũ nổi lên trên phim đang bay (P.noi), máy vẫn bay, không cắt.
+    thu=[giây, …] → chỉ dựng các giây đó, ghép lưới qc/flycam.jpg rồi dừng. nguon=None → 'Tuyến đường và phối cảnh minh hoạ' khi có phần tự vẽ."""
+    v = P(); V = v.V; tau = lambda t: t - a
     D = v._dtinh(); ring = lambda o: [r for r in D[v._pick(D, o)]['r'] if len(r) > 8] if isinstance(o, str) else [list(o)]; C = _doc(chang, a, tau, dothi); dur = tau(b)
     if len(dothi) > 3: sys.exit('✖ P.flycam: tối đa 3 khu công trình trong 1 cú bay')
     RT = [(lb, v._road(o), tau(t), {'du': bool(k and k[0].get('du')), 'tai': v._pt(o['lab_at']) if isinstance(o, dict) and o.get('lab_at') else None}) for lb, o, t, *k in routes]; mh = bool(dothi) or any(not isinstance(q[1], str) for q in phanvung) or any(r[3]['du'] for r in RT)
@@ -341,28 +341,14 @@ def flycam(a, b, chang, mat=(), routes=(), phanvung=(), pins=(), dothi=(), so=No
     di = json.load(open(os.path.join(jd, 'di.json')))
     # ---- ghép vào trang dựng: mỗi đoạn giữa 2 nhịp mặt là 1 cảnh, khung nối tiếp nhau
     import cine; sf = os.path.join(v.DA_, 'sfx'); os.makedirs(sf, exist_ok=True); v._sfx_ranh(os.path.join(sf, 'ranh.wav'), 1.0); e = lambda x: str(x).replace('&', '&amp;').replace('<', '&lt;'); rel = os.path.relpath(jd, os.path.join(v.DA_, 'build'))
-    src = 'Google · AWS Terrain' + (' · Bộ NN&MT' if any(c['loai'] in ('xa', 'tinh') for c in C) else '') + (' · OSM' if routes else '') + (' · Ranh vùng, phối cảnh: minh hoạ' if mh else '') + (' · ' + nguon if nguon else '')
-    def that(x):   # giây phim → giây video
-        t = a + x
-        for p, q in mat:
-            if t >= p - 1e-6: t += q - p
-        return t
-    moc = [(n, that(di[n] + (tc - di[n]) * .6) if n else a + .12) for n, tc in ((n, c['t']) for n, c in enumerate(C)) if tieude and C[n].get('ten')]
-    for x, y in doan:
-        i = v._id('fly'); f0, f1 = int(round(tau(x + 1e-6) * 30)), min(N - 1, int(round(tau(y - 1e-6) * 30)))
-        h = (f'<div class="vc" data-mg="flycam" id="{i}" style="left:0;top:0;width:720px;height:1280px;z-index:7;overflow:hidden;background:#0b1016"><img class="s3" data-seq="{rel}/%04d.jpg" data-f="{f0}" src="{rel}/{f0:04d}.jpg" style="position:absolute;left:0;top:0;width:720px;height:1280px"/>'
-             '<div style="position:absolute;left:0;top:700px;width:720px;height:330px;background:linear-gradient(180deg,rgba(4,4,5,0),rgba(4,4,5,.42) 32%,rgba(4,4,5,.42) 70%,rgba(4,4,5,0))"></div>'
-             f'<div style="position:absolute;left:50px;top:974px;font-family:VCB6,sans-serif;font-weight:600;font-size:14px;color:rgba(255,255,255,.6);white-space:nowrap">{e(src)}</div>')
-        js = [f"tl.set('#{i}',{{autoAlpha:0}},0);tl.set('#{i}',{{autoAlpha:1}},{x});tl.set('#{i}',{{autoAlpha:0}},{y});", f"(function(){{var o={{f:{f0}}},el=document.querySelector('#{i} .s3');tl.fromTo(o,{{f:{f0}}},{{f:{f1},duration:{max(.03, (f1 - f0) / 30):.3f},ease:'none',onUpdate:function(){{el.dataset.f=Math.round(o.f)}}}},{x});}})();"]
-        for m, (n, t0) in enumerate(moc):
-            t1 = moc[m + 1][1] if m + 1 < len(moc) else b; p, q = max(t0, x), min(t1, y)
-            if q - p < .5: continue
-            c = C[n]; k = f'{i}t{n}'; sub = c.get('sub', '') or ('Phối cảnh minh hoạ' if any(z[0] == c['ten0'] for z in dothi) else ''); h += f'<div id="{k}" style="position:absolute;left:0;top:0;opacity:0">' + v._khoi_td(k, c.get('nho', ''), c['ten'], sub) + '</div>'
-            js.append(f"tl.set('#{k}',{{opacity:1}},{p:.2f});" + (v._khoi_td_js(k, p, q) if t0 >= x - .05 else '') + (f"tl.to('#{k}',{{opacity:0,duration:.25}},{q - .25:.2f});" if q < y else ''))
-        if so and x <= so[2] < y: h_, j_ = v._so_ranh(i, so, y); h += h_; js += j_; v._sfx_count(os.path.join(sf, 'countup.wav')); cine.sfx(so[2], 'countup')
-        co = lambda t: x <= t < y; cue = [(x, 'whoosh')] if x == a else []; cue += [(that(d) + .2, 'whoosh') for d in di[1:] if co(that(d))] + [(q[3], 'thud') for q in dothi if co(q[3])] + [(q[2], 'pop') for q in pins if co(q[2])]
-        for c in C:
-            if c.get('R') and not c['lap'] and co(that(c['t_ve'])): cine.sfx(that(c['t_ve']), 'ranh')
-        V.full((h + '</div>', js, cue)); V.L_full(x, y, 'SAT'); (x, y) in V.PIPS and V.PIPS.remove((x, y)); v.NEN_XA.append((x, jd))
-    for x, y in mat: v.mat(x, y, push=True)
+    ve_ = bool(routes or phanvung or dothi or any(c.get('R') for c in C)); src = nguon if nguon is not None else ('Tuyến đường và phối cảnh minh hoạ' if ve_ else '')
+    i = v._id('fly'); f1 = N - 1
+    h = (f'<div class="vc" data-mg="flycam" id="{i}" style="left:0;top:0;width:720px;height:1280px;z-index:7;overflow:hidden;background:#0b1016"><img class="s3" data-seq="{rel}/%04d.jpg" data-f="0" src="{rel}/0000.jpg" style="position:absolute;left:0;top:0;width:720px;height:1280px"/>'
+         + (f'<div style="position:absolute;left:50px;top:952px;font-family:VCB6,sans-serif;font-weight:600;font-size:13.5px;color:rgba(255,255,255,.8);text-shadow:0 1px 3px rgba(0,0,0,.8);white-space:nowrap">{e(src)}</div>' if src else ''))
+    js = [f"tl.set('#{i}',{{autoAlpha:0}},0);tl.set('#{i}',{{autoAlpha:1}},{a});tl.set('#{i}',{{autoAlpha:0}},{b});", f"(function(){{var o={{f:0}},el=document.querySelector('#{i} .s3');tl.fromTo(o,{{f:0}},{{f:{f1},duration:{max(.03, f1 / 30):.3f},ease:'none',onUpdate:function(){{el.dataset.f=Math.round(o.f)}}}},{a});}})();"]
+    co = lambda t: a <= t < b; cue = [(a, 'whoosh')] + [(a + d + .2, 'whoosh') for d in di[1:] if co(a + d)] + [(q[3], 'thud') for q in dothi if co(q[3])] + [(q[2], 'pop') for q in pins if co(q[2])]
+    for c in C:
+        if c.get('R') and not c['lap'] and co(a + c['t_ve']): cine.sfx(a + c['t_ve'], 'ranh')
+    V.full((h + '</div>', js, cue)); V.L_full(a, b, 'SAT'); (a, b) in V.PIPS and V.PIPS.remove((a, b)); v.NEN_XA.append((a, jd))
+    for x, y in noi: v.noi(x, y)
     return key

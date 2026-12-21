@@ -1,1 +1,0 @@
-cd /root/qh; for s in A D G B H I1 I2 I3 I4 C; do for k in 1 2 3; do /root/bl/bin/python phimqh.py $s that 720 8 && break; done; done 2>&1 | grep --line-buffered "KH \|Error" >> /root/qh/het.log; echo XONG >> /root/qh/het.log
