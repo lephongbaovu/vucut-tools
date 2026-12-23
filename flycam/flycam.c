@@ -15,9 +15,9 @@ static inline v3 nz(v3 a){return mu(a,1/sqrtf(dt(a,a)));}
 static inline float cl(float x){return x<0?0:x>1?1:x;}
 static inline float ss(float a,float b,float x){x=cl((x-a)/(b-a));return x*x*(3-2*x);}
 static inline v3 mx(v3 a,v3 b,float t){return V(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,a.z+(b.z-a.z)*t);}
-#define ML 16
+#define ML 20
 #define MZ 20
-#define MK 3
+#define MK 8
 typedef struct{float cx,cy,R;int TN,HN,TL[6];unsigned char*T[6];float*H;}Lop;
 typedef struct{float x0,y0,x1,y1;int w,h,ngoai;float r,g,b,cx,cy,CR;unsigned char*m;}Vung;          // ngoai=1: làm tối phía ngoài
 typedef struct{float cx,cy,R;int N,ZN;unsigned char*c,*r,*mt;float*hb,*kz;unsigned char*ao;float*hm;float g[10],f;}Khu; // c: mặt bằng RGBA · r: mái RGB + nhóm · hb: cao nhà
@@ -25,6 +25,9 @@ static Lop L[ML];static int NL;static Vung Z[MZ];static int NZ;static Khu K[MK];
 static float LUTs[256],HM,foc;static int W,HH,SP,NF,FS;static float*CAM,*cam;static unsigned char*out;static float*dep,*cz;static int cw,ch,phase,row;static pthread_mutex_t mu_=PTHREAD_MUTEX_INITIALIZER;static v3 SUN;
 // khung: 0-2 vị trí · 3-5 điểm nhìn · 6 dịch dọc · 7 nhân cao độ · 8 tối ngoài ranh · 9.. vùng (lan, phủ) · rồi khu (hiện, g1..g8)
 static char DIR_[1024];
+// bản vẽ quy hoạch phủ mặt đất (banve.txt + b0.bin RGBA + bv.bin mỗi khung: phủ, lan, viền)
+#define MB 4
+static int BN=0,BW_[MB],BH_[MB];static float BX0[MB],BY0[MB],BX1[MB],BY1[MB],BCX[MB],BCY[MB],BR[MB],*BVF,bvo[MB],bvl[MB],bvg[MB];static unsigned char*BM[MB];
 static void*rd(const char*f,size_t n){char b[1200];snprintf(b,1200,"%s/%s",DIR_,f);void*p=malloc(n);FILE*q=fopen(b,"rb");if(!q||fread(p,1,n,q)!=n){fprintf(stderr,"loi doc %s\n",b);exit(1);}fclose(q);return p;}
 static inline float bl(const float*a,int n,float u,float v){if(u<0)u=0;if(v<0)v=0;if(u>n-1.01f)u=n-1.01f;if(v>n-1.01f)v=n-1.01f;int i=u,j=v;float p=u-i,q=v-j;const float*b=a+(size_t)j*n+i;return(b[0]*(1-p)+b[1]*p)*(1-q)+(b[n]*(1-p)+b[n+1]*p)*q;}
 static inline float bien(const Lop*l,float x,float y){float m=fmaxf(fabsf(x-l->cx),fabsf(y-l->cy))/l->R;return m>=.995f?0:m<.86f?1:1-ss(.86f,.995f,m);}
@@ -89,6 +92,10 @@ static v3 mau(v3 o,v3 d,float t,float px){float x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.
  float nl=cl(dt(n,SUN)),sh=1;if(gk&&nl>0){v3 p=V(x+n.x*.5f,y+n.y*.5f,z+n.z*.5f+.15f);float s=.4f;float mn=1;for(int k=0;k<70;k++){float g=p.z+SUN.z*s-cao(p.x+SUN.x*s,p.y+SUN.y*s);if(g<-.15f){sh=0;break;}float r_=g/(s*.030f+.05f);if(r_<mn)mn=r_;s+=fmaxf(.5f,g*.4f);if(s>230)break;}if(sh>0)sh=cl(.15f+.85f*mn);}
  {float cm=cam[FS-1];if(cm>.01f&&nl>0&&!sau)sh*=1-.42f*cm*may_(x+SUN.x/SUN.z*1500.f+cam[8]*300,y+SUN.y/SUN.z*1500.f);}
  v3 li=ad(mu(V(1.72f,1.40f,1.0f),nl*sh),mu(V(.22f,.28f,.38f),(.55f+.45f*n.z)*ao)),c=V(a.x*li.x,a.y*li.y,a.z*li.z);if(spec>0)c=ad(c,mu(troi(V(d.x,d.y,-d.z)),spec*.5f));
+ for(int nb=0;nb<BN;nb++){float X0=BX0[nb],Y0=BY0[nb],X1=BX1[nb],Y1=BY1[nb];int bw=BW_[nb],bh=BH_[nb];if(!(bvo[nb]>.002f&&!sau&&x>X0&&x<X1&&y>Y0&&y<Y1))continue;float u=(x-X0)/(X1-X0)*bw-.5f,v=(Y1-y)/(Y1-Y0)*bh-.5f;if(u<0)u=0;if(v<0)v=0;if(u>bw-1.01f)u=bw-1.01f;if(v>bh-1.01f)v=bh-1.01f;int i=u,j=v;float p=u-i,q=v-j;const unsigned char*A=BM[nb]+((size_t)j*bw+i)*4,*B=A+(size_t)bw*4;
+#define BS(o) ((A[o]*(1-p)+A[o+4]*p)*(1-q)+(B[o]*(1-p)+B[o+4]*p)*q)
+  float al=BS(3)/255.f;if(al>.003f){v3 pc=V(powf(BS(0)/255.f,2.2f),powf(BS(1)/255.f,2.2f),powf(BS(2)/255.f,2.2f));float r=sqrtf((x-BCX[nb])*(x-BCX[nb])+(y-BCY[nb])*(y-BCY[nb]))/BR[nb],rv=ss(-.035f,.035f,bvl[nb]-r),fr=expf(-powf((r-bvl[nb])*15,2))*(bvl[nb]<1.12f?1:0)*bvg[nb];
+   v3 pl=mu(pc,(.58f+.62f*nl*sh)*(.78f+.22f*ao)*1.55f);c=mx(c,pl,cl(al*bvo[nb]*rv*.93f));c=ad(c,mu(V(1.25f,.86f,.42f),fr*al*bvo[nb]*.55f));}}
  float od=t*fminf(1.f,1500.f/fmaxf(o.z,1)),hz=1-expf(-od/27000.f),xa=sqrtf((x-L[0].cx)*(x-L[0].cx)+(y-L[0].cy)*(y-L[0].cy));hz=fmaxf(hz,ss(.62f*L[0].R,.95f*L[0].R,xa));
  float sg=cl(dt(nz(V(d.x,d.y,0)),nz(V(SUN.x,SUN.y,0))));c=mx(c,mx(V(.50f,.60f,.72f),V(.92f,.80f,.62f),sg*sg*.8f),hz*.74f);{float q=ss(.42f*L[0].R,.86f*L[0].R,xa);if(q>0)c=mx(c,bautroi(nz(V(d.x,d.y,.004f*sqrtf(d.x*d.x+d.y*d.y)))),q);}c=ad(mu(c,1-.46f*ng),ph);
  {float cm=cam[FS-1],zc=fminf(o.z*.40f,2600.f);if(cm>.01f&&!sau&&o.z>900&&d.z<0){float tc=(zc-o.z)/d.z;if(tc>0&&tc<t){float cx=o.x+d.x*tc,cy=o.y+d.y*tc,D=sqrtf((cam[3]-o.x)*(cam[3]-o.x)+(cam[4]-o.y)*(cam[4]-o.y)+(cam[5]-o.z)*(cam[5]-o.z)),r=sqrtf((x-cam[3])*(x-cam[3])+(y-cam[4])*(y-cam[4]))/D,al=may_(cx+cam[8]*300,cy)*cm*ss(.55f,1.25f,r)*.85f;c=mx(c,mx(V(.86f,.88f,.92f),V(1.15f,1.0f,.84f),sg),al);}}}
@@ -108,6 +115,7 @@ int main(int n,char**v){if(n<4)return 1;snprintf(DIR_,1024,"%s",v[1]);W=atoi(v[2
   snprintf(b,99,"h%d.bin",k);l->H=rd(b,(size_t)l->HN*l->HN*4);for(size_t i=0;i<(size_t)l->HN*l->HN;i++)if(l->H[i]>HM)HM=l->H[i];}
  for(int k=0;k<NZ;k++){Vung*q=Z+k;if(fscanf(f,"%f %f %f %f %d %d %d %f %f %f %f %f %f",&q->x0,&q->y0,&q->x1,&q->y1,&q->w,&q->h,&q->ngoai,&q->r,&q->g,&q->b,&q->cx,&q->cy,&q->CR)!=13)return 4;snprintf(b,99,"v%d.bin",k);q->m=rd(b,(size_t)q->w*q->h);}
  for(int k=0;k<NK;k++){Khu*q=K+k;if(fscanf(f,"%f %f %f %d %d",&q->cx,&q->cy,&q->R,&q->N,&q->ZN)!=5)return 5;size_t m=(size_t)q->N*q->N;snprintf(b,99,"k%dc.bin",k);q->c=rd(b,m*4);snprintf(b,99,"k%dr.bin",k);q->r=rd(b,m*4);snprintf(b,99,"k%dm.bin",k);q->mt=rd(b,m);snprintf(b,99,"k%dh.bin",k);q->hb=rd(b,m*4);snprintf(b,99,"k%da.bin",k);q->ao=rd(b,m);snprintf(b,99,"k%dz.bin",k);q->kz=rd(b,(size_t)q->ZN*q->ZN*4);}
+ {char bb[1200];snprintf(bb,1200,"%s/banve.txt",DIR_);FILE*g=fopen(bb,"r");if(g){while(BN<MB&&fscanf(g,"%f %f %f %f %d %d %f %f %f",BX0+BN,BY0+BN,BX1+BN,BY1+BN,BW_+BN,BH_+BN,BCX+BN,BCY+BN,BR+BN)==9){char nm[32];snprintf(nm,32,"b%d.bin",BN);BM[BN]=rd(nm,(size_t)BW_[BN]*BH_[BN]*4);BN++;}fclose(g);if(BN)BVF=rd("bv.bin",(size_t)NF*BN*12);}}
  for(int k=0;k<NK;k++)taohm(K+k);fclose(f);MAY=rd("may.bin",1024*1024);CAM=rd("cam.bin",(size_t)NF*FS*4);SUN=nz(V(-.66f,-.40f,.60f));cw=(W+7)/8;ch=(HH+7)/8;size_t m=(size_t)W*HH;cz=malloc((size_t)cw*ch*4);dep=malloc(m*4);out=malloc(m*3);int i;
- while(scanf("%d",&i)==1){if(i<0||i>=NF)continue;cam=CAM+(size_t)i*FS;SAU=0;for(int k=0;k<NK;k++){float*q=cam+9+NZ*2+k*9;K[k].f=q[0];K[k].g[0]=1;for(int g=1;g<9;g++)K[k].g[g]=q[g];}chay(0);chay(1);if(fwrite(out,1,m*3,stdout)!=m*3||fwrite(dep,4,m,stdout)!=m)return 6;fflush(stdout);}
+ while(scanf("%d",&i)==1){if(i<0||i>=NF)continue;cam=CAM+(size_t)i*FS;SAU=0;for(int nb=0;nb<BN;nb++){float*q=BVF+((size_t)i*BN+nb)*3;bvo[nb]=q[0];bvl[nb]=q[1];bvg[nb]=q[2];}for(int k=0;k<NK;k++){float*q=cam+9+NZ*2+k*9;K[k].f=q[0];K[k].g[0]=1;for(int g=1;g<9;g++)K[k].g[g]=q[g];}chay(0);chay(1);if(fwrite(out,1,m*3,stdout)!=m*3||fwrite(dep,4,m,stdout)!=m)return 6;fflush(stdout);}
  return 0;}

@@ -10,6 +10,7 @@ Một mạch liền (phim một cú máy chạy suốt) · anh Vũ tách nền n
 |---|---|
 | `vc.py` | Lệnh (`setup · go · cut · build · xem · out · wait · grid · kiemxuat · kiemtra · ranh · duong · keo · amduong`) và công cụ trong `scenes.py`: `P.flycam` `P.noi` `P.hud` `P.hook` `P.cta` `P.sub` `P.skip` `P.tuyen` |
 | `flycam/` | `P.flycam` — phim một cú máy: `flycam.c` (máy dò tia C: vệ tinh + địa hình, trời, mây, bóng mây, nhà mọc lên; tự biên dịch) + `flycam.py` (lớp vệ tinh, đường bay, tuyến, nhãn) |
+| `flycam/bl_*.py`, `flycam/chay_bl.py`, `flycam/pc/` | 3D Blender cho `dothi=` trong cửa sổ `blender={'cua': [(a, b)]}`: `bl_canh.py` dựng `canh.blend` từ `bl/xuat.json` (khối chia ô, chỉ đổi vị trí/độ cao mỗi khung) · `chay_bl.py` dựng trên card máy anh Vũ (`D:\vucut-3d`, `pc/DUNG_BLENDER.bat`, OptiX) hoặc CPU · `bl_doi.py` EXR → PNG ghép dưới nhãn |
 | `amduong.py` | Âm tuyến đường nương theo giọng (`vc.py amduong`) |
 | `phim/` | Mẫu bản cao cấp Khu Đông BMT (máy dò tia + đô thị chi tiết + Blender + người nướng vào khung) — xem `phim/README.md` |
 | `engine/scripts/` | Bộ máy: phiên âm, cắt, âm thanh, lắp trang (`vc_build.py`), chụp khung (`preview.mjs`) |
@@ -38,3 +39,4 @@ python3 -X utf8 ~/.vucut/tools/vc.py kiemtra ~/vucut/X  # + dựng lại dự á
 - **18/12/2026** — `P.flycam`: cả phim là một đường bay liền.
 - **21/12/2026** — Mẫu phim cao cấp Khu Đông BMT (`phim/`).
 - **21/12/2026 (2)** — DỌN KHO theo hồn mới: bỏ mọi kiểu dựng cũ (P.sat, P.bay, P.quyhoach, P.tacdong, P.mo_biendong, P.hinh + bộ hình R., P.mat, chuyển cảnh, khung người nói, nền đỏ, bản đồ three.js, phim Buôn Đôn). Thêm `P.noi` (người tách nền nổi trên phim, `mo=` cho mở đầu), `P.hud` (tiến trình + 1 số mỗi lúc); `P.flycam` không dừng máy (`noi=` thay `mat=`), máy dò tia bản Khu Đông (trời, mây, bóng mây), ghi chú 1 dòng; phụ đề không nền đen; bỏ cảnh báo tỷ lệ mặt / đa dạng hình.
+- **23/12/2026** — Phim quy hoạch Phường Tân Lập (mẫu `flycam/vidu_scenes_tanlap.py`): mở đầu QHC toàn đô thị → mờ dần → bản vẽ phường (`banve=` nhiều bản vẽ có cửa sổ `lan`); tuyến sáng nhiều màu có cửa sổ hiện/tắt `lan`, nhãn 4,8 s đầu, `het`; tự có tiếng "vút + lấp lánh" khi mỗi tuyến hiện (cách ≥ 0,9 s); khu tuỳ biến `nhaga · chc · kho · gahang · gakhach · cuango2`; 3D Blender dựng trên card máy anh Vũ (OptiX), ghép khớp góc máy; bộ đệm khung thô theo từng khung (đổi góc máy chỉ dựng lại khung đổi).
