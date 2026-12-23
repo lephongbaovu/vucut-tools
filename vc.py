@@ -1,4 +1,4 @@
-"""vc.py · vucut: setup | go VIDEO DA [thu] | cut DA ["sai=>đúng"…] [--keep a-b] [--drop a-b] | build DA | xem DA giây… | out DA | wait DA | grid DA [video] [giây…] | kiemxuat DA | kiemtra [DA] | ranh [tên…] | duong DA "QL.14" "xã" | amduong DA
+"""vc.py · vucut: setup | go VIDEO DA [thu] | cut DA ["sai=>đúng"…] [--keep a-b] [--drop a-b] | build DA | xem DA giây… | out DA | wait DA | grid DA [video] [giây…] | kiemxuat DA | kiemtra [DA] | ranh [tên…] | duong DA "QL.14" "xã" | amduong DA | pcnhan KETQUA GOI
 Trong build.py (tự sinh): import vc as P → P.flycam / P.noi / P.hud / P.hook / P.cta / P.sub / P.skip / P.tuyen (hồn của cách dựng 21/12/2026)"""
 import base64, glob, json, os, re, shutil, subprocess, sys, tarfile, tempfile, time
 HOME = os.path.expanduser('~/.vucut'); T_DIR = os.path.join(HOME, 'tools'); FONT = os.path.join(T_DIR, 'vsub_font.css')
@@ -195,6 +195,9 @@ phồ lâu vũ	Follow Vũ
 hạ tần	hạ tầng
 cao tốt	cao tốc
 giải phóng mặt bằn	giải phóng mặt bằng
+tăng lập	Tân Lập
+eco cup	Ea Cuôr Kăp
+trục bỏ cây giáp	trục Võ Nguyên Giáp
 """
 def _sua(DA):
     os.makedirs(DA, exist_ok=True); f = os.path.join(DA, 'sua_chinh_ta.tsv')
@@ -408,6 +411,14 @@ def out(DA, scale=None):   # scale=0.75 → bản nháp 540p (vc.py nhap DA)
     time.sleep(3); wait(DA)
 
 def nhap(DA): out(DA, 0.75)   # bản nháp 540p: âm + render nhẹ (~9 phút)
+def pcnhan(kq, pcd):   # nhận khung thô dựng trên máy anh Vũ (flycam.exe) vào bộ đệm s3d/raw* rồi build lại là chỉ ghép
+    import shutil; kq, pcd = os.path.expanduser(kq), os.path.expanduser(pcd); J = json.load(open(os.path.join(pcd, 'khoa.json'))); rw = J['raw']; n = thieu = 0
+    for i, k in J['khoa'].items():
+        i = int(i); fa, fd = os.path.join(kq, f'{i:04d}.jpg'), os.path.join(kq, f'{i:04d}d.png')
+        if not (os.path.exists(fa) and os.path.exists(fd) and os.path.getsize(fd) > 1000): thieu += 1; continue
+        shutil.copy2(fa, os.path.join(rw, f'{i:04d}.jpg')); shutil.copy2(fd, os.path.join(rw, f'{i:04d}d.png')); open(os.path.join(rw, f'{i:04d}.k'), 'w').write(k); n += 1
+    print(f'✓ nhận {n} khung thô vào {rw}' + (f' · ⚠ còn thiếu {thieu} khung (chạy lại DUNG_NEN.bat, nó tự làm tiếp)' if thieu else ' · đủ → build lại'))
+
 def wait(DA):
     DA = os.path.abspath(os.path.expanduser(DA)); log = os.path.join(DA, 'render.log'); t0 = time.time()
     while time.time() - t0 < 540:
@@ -951,4 +962,4 @@ def amduong(DA, video='', ra=''):   # vc.py amduong DA [video] [ra.mp4] — âm 
 
 if __name__ == '__main__':
     c, *a = sys.argv[1:]
-    {'setup': setup, 'go': go, 'cut': cut, 'build': build, 'out': out, 'wait': wait, 'grid': grid, 'ranh': ranh_tra, 'xem': xem, 'kiemtra': kiemtra, 'keo': keo, 'kiemxuat': kiemxuat, 'amduong': amduong, 'nhap': nhap, 'duong': duong}[c](*a)
+    {'setup': setup, 'go': go, 'cut': cut, 'build': build, 'out': out, 'wait': wait, 'grid': grid, 'ranh': ranh_tra, 'xem': xem, 'kiemtra': kiemtra, 'keo': keo, 'kiemxuat': kiemxuat, 'amduong': amduong, 'nhap': nhap, 'duong': duong, 'pcnhan': pcnhan}[c](*a)

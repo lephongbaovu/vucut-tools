@@ -671,6 +671,21 @@ def flycam(a, b, chang, noi=(), routes=(), phanvung=(), pins=(), dothi=(), nguon
             fk = os.path.join(rw, f'{i:04d}.k')
             return os.path.exists(os.path.join(rw, f'{i:04d}d.png')) and os.path.exists(fk) and open(fk).read() == khoa(i)
         thieu = [i for i in ks if not co_san(i)]; THI = set(thieu)
+        if os.environ.get('VUCUT_PC_EP'): thieu = sorted(set(thieu) | {int(x) for x in os.environ['VUCUT_PC_EP'].split(',')}); THI = set(thieu)
+        pcd = os.environ.get('VUCUT_PC')   # dựng khung thô trên máy anh Vũ: đóng gói đầu vào → flycam.exe (pc/DUNG_NEN.bat) → vc.py pcnhan
+        if pcd and thieu:
+            import shutil, zipfile; shutil.rmtree(pcd, ignore_errors=True); os.makedirs(pcd); fs = sorted((f for f in os.listdir(jd) if not f.lower().endswith(('.jpg', '.png')) and os.path.isfile(os.path.join(jd, f))), key=lambda f: -os.path.getsize(os.path.join(jd, f))); nh = []
+            for f in fs:   # gom file đầu vào thành các gói ≤ 380 MB (giới hạn chuyển file sang máy anh)
+                q = next((g for g in nh if g[0] + os.path.getsize(os.path.join(jd, f)) <= 380e6), None)
+                if q is None: q = [0, []]; nh.append(q)
+                q[0] += os.path.getsize(os.path.join(jd, f)); q[1].append(f)
+            for n_, (_, g) in enumerate(nh):
+                with zipfile.ZipFile(os.path.join(pcd, f'in_{n_}.zip'), 'w', zipfile.ZIP_DEFLATED, compresslevel=1) as z:
+                    for f in g: z.write(os.path.join(jd, f), f)
+            open(os.path.join(pcd, 'khung.txt'), 'w').write('\n'.join(map(str, thieu)) + '\n')
+            json.dump({'raw': rw, 'W': W, 'mau': mau, 'khoa': {str(i): khoa(i) for i in thieu}}, open(os.path.join(pcd, 'khoa.json'), 'w'))
+            mb = sum(os.path.getsize(os.path.join(pcd, f)) for f in os.listdir(pcd)) / 1e6
+            sys.exit(f'⏸ P.flycam: {len(thieu)} khung thô cần dựng → đã đóng gói {pcd} ({mb:.0f} MB). Gửi sang máy anh, chạy pc/DUNG_NEN.bat, lấy kết quả về rồi: vc.py pcnhan <thư mục kết quả> {pcd} → build lại')
         e = subprocess.Popen([_may(), jd, str(W), str(mau)], stdin=subprocess.PIPE, stdout=subprocess.PIPE); threading.Thread(target=lambda: (e.stdin.write('\n'.join(map(str, thieu)).encode()), e.stdin.close()), daemon=True).start()
         LD = math.log(1e6)
         for i in ks:

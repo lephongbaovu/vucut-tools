@@ -6,6 +6,9 @@
 #include <math.h>
 #include <string.h>
 #include <pthread.h>
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#include "ext/stb_image_write.h"
+#include "ext/lodepng.c"
 typedef struct{float x,y,z;}v3;
 static inline v3 V(float x,float y,float z){v3 a={x,y,z};return a;}
 static inline v3 ad(v3 a,v3 b){return V(a.x+b.x,a.y+b.y,a.z+b.z);}
@@ -28,6 +31,13 @@ static char DIR_[1024];
 // bản vẽ quy hoạch phủ mặt đất (banve.txt + b0.bin RGBA + bv.bin mỗi khung: phủ, lan, viền)
 #define MB 4
 static int BN=0,BW_[MB],BH_[MB];static float BX0[MB],BY0[MB],BX1[MB],BY1[MB],BCX[MB],BCY[MB],BR[MB],*BVF,bvo[MB],bvl[MB],bvg[MB];static unsigned char*BM[MB];
+static char*RA_=0;
+typedef struct{int i,w,h;unsigned char*rgb;float*dep;}Job;static pthread_mutex_t JM=PTHREAD_MUTEX_INITIALIZER;static pthread_cond_t JC=PTHREAD_COND_INITIALIZER;static int JN=0;
+static void*ghi_job(void*a){Job*j=a;size_t m=(size_t)j->w*j->h;char fa[1300],fd[1300],ft[1310];snprintf(fa,1300,"%s/%04d.jpg",RA_,j->i);snprintf(fd,1300,"%s/%04dd.png",RA_,j->i);snprintf(ft,1310,"%s.tmp",fd);
+ stbi_write_jpg(fa,j->w,j->h,3,j->rgb,96);unsigned char*d16=malloc(m*2);float LD=logf(1e6f);for(size_t k=0;k<m;k++){float v=logf(j->dep[k]>1?j->dep[k]:1)/LD*65535.f;unsigned u=v<0?0:v>65535?65535:(unsigned)v;d16[2*k]=u>>8;d16[2*k+1]=u&255;}
+ LodePNGState st;lodepng_state_init(&st);st.info_raw.colortype=LCT_GREY;st.info_raw.bitdepth=16;st.info_png.color.colortype=LCT_GREY;st.info_png.color.bitdepth=16;st.encoder.auto_convert=0;st.encoder.filter_strategy=LFS_ZERO;st.encoder.zlibsettings.windowsize=2048;st.encoder.zlibsettings.lazymatching=0;
+ unsigned char*png=0;size_t ps=0;lodepng_encode(&png,&ps,d16,j->w,j->h,&st);lodepng_state_cleanup(&st);if(png){lodepng_save_file(png,ps,ft);free(png);}remove(fd);rename(ft,fd);
+ printf("KHUNG %d\n",j->i);fflush(stdout);free(d16);free(j->rgb);free(j->dep);free(j);pthread_mutex_lock(&JM);JN--;pthread_cond_broadcast(&JC);pthread_mutex_unlock(&JM);return 0;}
 static void*rd(const char*f,size_t n){char b[1200];snprintf(b,1200,"%s/%s",DIR_,f);void*p=malloc(n);FILE*q=fopen(b,"rb");if(!q||fread(p,1,n,q)!=n){fprintf(stderr,"loi doc %s\n",b);exit(1);}fclose(q);return p;}
 static inline float bl(const float*a,int n,float u,float v){if(u<0)u=0;if(v<0)v=0;if(u>n-1.01f)u=n-1.01f;if(v>n-1.01f)v=n-1.01f;int i=u,j=v;float p=u-i,q=v-j;const float*b=a+(size_t)j*n+i;return(b[0]*(1-p)+b[1]*p)*(1-q)+(b[n]*(1-p)+b[n+1]*p)*q;}
 static inline float bien(const Lop*l,float x,float y){float m=fmaxf(fabsf(x-l->cx),fabsf(y-l->cy))/l->R;return m>=.995f?0:m<.86f?1:1-ss(.86f,.995f,m);}
@@ -108,8 +118,8 @@ static void*tho(void*_){(void)_;v3 o=V(cam[0],cam[1],cam[2]),f=nz(V(cam[3]-o.x,c
    for(int k=0;k<SP;k++){float jx=(k+.5f)/SP,jy=SP==1?.5f:SP==2?(k?.25f:.75f):(float[]){.375f,.875f,.125f,.625f}[k&3];v3 d=nz(ad(f,ad(mu(r,(x+jx-W*.5f)/foc),mu(u,(HH*.5f-(y+jy))/foc+sd))));int h;float t=di(o,d,m,TM,px,&h);v3 q=h?mau(o,d,t,px):bautroi(d);R+=tone(q.x);G+=tone(q.y);Bb+=tone(q.z);D+=h?t*dt(d,f):1e9f;}
    size_t i=(size_t)y*W+x;out[i*3]=R/SP+.5f;out[i*3+1]=G/SP+.5f;out[i*3+2]=Bb/SP+.5f;dep[i]=D/SP;}}}
  return 0;}
-static void chay(int p){phase=p;row=0;pthread_t t[16];int n=2;char*e=getenv("FC_LUONG");if(e)n=atoi(e);if(n>16)n=16;for(int i=0;i<n;i++)pthread_create(t+i,0,tho,0);for(int i=0;i<n;i++)pthread_join(t[i],0);}
-int main(int n,char**v){if(n<4)return 1;snprintf(DIR_,1024,"%s",v[1]);W=atoi(v[2]);HH=W*16/9;SP=atoi(v[3]);char b[1200];snprintf(b,1200,"%s/canh.txt",DIR_);FILE*f=fopen(b,"r");if(!f)return 1;float FOC;
+static void chay(int p){phase=p;row=0;pthread_t t[64];int n=2;char*e=getenv("FC_LUONG");if(e)n=atoi(e);if(n>64)n=64;for(int i=0;i<n;i++)pthread_create(t+i,0,tho,0);for(int i=0;i<n;i++)pthread_join(t[i],0);}
+int main(int n,char**v){if(n<4)return 1;RA_=getenv("FC_RA");snprintf(DIR_,1024,"%s",v[1]);W=atoi(v[2]);HH=W*16/9;SP=atoi(v[3]);char b[1200];snprintf(b,1200,"%s/canh.txt",DIR_);FILE*f=fopen(b,"r");if(!f)return 1;float FOC;
  if(fscanf(f,"%f %d %d %d %d %d",&FOC,&NL,&NZ,&NK,&NF,&FS)!=6||NL>ML||NZ>MZ||NK>MK)return 2;foc=FOC*W;for(int i=0;i<256;i++)LUTs[i]=powf(i/255.f,2.2f);
  for(int k=0;k<NL;k++){Lop*l=L+k;if(fscanf(f,"%f %f %f %d %d",&l->cx,&l->cy,&l->R,&l->TN,&l->HN)!=5)return 3;snprintf(b,99,"t%d.bin",k);l->T[0]=rd(b,(size_t)l->TN*l->TN*3);l->TL[0]=l->TN;for(int q=1;q<6;q++){int M=l->TL[q-1],m=M/2;l->TL[q]=m;l->T[q]=malloc((size_t)m*m*3);for(int y=0;y<m;y++)for(int x=0;x<m;x++)for(int o=0;o<3;o++){unsigned char*p=l->T[q-1]+((size_t)y*2*M+x*2)*3+o;l->T[q][((size_t)y*m+x)*3+o]=(p[0]+p[3]+p[M*3]+p[M*3+3]+2)/4;}}
   snprintf(b,99,"h%d.bin",k);l->H=rd(b,(size_t)l->HN*l->HN*4);for(size_t i=0;i<(size_t)l->HN*l->HN;i++)if(l->H[i]>HM)HM=l->H[i];}
@@ -117,5 +127,9 @@ int main(int n,char**v){if(n<4)return 1;snprintf(DIR_,1024,"%s",v[1]);W=atoi(v[2
  for(int k=0;k<NK;k++){Khu*q=K+k;if(fscanf(f,"%f %f %f %d %d",&q->cx,&q->cy,&q->R,&q->N,&q->ZN)!=5)return 5;size_t m=(size_t)q->N*q->N;snprintf(b,99,"k%dc.bin",k);q->c=rd(b,m*4);snprintf(b,99,"k%dr.bin",k);q->r=rd(b,m*4);snprintf(b,99,"k%dm.bin",k);q->mt=rd(b,m);snprintf(b,99,"k%dh.bin",k);q->hb=rd(b,m*4);snprintf(b,99,"k%da.bin",k);q->ao=rd(b,m);snprintf(b,99,"k%dz.bin",k);q->kz=rd(b,(size_t)q->ZN*q->ZN*4);}
  {char bb[1200];snprintf(bb,1200,"%s/banve.txt",DIR_);FILE*g=fopen(bb,"r");if(g){while(BN<MB&&fscanf(g,"%f %f %f %f %d %d %f %f %f",BX0+BN,BY0+BN,BX1+BN,BY1+BN,BW_+BN,BH_+BN,BCX+BN,BCY+BN,BR+BN)==9){char nm[32];snprintf(nm,32,"b%d.bin",BN);BM[BN]=rd(nm,(size_t)BW_[BN]*BH_[BN]*4);BN++;}fclose(g);if(BN)BVF=rd("bv.bin",(size_t)NF*BN*12);}}
  for(int k=0;k<NK;k++)taohm(K+k);fclose(f);MAY=rd("may.bin",1024*1024);CAM=rd("cam.bin",(size_t)NF*FS*4);SUN=nz(V(-.66f,-.40f,.60f));cw=(W+7)/8;ch=(HH+7)/8;size_t m=(size_t)W*HH;cz=malloc((size_t)cw*ch*4);dep=malloc(m*4);out=malloc(m*3);int i;
- while(scanf("%d",&i)==1){if(i<0||i>=NF)continue;cam=CAM+(size_t)i*FS;SAU=0;for(int nb=0;nb<BN;nb++){float*q=BVF+((size_t)i*BN+nb)*3;bvo[nb]=q[0];bvl[nb]=q[1];bvg[nb]=q[2];}for(int k=0;k<NK;k++){float*q=cam+9+NZ*2+k*9;K[k].f=q[0];K[k].g[0]=1;for(int g=1;g<9;g++)K[k].g[g]=q[g];}chay(0);chay(1);if(fwrite(out,1,m*3,stdout)!=m*3||fwrite(dep,4,m,stdout)!=m)return 6;fflush(stdout);}
+ while(scanf("%d",&i)==1){if(i<0||i>=NF)continue;cam=CAM+(size_t)i*FS;SAU=0;for(int nb=0;nb<BN;nb++){float*q=BVF+((size_t)i*BN+nb)*3;bvo[nb]=q[0];bvl[nb]=q[1];bvg[nb]=q[2];}for(int k=0;k<NK;k++){float*q=cam+9+NZ*2+k*9;K[k].f=q[0];K[k].g[0]=1;for(int g=1;g<9;g++)K[k].g[g]=q[g];}if(RA_){char fd0[1300];snprintf(fd0,1300,"%s/%04dd.png",RA_,i);FILE*x=fopen(fd0,"rb");if(x){fclose(x);continue;}
+  chay(0);chay(1);Job*jb=malloc(sizeof(Job));jb->i=i;jb->w=W;jb->h=HH;jb->rgb=malloc(m*3);memcpy(jb->rgb,out,m*3);jb->dep=malloc(m*4);memcpy(jb->dep,dep,m*4);
+  pthread_mutex_lock(&JM);while(JN>=6)pthread_cond_wait(&JC,&JM);JN++;pthread_mutex_unlock(&JM);pthread_t th;pthread_create(&th,0,ghi_job,jb);pthread_detach(th);continue;}
+ chay(0);chay(1);if(fwrite(out,1,m*3,stdout)!=m*3||fwrite(dep,4,m,stdout)!=m)return 6;fflush(stdout);}
+ if(RA_){pthread_mutex_lock(&JM);while(JN>0)pthread_cond_wait(&JC,&JM);pthread_mutex_unlock(&JM);}
  return 0;}
