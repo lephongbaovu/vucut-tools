@@ -77,6 +77,7 @@ def mark(W, args):
             if [x["n"] for x in a] == [x["n"] for x in b] and all(x["n"] for x in a):
                 gap = b[0]["s"] - a[-1]["e"]
                 legit = size == 1 and a[0]["n"] in REDUP_OK and gap < .15
+                if size == 1 and a[0]["n"] in ("van", "vân"): legit = True   # "vân vân" luôn giữ đủ (anh Vũ 24/12/2026)
                 # hết câu rồi mở câu mới bằng cùng cụm ("…tuyến cao tốc. Cao tốc Khánh Hòa…") ≠ nói vấp
                 if re.search(r"[.,?!;:…]$", a[-1]["w"]): legit = True
                 if not legit and gap < 1.2:

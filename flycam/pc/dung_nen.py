@@ -1,7 +1,7 @@
 # Dựng khung thô (máy dò tia flycam) trên máy anh Vũ — chạy bằng python của Blender: DUNG_NEN.bat
 # Đầu vào nen\in (đóng gói bởi VUCUT_PC=… vc.py build), nen\khung.txt, nen\khoa.json → ra nen\kq\*.jpg + *d.png, gom goi_XXXX.zip (300 khung) để Claude lấy về.
 import json, os, subprocess, sys, time, zipfile
-G = os.path.dirname(os.path.abspath(__file__)); N = os.path.join(G, 'nen'); KQ = os.path.join(N, 'kq'); os.makedirs(KQ, exist_ok=True)
+G = os.path.dirname(os.path.abspath(__file__)); _o = os.path.join(G, 'nen_o.txt'); N = os.path.join(G, open(_o).read().strip()) if os.path.exists(_o) else os.path.join(G, 'nen'); KQ = os.path.join(N, 'kq'); os.makedirs(KQ, exist_ok=True)
 import glob, shutil
 zs = sorted(glob.glob(os.path.join(N, 'in_*.zip')))
 if zs:   # gói đầu vào mới → giải nén, xoá kết quả của gói cũ
@@ -29,7 +29,7 @@ t0 = time.time(); n = 0; cho = [i for i in ks if xong(i) and i not in DG]
 if con:
     import threading, queue; q = queue.Queue(); PS = []
     for k in range(NP):
-        p = subprocess.Popen([os.path.join(G, 'flycam.exe'), os.path.join(N, 'in'), str(J['W']), str(J['mau'])], stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env, text=True)
+        p = subprocess.Popen([os.path.join(N, 'flycam.exe') if os.path.exists(os.path.join(N, 'flycam.exe')) else os.path.join(G, 'flycam.exe'), os.path.join(N, 'in'), str(J['W']), str(J['mau'])], stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env, text=True)
         p.stdin.write('\n'.join(map(str, con[k::NP])) + '\n'); p.stdin.close(); PS.append(p)
         threading.Thread(target=lambda p=p: ([q.put(l) for l in p.stdout], q.put(None)), daemon=True).start()
     het = 0
@@ -39,7 +39,7 @@ if con:
         if l.startswith('KHUNG'):
             n += 1; cho.append(int(l.split()[1]))
             if n % 30 == 0: ra('KHUNG', l.split()[1], f'{(time.time() - t0) / n:.2f} s/khung', f'{n}/{len(con)}')
-            if len(cho) >= 300: goi(sorted(cho)); cho = []
+            if len(cho) >= 150: goi(sorted(cho)); cho = []
     ra('MAY DUNG THOAT', [p.wait() for p in PS])
 goi(cho); goi(ks)
 ok = all(xong(i) for i in ks); open(os.path.join(N, 'XONG.txt' if ok else 'DUNG_GIUA.txt'), 'w').write(str(len(ks))); ra('XONG' if ok else 'CON THIEU', f'{time.time() - t0:.0f} s')

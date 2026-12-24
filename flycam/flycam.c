@@ -55,7 +55,7 @@ static v3 tx(const Lop*l,float x,float y,float fp){float u=((x-l->cx)/l->R+1)*.5
 static unsigned char*MAY;
 static float nh(float x,float y){x-=floorf(x);y-=floorf(y);float u=x*1023.999f,v=y*1023.999f;int i=u,j=v;float p=u-i,q=v-j;int a=(i+1)&1023,b=(j+1)&1023;return((MAY[j*1024+i]*(1-p)+MAY[j*1024+a]*p)*(1-q)+(MAY[b*1024+i]*(1-p)+MAY[b*1024+a]*p)*q)/255.f;}
 static float may_(float x,float y){float a=nh(x/31000.f,y/31000.f)*.58f+nh((.8f*x+.6f*y)/11300.f+.3f,(.8f*y-.6f*x)/11300.f+.7f)*.28f+nh((.6f*x-.8f*y)/2900.f,(.6f*y+.8f*x)/2900.f)*.14f;return ss(.54f,.76f,a);}
-static int gankhu(v3 o,v3 d,float t){for(int k=0;k<NK;k++)if(K[k].f>0&&trong(K+k,o.x+d.x*t,o.y+d.y*t,1.02f))return k+1;return 0;}
+static int gankhu(v3 o,v3 d,float t){int r=0;float x=o.x+d.x*t,y=o.y+d.y*t;for(int k=0;k<NK;k++)if(K[k].f>0&&trong(K+k,x,y,1.02f)){int u,v;if(K[k].c[ok(K+k,x,y,&u,&v)*4+3]>127)return k+1;if(!r)r=k+1;}return r;}   // khu chồng khung: lấy khu có mặt bằng tại điểm đó
 static inline float hmx(const Khu*k,float x,float y){int M=k->N/32,u=((x-k->cx)/k->R+1)*.5f*M,v=(1-(y-k->cy)/k->R)*.5f*M;if(u<0||v<0||u>=M||v>=M)return 0;return k->hm[v*M+u];}
 static void taohm(Khu*k){int M=k->N/32;float*a=calloc(M*M,4);k->hm=malloc(M*M*4);for(int y=0;y<k->N;y++)for(int x=0;x<k->N;x++){float h=k->hb[(size_t)y*k->N+x],*q=a+(y/32)*M+x/32;if(h>*q)*q=h;}
  for(int y=0;y<M;y++)for(int x=0;x<M;x++){float m=0;for(int q=-2;q<=2;q++)for(int s=-2;s<=2;s++){int X=x+s,Y=y+q;if(X<0||Y<0||X>=M||Y>=M)continue;if(a[Y*M+X]>m)m=a[Y*M+X];}k->hm[y*M+x]=m;}free(a);}
