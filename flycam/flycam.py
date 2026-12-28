@@ -466,19 +466,20 @@ class Phim:
     def may_quay(s):
         for n, c in enumerate(s.C):
             to = c['rong']; c['ex'] = getattr(s, 'EX', None) or round(float(np.clip(1.1 + .42 * math.log2(max(1, to / 1500)), 1.1, 2.6)), 2); yaw = c.get('huong', [0, 14, -12, 18, -10][n % 5]); pit = c.get('nghieng', 62 if c['loai'] == 'tinh' else 52 if to > 6000 else 40 if to > 1800 else 28)
+            if c.get('d'): c['v'] = np.array([*c['tam'], math.log(c['d']), yaw, pit, c['ex'], c.get('nang', 0.)]); continue   # máy đặt thẳng: khoảng cách d mét, nhìn vào tam, nâng điểm nhìn 'nang' mét (khu nằm thấp xuống trong khung)
             fit = c.get('fit') or ([600, 450, 520, 360] if c['loai'] in ('xa', 'tinh', 'tuyen') else [620, 560, 540, 360]); T = np.array([*c['tam'], 0.]); d = to * 1.8
             q = np.c_[c['q'], s.cao(c['q'][:, 0], c['q'][:, 1]) * c['ex']]
             for _ in range(40):
                 T[2] = s.cao(T[0], T[1]) * c['ex']; cam = s._dat(T, d, yaw, pit); x, y, z = s._chieu(cam, q, 720); a = [x.min(), y.min(), x.max(), y.max()]; k = max((a[2] - a[0]) / fit[0], (a[3] - a[1]) / fit[1])
                 g = math.radians(yaw); dx, dy = ((a[0] + a[2]) / 2 - fit[3]) / (FOC * 720) * d, -((a[1] + a[3]) / 2 - fit[2]) / (FOC * 720) * d / math.sin(math.radians(pit)); T[0] += .7 * (dx * math.cos(g) + dy * math.sin(g)); T[1] += .7 * (-dx * math.sin(g) + dy * math.cos(g)); d *= k ** .8
-            c['v'] = np.array([T[0], T[1], math.log(d), yaw, pit, c['ex']])
+            c['v'] = np.array([T[0], T[1], math.log(d), yaw, pit, c['ex'], 0.])
         s.C[0]['di'] = 0.
         for n in range(1, len(s.C)):
             a, c = s.C[n - 1], s.C[n]; xa = np.hypot(*(a['v'][:2] - c['v'][:2])) / math.exp(max(a['v'][2], c['v'][2])); can = float(np.clip(1.7 + .5 * abs(a['v'][2] - c['v'][2]) / math.log(2) + .9 * xa, 2., 4.8)); lau = c.get('bay') or min(can, c['t'] - (a['t'] if n > 1 else .4) - .3)
             c['di'] = c['t'] - lau
             if lau < can * .55: print(f'  ⚠ P.flycam: bay tới "{c["ten0"] or n + 1}" chỉ có {lau:.1f} s (nên ≥ {can * .7:.1f} s) → lao quá nhanh, giãn mốc giây')
     def _troi(s, n, t):
-        c = s.C[n]; v = c['v'].copy(); u = t - (c['t'] if n else 0); gan = c['rong'] < 4000; v[3] += (2.6 if gan else 1.4) * u; v[2] -= (.020 if gan else .010) * u
+        c = s.C[n]; v = c['v'].copy(); u = t - (c['t'] if n else 0); gan = c['rong'] < 4000; v[3] += c.get('xoay', 2.6 if gan else 1.4) * u; v[2] -= c.get('tien', .020 if gan else .010) * u
         if not n: v[2] += .24 * (1 - SS(.5 + min(t, 2.8) / 5.6)) * 2   # mở đầu: đang lao vào
         return v
     def trang_thai(s, t):
@@ -494,7 +495,7 @@ class Phim:
     def _chieu(s, cam, q, w):   # → x, y (điểm ảnh trên khung rộng w), z (mét phía trước máy)
         o, T = cam; f = T - o; f = f / np.linalg.norm(f); r = np.array([f[1], -f[0], 0]); r /= np.linalg.norm(r); u = np.cross(r, f); e = np.asarray(q) - o; z = e @ f; zz = np.maximum(z, 1e-3); F = FOC * w; return w / 2 + e @ r / zz * F, w * 8 / 9 - (e @ u / zz - SH) * F, z
     def cam(s, t):
-        v = s.trang_thai(t); T = np.array([v[0], v[1], float(s.cao(v[0], v[1])) * v[5]]); d = math.exp(v[2]); c = s._dat(T, d, v[3], v[4]); san = float(s.cao(c[0][0], c[0][1])) * v[5] + max(25., d * .12); c[0][2] = max(c[0][2], san); return c, v[5], d
+        v = s.trang_thai(t); T = np.array([v[0], v[1], float(s.cao(v[0], v[1])) * v[5] + v[6]]); d = math.exp(v[2]); c = s._dat(T, d, v[3], v[4]); san = float(s.cao(c[0][0], c[0][1])) * v[5] + max(25., d * .12); c[0][2] = max(c[0][2], san); return c, v[5], d
     def ghi_cam(s, jd, khu):
         o = np.zeros((s.N, s.FS), np.float32)
         for i in range(s.N):
@@ -503,7 +504,7 @@ class Phim:
                 if q['ngoai']: r += [1.1, float(SS((t - q['t']) / .9)) * float(SS((d / q['R'] - .10) / .55))]
                 else: r += [float(E3((t - q['t']) / 1.5)) * 1.08, float(cl((t - q['t']) / .3)) * (1 - float(SS((t - q['het']) / .6)) if q.get('het') is not None else 1)]
             bl = 1 - max([float(SS((t - x + .45) / .45)) * (1 - float(SS((t - y) / .45))) for x, y in getattr(s, 'BLC', [])], default=0.)   # trong cửa Blender: nhà do Blender dựng, máy dò tia chỉ giữ mặt bằng
-            for k in khu: u = t - k['t']; r += [float(SS((u + .5) / .7))] + ([max(0., nay(t - q, .95)) * bl for q in k['nt']] if k.get('nt') else [max(0., nay(u - .12 * g, .8)) * bl for g in range(7)] + [max(0., nay(u - .25, .9)) * bl])
+            for k in khu: u = t - k['t']; r += [float(SS((u + .5) / .7))] + ([max(0., nay(t - q, .95)) * (bl if k.get('bl') else 1.) for q in k['nt']] if k.get('nt') else [max(0., nay(u - .12 * g, .8)) * bl for g in range(7)] + [max(0., nay(u - .25, .9)) * bl])
             o[i] = r + [.8 * float(SS((d - 2500) / 9000))]
         o.tofile(os.path.join(jd, 'cam.bin'))
         if s.BV:   # mỗi khung × mỗi bản vẽ: độ phủ, bán kính lan (0→1.16 của R), sáng mép lan
@@ -533,7 +534,7 @@ class Phim:
     BLD = None; BLC = []
     def ghep_bl(s, g, t):   # lớp Blender (RGBA, bóng đổ đã nằm trong) ghép dưới nét vẽ, mờ vào/ra ở mép mỗi cửa
         if not s.BLD: return g
-        f = os.path.join(s.BLD, f'{int(round(t * 30)):04d}.png'); fa = max([float(SS((t - x + .45) / .45)) * (1 - float(SS((t - y) / .45))) for x, y in s.BLC], default=0.)
+        f = os.path.join(s.BLD, f'{getattr(s, "IK", int(round(t * 30))):04d}.png'); fa = max([float(SS((t - x + .45) / .45)) * (1 - float(SS((t - y) / .45))) for x, y in s.BLC], default=0.)
         if fa <= .01 or not os.path.exists(f): return g
         b = cv2.imread(f, cv2.IMREAD_UNCHANGED)
         if b is None or b.ndim < 3 or b.shape[2] < 4: return g
@@ -659,7 +660,7 @@ def flycam(a, b, chang, noi=(), routes=(), phanvung=(), pins=(), dothi=(), nguon
         kw = kw[0] if kw else {}; g = random.Random(lb)
         if isinstance(o[0], (list, tuple)): q = np.array([F.xy(z) for z in o]); c = (q.min(0) + q.max(0)) / 2; pg = (q - c).tolist()
         else: c = np.array(F.xy(v._pt(o))); R = bk * 1000; pg = [(R * r * math.cos(x), R * r * math.sin(x)) for x, r in ((math.tau * k / 11, g.uniform(.74, 1.)) for k in range(11))]
-        khu.append({'ten': lb, 'tam': tuple(float(x) for x in c), 'poly': pg, 'R': max(max(abs(x), abs(y)) for x, y in pg) * 1.06, 'goc': kw.get('goc', g.uniform(-20, 20)), 'hat': int(hashlib.md5(lb.encode()).hexdigest()[:6], 16), 't': tau(t), 'kieu': kw.get('kieu'), 'ho': [tuple(float(a) for a in np.array(F.xy(z)) - c) for z in kw['ho']] if kw.get('ho') else None, 'golf': [tuple(float(a) for a in np.array(F.xy(z)) - c) for z in kw['golf']] if kw.get('golf') else None, 'lo': [[tuple(float(a) for a in np.array(F.xy(z)) - c) for z in l] for l in kw['lo']] if kw.get('lo') else None, 'nut': tuple(float(a) for a in np.array(F.xy(kw['nut'])) - c) if kw.get('nut') else None, 'het': tau(kw['het']) if kw.get('het') is not None else None, 'khoi': kw.get('khoi'), 'wm': kw.get('wm'), 'z': kw.get('z'), 'nt': [tau(q) for q in kw['nt']] if kw.get('nt') else None})
+        khu.append({'ten': lb, 'tam': tuple(float(x) for x in c), 'poly': pg, 'R': max(max(abs(x), abs(y)) for x, y in pg) * 1.06, 'goc': kw.get('goc', g.uniform(-20, 20)), 'hat': int(hashlib.md5(lb.encode()).hexdigest()[:6], 16), 't': tau(t), 'kieu': kw.get('kieu'), 'ho': [tuple(float(a) for a in np.array(F.xy(z)) - c) for z in kw['ho']] if kw.get('ho') else None, 'golf': [tuple(float(a) for a in np.array(F.xy(z)) - c) for z in kw['golf']] if kw.get('golf') else None, 'lo': [[tuple(float(a) for a in np.array(F.xy(z)) - c) for z in l] for l in kw['lo']] if kw.get('lo') else None, 'nut': tuple(float(a) for a in np.array(F.xy(kw['nut'])) - c) if kw.get('nut') else None, 'het': tau(kw['het']) if kw.get('het') is not None else None, 'khoi': kw.get('khoi'), 'wm': kw.get('wm'), 'z': kw.get('z'), 'nt': [tau(q) for q in kw['nt']] if kw.get('nt') else None, 'bl': kw.get('bl')})
     for n, c in enumerate(C):
         if c.get('R'): c['t_ve'] = tau(c['ve']) if c.get('ve') is not None else max(.2, c['t'] - .5) if n else max(.2, c['t'])
     nd = json.dumps([dur, mau, [{k: x for k, x in c.items()} for c in C], RT, F.Pv, F.Pn, khu, F.BV, [os.path.getmtime(b['anh']) for b in (banve or [])], blender, gian, sorted(os.listdir(os.path.join(v.DA_, 'bl', 'khung'))) if blender and os.path.isdir(os.path.join(v.DA_, 'bl', 'khung')) else []], sort_keys=True, default=lambda x: x.__name__ if callable(x) else np.asarray(x).tolist()) + str(ex) + str(W) + open(__file__, encoding='utf-8').read() + open(os.path.join(HERE, 'flycam.c')).read(); key = 'fly' + hashlib.md5(nd.encode()).hexdigest()[:10]; jd = os.path.join(v.DA_ or v.HOME, 's3d', key); N = int(math.ceil(dur * 30)) + 1; du = os.path.exists(os.path.join(jd, 'done'))
@@ -679,8 +680,8 @@ def flycam(a, b, chang, noi=(), routes=(), phanvung=(), pins=(), dothi=(), nguon
         rw = os.path.join(v.DA_ or v.HOME, 's3d', 'raw' + hs.hexdigest()[:10]); os.makedirs(rw, exist_ok=True)
         if blender:   # xuất máy quay + công trình cho Blender (máy anh Vũ dựng bằng card đồ hoạ)
             bd = os.path.join(v.DA_, 'bl'); os.makedirs(bd, exist_ok=True); cua = [(tau(x), tau(y)) for x, y in blender['cua']]
-            fr = [i for i in range(N) if any(x - .5 <= i / 30 <= y + .5 for x, y in cua)]; cams = []
-            for i in fr: c_, ex_, _ = F.cam(i / 30); cams.append([i, *map(float, c_[0]), *map(float, c_[1]), float(ex_)])
+            fr = [i for i in range(N) if any(x - .5 <= KT[i] / 30 <= y + .5 for x, y in cua)]; cams = []; F.KT = KT
+            for i in fr: c_, ex_, _ = F.cam(KT[i] / 30); cams.append([i, *map(float, c_[0]), *map(float, c_[1]), float(ex_)])
             np.savez_compressed(os.path.join(bd, 'kz.npz'), **{f'k{n}': q['kz'] for n, q in enumerate(F.BLK)})
             bay = [dict(q, a=[*F.xy(q['a']), float(F.cao(*F.xy(q['a'])))], b=[*F.xy(q['b']), float(F.cao(*F.xy(q['b'])))], t=tau(q['t'])) for q in blender.get('bay', [])]   # máy bay cất/hạ cánh
             json.dump({'FOC': FOC, 'SH': SH, 'W': W, 'H': H, 'cua': cua, 'cams': cams, 'bay': bay, 'khu': [{x: q[x] for x in ('ten', 'tam', 'R', 't', 'kieu', 'vat')} for q in F.BLK]}, open(os.path.join(bd, 'xuat.json'), 'w'), default=lambda x: np.asarray(x).tolist())
@@ -719,7 +720,7 @@ def flycam(a, b, chang, noi=(), routes=(), phanvung=(), pins=(), dothi=(), nguon
                 if len(d) < W * H * 4: sys.exit('✖ P.flycam: máy dựng dừng giữa chừng — chạy lại build, sẽ làm tiếp từ khung đã có')
                 rgb = np.frombuffer(r, np.uint8).reshape(H, W, 3); dep = np.frombuffer(d, np.float32).reshape(H, W)
                 cv2.imwrite(fa, rgb[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 96]); cv2.imwrite(fd + '.tmp.png', np.clip(np.log(np.maximum(dep, 1)) / LD * 65535, 0, 65535).astype(np.uint16)); os.replace(fd + '.tmp.png', fd); open(os.path.join(rw, f'{i:04d}.k'), 'w').write(khoa(i))
-            im = F.ve(rgb, dep, KT[i] / 30)
+            F.IK = i; im = F.ve(rgb, dep, KT[i] / 30)
             if thu: anh.append(cv2.resize(im, (540, 960), interpolation=cv2.INTER_AREA)); continue
             tam = os.path.join(jd, f'_{i:04d}.jpg'); cv2.imwrite(tam, im, [cv2.IMWRITE_JPEG_QUALITY, 93]); os.replace(tam, os.path.join(jd, f'{i:04d}.jpg'))
             if i % 150 == 0: print(f'    khung {i}/{N}', flush=True)
