@@ -335,6 +335,15 @@ def _ct(kieu, poly, R, goc, hat, ho=None, golf=None):
         return np.dstack([col, al]), np.dstack([roof, gid]), hb, ao
     raise SystemExit('✖ kiểu công trình lạ: ' + str(kieu))
 
+def _sodo(F, k):
+    """kiểu 'sodo' (28/12/2026): khối nhà dựng thẳng từ sơ đồ mặt bằng đã khớp toạ độ. khoi = npz h (cao, m) · g (nhóm 1–8 mọc theo k['nt']) · m (vật liệu tường) · r (màu mái), khung wm/z như banve. Mặt bằng đen = không tô, chỉ san nền; màu do banve phủ"""
+    N = 3072; q = np.load(k['khoi']); h0, w0 = q['h'].shape; X0, Y0, X1, Y1 = k['wm']; f = 2 ** (k['z'] - 14); g = ((np.arange(N) + .5) / N * 2 - 1) * k['R']
+    px = (((k['tam'][0] + g) / F.mpp + F.w0[0]) * f - X0) / (X1 - X0) * w0 - .5; py = ((-(k['tam'][1] - g) / F.mpp + F.w0[1]) * f - Y0) / (Y1 - Y0) * h0 - .5
+    mx, my = np.meshgrid(px.astype(np.float32), py.astype(np.float32)); rm = lambda a: cv2.remap(a, mx, my, cv2.INTER_NEAREST, borderValue=0); hb, gid, m, roof = rm(q['h']), rm(q['g']), rm(q['m']), rm(q['r'])
+    s = N / (2 * k['R']); pm = np.zeros((N, N), np.uint8); cv2.fillPoly(pm, [np.round(np.array([((x / k['R'] + 1) * N / 2, (1 - y / k['R']) * N / 2) for x, y in k['poly']])).astype(np.int32)], 255); al = cv2.GaussianBlur(cv2.dilate(pm, np.ones((int(3 * s) | 1,) * 2, np.uint8)), (0, 0), max(1.5, .8 * s))
+    m = m.astype(np.uint8); ao = np.clip(cv2.GaussianBlur(np.minimum(hb, 20), (0, 0), max(1., 2.7 * s)) / 13 * 255, 0, 255).astype(np.uint8)
+    return np.dstack([np.zeros((N, N, 3), np.uint8), al]), np.dstack([roof, gid]), hb, ao, m
+
 def _ct_ra(col, roof, gid, hb, dm, s):
     al = cv2.GaussianBlur(dm, (0, 0), 1.2); ao = cv2.GaussianBlur(np.minimum(hb, 20), (0, 0), max(1., 2.7 * s)); ao = np.clip(ao / 13 * 255, 0, 255).astype(np.uint8)
     return np.dstack([col, al]), np.dstack([roof, gid]), hb, ao
@@ -416,7 +425,7 @@ class Phim:
         global _REC; s.BLK = []
         for n, k in enumerate(khu):
             _REC = []
-            c, r, hb, ao = (__import__('khudothi').ve(k, _ghi) if k.get('kieu') == 'nutgiao' else _ct(k['kieu'], k['poly'], k['R'], k['goc'], k['hat'], k.get('ho'), k.get('golf')) if k.get('kieu') in CT_KIEU else _khu(k['poly'], k['R'], k['goc'], k['hat'], k.get('kieu'))); [x.tofile(os.path.join(jd, f'k{n}{t}.bin')) for x, t in ((c, 'c'), (r, 'r'), (hb, 'h'), (ao, 'a'), (np.zeros(hb.shape[:2], np.uint8), 'm'))]
+            c, r, hb, ao, *vl_ = (_sodo(s, k) if k.get('kieu') == 'sodo' else __import__('khudothi').ve(k, _ghi) if k.get('kieu') == 'nutgiao' else _ct(k['kieu'], k['poly'], k['R'], k['goc'], k['hat'], k.get('ho'), k.get('golf')) if k.get('kieu') in CT_KIEU else _khu(k['poly'], k['R'], k['goc'], k['hat'], k.get('kieu'))); [x.tofile(os.path.join(jd, f'k{n}{t}.bin')) for x, t in ((c, 'c'), (r, 'r'), (hb, 'h'), (ao, 'a'), (vl_[0] if vl_ else np.zeros(hb.shape[:2], np.uint8), 'm'))]
             s.ALP.append(cv2.resize(c[..., 3], (512, 512), interpolation=cv2.INTER_AREA).astype(np.float32) / 255)
             g = np.linspace(-1, 1, 256); X, Y = np.meshgrid(k['tam'][0] + g * k['R'], k['tam'][1] - g * k['R']); z = cv2.GaussianBlur(s.cao(X, Y).astype(np.float32), (0, 0), 26); z.tofile(os.path.join(jd, f'k{n}z.bin')); s.BLK.append({'ten': k['ten'], 'tam': k['tam'], 'R': k['R'], 't': k['t'], 'kieu': k.get('kieu'), 'kz': z, 'vat': _REC}); _REC = None; kd.append(f"{k['tam'][0]:.2f} {k['tam'][1]:.2f} {k['R']:.2f} 3072 256")
         for nb, b in enumerate(s.BV or []):   # bản vẽ quy hoạch đã khớp toạ độ (RGBA, khung Web Mercator z15) phủ lên mặt đất
@@ -494,7 +503,7 @@ class Phim:
                 if q['ngoai']: r += [1.1, float(SS((t - q['t']) / .9)) * float(SS((d / q['R'] - .10) / .55))]
                 else: r += [float(E3((t - q['t']) / 1.5)) * 1.08, float(cl((t - q['t']) / .3)) * (1 - float(SS((t - q['het']) / .6)) if q.get('het') is not None else 1)]
             bl = 1 - max([float(SS((t - x + .45) / .45)) * (1 - float(SS((t - y) / .45))) for x, y in getattr(s, 'BLC', [])], default=0.)   # trong cửa Blender: nhà do Blender dựng, máy dò tia chỉ giữ mặt bằng
-            for k in khu: u = t - k['t']; r += [float(SS((u + .5) / .7))] + [max(0., nay(u - .12 * g, .8)) * bl for g in range(7)] + [max(0., nay(u - .25, .9)) * bl]
+            for k in khu: u = t - k['t']; r += [float(SS((u + .5) / .7))] + ([max(0., nay(t - q, .95)) * bl for q in k['nt']] if k.get('nt') else [max(0., nay(u - .12 * g, .8)) * bl for g in range(7)] + [max(0., nay(u - .25, .9)) * bl])
             o[i] = r + [.8 * float(SS((d - 2500) / 9000))]
         o.tofile(os.path.join(jd, 'cam.bin'))
         if s.BV:   # mỗi khung × mỗi bản vẽ: độ phủ, bán kính lan (0→1.16 của R), sáng mép lan
@@ -516,7 +525,9 @@ class Phim:
         s.NH = []
         for q in s.V:
             if q['ten']: s.NH.append({'at': (*q['c'], float(s.cao(*q['c']))), 't': q['t'] + .25, 'het': q.get('het'), 'sp': _the(q['ten'], (12, 11, 10, 222), q['mau'], 30, 'vung'), 'R': q['R'], 'cot': 0})
-        for lb, p, t, *het in s.Pn: x, y = s.xy(p); ic = lb.startswith('<'); s.NH.append({'at': (x, y, float(s.cao(x, y))), 't': t, 'het': het[0] if het else None, 'sp': _icon(lb) if ic else _the(lb, (8, 12, 16, 214), (255, 255, 255), 29), 'R': None, 'cot': 40 if ic else 54, 'ghim': 1, 'icon': ic})
+        for lb, p, t, *het in s.Pn:
+            m_ = re.match(r'\^(-?\d+),(-?\d+)\|', lb); lb = lb[m_.end():] if m_ else lb   # '^cao,ngang|NHÃN' = nhãn đặt lệch, có dây dẫn (các nơi sát nhau)
+            x, y = s.xy(p); ic = lb.startswith('<'); s.NH.append({'at': (x, y, float(s.cao(x, y))), 't': t, 'het': het[0] if het else None, 'sp': _icon(lb) if ic else _the(lb, (8, 12, 16, 214), (255, 255, 255), 29), 'R': None, 'cot': int(m_[1]) if m_ else 40 if ic else 54, 'dx': int(m_[2]) if m_ else 0, 'ghim': 1, 'icon': ic})
         for k in khu:
             if k['ten']: s.NH.append({'at': (*k['tam'], float(s.cao(*k['tam'])) + 24), 't': k['t'] + .5, 'het': k.get('het'), 'sp': _the(k['ten'], (12, 11, 10, 222), (255, 210, 122), 32), 'R': None, 'cot': 120})
     BLD = None; BLC = []
@@ -605,7 +616,7 @@ class Phim:
             op = float(cl(u / .25)) * (1 - float(cl((t - q['het']) / .4)) if q.get('het') is not None else 1)
             if q['R']: op *= float(cl((d / q['R'] - .55) / .35))   # bay sát vào trong vùng thì nhãn vùng lui đi
             if q.get('ghim') and op > .35 and 0 < x < WW and 0 < y < HH: cv2.circle(g, (int(x * 16), int(y * 16)), int(13 * 16), (255, 255, 255), -1, cv2.LINE_AA, 4); cv2.circle(g, (int(x * 16), int(y * 16)), int(9 * 16), (82, 196, 246) if q.get('icon') else (47, 40, 232), -1, cv2.LINE_AA, 4); cv2.circle(g, (int(x * 16), int(y * 16)), int((13 + 26 * ((u / 1.6) % 1)) * 16), (150, 220, 255) if q.get('icon') else (200, 200, 255), 2, cv2.LINE_AA, 4)
-            dan.append((x, y - q['cot'], q['sp'], op, nay(u, .55), (x, y) if q['cot'] > 60 else None))
+            dan.append((x + q.get('dx', 0), y - q['cot'], q['sp'], op, nay(u, .55), (x, y) if q['cot'] > 60 or q.get('dx') else None))
         o = []
         for x, y, sp, op, k, goc in dan:
             h, w = sp.shape[0] - 32, sp.shape[1] - 32; op *= float(cl((x - 20) / 60) * cl((WW - 20 - x) / 60) * cl((y - 400) / 50) * cl((1190 - y) / 50)); x = min(max(x, 70 + w / 2), 1000 - w / 2); y = max(y, 425 + h / 2)
@@ -641,7 +652,7 @@ def flycam(a, b, chang, noi=(), routes=(), phanvung=(), pins=(), dothi=(), nguon
         kw = kw[0] if kw else {}; g = random.Random(lb)
         if isinstance(o[0], (list, tuple)): q = np.array([F.xy(z) for z in o]); c = (q.min(0) + q.max(0)) / 2; pg = (q - c).tolist()
         else: c = np.array(F.xy(v._pt(o))); R = bk * 1000; pg = [(R * r * math.cos(x), R * r * math.sin(x)) for x, r in ((math.tau * k / 11, g.uniform(.74, 1.)) for k in range(11))]
-        khu.append({'ten': lb, 'tam': tuple(float(x) for x in c), 'poly': pg, 'R': max(max(abs(x), abs(y)) for x, y in pg) * 1.06, 'goc': kw.get('goc', g.uniform(-20, 20)), 'hat': int(hashlib.md5(lb.encode()).hexdigest()[:6], 16), 't': tau(t), 'kieu': kw.get('kieu'), 'ho': [tuple(float(a) for a in np.array(F.xy(z)) - c) for z in kw['ho']] if kw.get('ho') else None, 'golf': [tuple(float(a) for a in np.array(F.xy(z)) - c) for z in kw['golf']] if kw.get('golf') else None, 'lo': [[tuple(float(a) for a in np.array(F.xy(z)) - c) for z in l] for l in kw['lo']] if kw.get('lo') else None, 'nut': tuple(float(a) for a in np.array(F.xy(kw['nut'])) - c) if kw.get('nut') else None, 'het': tau(kw['het']) if kw.get('het') is not None else None})
+        khu.append({'ten': lb, 'tam': tuple(float(x) for x in c), 'poly': pg, 'R': max(max(abs(x), abs(y)) for x, y in pg) * 1.06, 'goc': kw.get('goc', g.uniform(-20, 20)), 'hat': int(hashlib.md5(lb.encode()).hexdigest()[:6], 16), 't': tau(t), 'kieu': kw.get('kieu'), 'ho': [tuple(float(a) for a in np.array(F.xy(z)) - c) for z in kw['ho']] if kw.get('ho') else None, 'golf': [tuple(float(a) for a in np.array(F.xy(z)) - c) for z in kw['golf']] if kw.get('golf') else None, 'lo': [[tuple(float(a) for a in np.array(F.xy(z)) - c) for z in l] for l in kw['lo']] if kw.get('lo') else None, 'nut': tuple(float(a) for a in np.array(F.xy(kw['nut'])) - c) if kw.get('nut') else None, 'het': tau(kw['het']) if kw.get('het') is not None else None, 'khoi': kw.get('khoi'), 'wm': kw.get('wm'), 'z': kw.get('z'), 'nt': [tau(q) for q in kw['nt']] if kw.get('nt') else None})
     for n, c in enumerate(C):
         if c.get('R'): c['t_ve'] = tau(c['ve']) if c.get('ve') is not None else max(.2, c['t'] - .5) if n else max(.2, c['t'])
     nd = json.dumps([dur, mau, [{k: x for k, x in c.items()} for c in C], RT, F.Pv, F.Pn, khu, F.BV, [os.path.getmtime(b['anh']) for b in (banve or [])], blender, sorted(os.listdir(os.path.join(v.DA_, 'bl', 'khung'))) if blender and os.path.isdir(os.path.join(v.DA_, 'bl', 'khung')) else []], sort_keys=True, default=lambda x: x.__name__ if callable(x) else np.asarray(x).tolist()) + str(ex) + str(W) + open(__file__, encoding='utf-8').read() + open(os.path.join(HERE, 'flycam.c')).read(); key = 'fly' + hashlib.md5(nd.encode()).hexdigest()[:10]; jd = os.path.join(v.DA_ or v.HOME, 's3d', key); N = int(math.ceil(dur * 30)) + 1; du = os.path.exists(os.path.join(jd, 'done'))
