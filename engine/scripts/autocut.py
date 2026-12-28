@@ -136,6 +136,17 @@ def intervals(W, dur, args):
     return out
 
 
+def giu_loi(video, keep, bo):
+    """28/12/2026 (video 5 dự án mất đầu số 263, 165, 158): mốc từ của Whisper hay trễ ở chữ số → khoảng sắp rút mà còn TIẾNG thì không cắt. Chỉ rút khoảng lặng thật; đoạn cố ý bỏ (bo) giữ nguyên lệnh bỏ."""
+    import numpy as np
+    x = np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", video, "-vn", "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], capture_output=True).stdout, np.int16).astype(float) / 32768
+    ra = [list(keep[0])]
+    for a, b in keep[1:]:
+        g0, g1 = ra[-1][1], a; y = x[int(max(0, g0 - .02) * 16000):int((g1 + .02) * 16000)]; e = [20 * np.log10(np.sqrt((y[i:i + 320] ** 2).mean()) + 1e-6) for i in range(0, max(1, len(y) - 320), 160)] if len(y) > 320 else [-99]
+        if max(e) > -42 and not any(r["s"] < g1 and r["e"] > g0 for r in bo): ra[-1][1] = b; print(f"  · {g0:.2f}–{g1:.2f} còn tiếng nói → không cắt")
+        else: ra.append([a, b])
+    return ra
+
 def remap(t, keep):
     acc = 0.0
     for a, b in keep:
@@ -175,6 +186,7 @@ def main():
     dur = probe_dur(args.video)
     mark(W, args)
     keep = intervals(W, dur, args)
+    keep = giu_loi(args.video, keep, [{"s": w["s"], "e": w["e"]} for w in W if w["drop"]])
     dur_new = sum(b - a for a, b in keep)
     removed, run = [], None
     for w in W:

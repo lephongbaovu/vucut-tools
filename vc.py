@@ -336,6 +336,10 @@ def _remix(DA):   # thay nhạc mặc định bằng nhạc theo mood (P.nhac), 
     j = lambda *x: os.path.join(DA, *x); plan = json.load(open(j('audio.json'), encoding='utf-8')) if os.path.exists(j('audio.json')) else {}
     T = json.load(open(j('state.json')))['T']; _music(T, plan.get('impacts', []), mood, j('music.wav'))
     if os.path.exists(j('cues_lite.json')):   # hiệu ứng trong lời nhỏ lại (SFX_DB)
+        CL = json.load(open(j('cues_lite.json'))); SO_ = [(w['start'] - .12, w['end'] + .1) for w in _load(DA) if re.search(r'\d', w['word'])]; n_ = 0   # anh Vũ 28/12/2026: không tiếng nào che lúc đọc số
+        for q in CL:
+            if q['s'] not in ('tick', 'hit') and any(q['t'] < y and q['t'] + .55 > x for x, y in SO_): q['db'] = q.get('db', -13) - 9; n_ += 1
+        json.dump(CL, open(j('cues_lite.json'), 'w')); print(f'  · {n_} tiếng hiệu ứng rơi vào lúc đọc số → hạ 9 dB')
         subprocess.run([*PY().split(' ')[:3][:1], '-X', 'utf8', os.path.join(VC(), 'scripts', 'sfx_mix.py'), j('voice.wav'), j('cues_lite.json'), j('sfx'), j('voice_sfx.m4a'), '--sfx-db', str(SFX_DB)], check=True)
     btw = lambda W: '+'.join(f'between(t,{x},{y})' for x, y in W) or '0'; Wm, Dk = btw(plan.get('muffle', [])), btw(plan.get('duck', []))
     g = MOODS[mood].get('gain', -12)   # nền dưới giọng: nhạc khoét 1–4 kHz (dải rõ lời), nhường giọng khi anh nói
