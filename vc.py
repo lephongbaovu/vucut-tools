@@ -198,6 +198,20 @@ giải phóng mặt bằn	giải phóng mặt bằng
 tăng lập	Tân Lập
 eco cup	Ea Cuôr Kăp
 trục bỏ cây giáp	trục Võ Nguyên Giáp
+Câm Leo	Kom Leo
+Người Chí Thanh	Nguyễn Chí Thanh
+Tăn Lập	Tân Lập
+săn góp	sân golf
+Hồ E cao	hồ Ea Kao
+hồ E tam	hồ Ea Tam
+hồ E nhái	hồ Ea Nhái
+Eca Nét	Ea Knuếc
+mặt độ xây dựng	mật độ xây dựng
+nghị dưỡng	nghỉ dưỡng
+bãi đồ xe	bãi đỗ xe
+bắt đầu sản đã lắc	bất động sản Đắk Lắk
+nhà liên kề	nhà liền kề
+căn liên kề	căn liền kề
 """
 def _sua(DA):
     os.makedirs(DA, exist_ok=True); f = os.path.join(DA, 'sua_chinh_ta.tsv')
