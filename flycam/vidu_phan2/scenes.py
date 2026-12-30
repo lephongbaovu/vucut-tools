@@ -28,7 +28,7 @@ P.flycam(0, T_, chang=[
     pins=[(f'^{h},{dx}|{n} · {t}', L(n, 'giua'), 5.1 + n * .33, 8.95) for n, t, h, dx in TEN] + [(f'^{h},{dx}|{n} · {t}', L(n, 'giua'), 122.75 + n * .05, 125.0) for n, t, h, dx in TEN] + [
         ('TRƯỜNG MẦM NON', L(1, 'mamnon'), 31.5, 32.75), ('TRUNG TÂM THỂ THAO', L(1, 'nhatd'), 32.8, 34.1), ('CÔNG VIÊN', L(1, 'cv'), 33.3, 34.4), ('BÃI ĐỖ XE', L(1, 'bai'), 33.8, 34.6),
         ('ECO CITY PREMIA', ECO, 39.15, 43.4), ('ERA CITY', ERA, 39.85, 43.4), ('DU LỊCH VĂN HÓA', L(3, 'rong'), 63.0, 65.2), ('HỒ EA NAO', L(3, 'ho'), 64.3, 67.6),
-        ('HỒ EA KAO', XY(-4900, -7620), 91.9, 95.7), ('HỒ EA TAM', L(6, 'ho'), 99.9, 102.8), ('NÚT GIAO CAO TỐC', XY(5950, -1940), 107.6, 109.9), ('HỒ EA NHÁI', L(9, 'ho'), 117.9, 120.7)],
+        ('HỒ EA KAO', XY(-4900, -7620), 91.9, 95.7), ('HỒ EA TAM', L(6, 'ho'), 99.9, 102.8), ('NÚT GIAO CAO TỐC', XY(5950, -1940), 107.9, 108.75), ('HỒ EA NHÁI', L(9, 'ho'), 119.3, 121.3)],
     nguon='Phối cảnh 3D minh hoạ', thu=[float(x) for x in __import__('os').environ['THU'].split(',')] if __import__('os').environ.get('THU') else None)
 P.hud(tang=9, chuong=[(5.4, 8.98, 0, 'PHẦN 2 · SẮP TRIỂN KHAI', '9 KHU', ''), (9.1, 36.6, 1, 'PHƯỜNG TÂN LẬP', 'HÒA THẮNG', ''), (36.75, 51.5, 2, 'PHƯỜNG TÂN AN', 'TỔ DÂN PHỐ 8', ''), (51.65, 70.4, 3, 'KM 6 · NGUYỄN CHÍ THANH', 'LÀNG VĂN HÓA', ''), (70.55, 90.9, 4, 'ĐƯỜNG NGUYỄN LƯƠNG BẰNG', 'NHÀ Ở HÒA THẮNG', ''),
     (91.0, 99.3, 5, 'KHU ĐÔ THỊ SÂN GOLF', 'HỒ EA KAO', ''), (99.4, 106.75, 6, 'ĐƯỜNG VÕ NGUYÊN GIÁP', 'HỒ EA TAM', ''), (106.85, 111.9, 7, 'CAO TỐC × TRÁNH ĐÔNG', 'NÚT GIAO', ''), (112.0, 117.5, 8, 'SINH THÁI · NGHỈ DƯỠNG', 'TÂY NGUYÊN', ''), (117.62, 122.6, 9, 'RỘNG NHẤT DANH SÁCH', 'HỒ EA NHÁI', ''),
