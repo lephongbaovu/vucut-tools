@@ -37,7 +37,7 @@ dự án mà Vũ | đang phân phối.
 Tỉnh đã duyệt [l:phương án] | [l:đấu giá]
 hồi tháng 11.
 Quy mô hơn [g:19] ha,
-tổng mức đầu tư | hơn [g:1.800] tỷ đồng,
+giá khởi điểm | hơn [g:1.800] tỷ đồng,
 mật độ xây dựng | [g:60 đến 90%,]
 tối đa [g:5] tầng,
 hệ số sử dụng đất | từ [g:2 đến 3] lần.
